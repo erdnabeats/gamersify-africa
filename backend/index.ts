@@ -14,7 +14,7 @@ import { DEFAULT_SETTINGS, TABLES } from './schema';
 import { notifySubscribers } from './realtime-subscribers';
 import { featureRoutes } from './features/routes';
 import { emailBody, sendEmail } from './lib/email';
-import { isStaffRole, OWNER_ROLE, sectionsFor } from './lib/staff';
+import { canRun, isStaffRole, ORGANISER_ROLE, OWNER_ROLE, sectionsFor } from './lib/staff';
 import { newLink } from './features/staff-routes';
 
 // The owners. They can do everything, including choosing the other admins and their roles.
@@ -422,6 +422,19 @@ function normalizeMatchStatus(value: unknown) {
   return allowed.includes(String(value)) ? String(value) : 'completed';
 }
 
+// What an organiser may set on their own tournament. Takes everything else out of `b`,
+// and gives back a problem with what is left.
+const ORGANISER_FIELDS = ['name', 'type', 'format', 'bracketSize', 'date', 'registrationDeadline', 'status', 'seeding', 'prizePool', 'rules', 'mapsModes'];
+const ORGANISER_OPEN_LIMIT = 3;
+function organiserChange(b: any) {
+  for (const key of Object.keys(b)) if (!ORGANISER_FIELDS.includes(key)) delete b[key];
+  if ('status' in b && !['draft', 'registration', 'check-in'].includes(b.status)) return 'Choose a stage from the list.';
+  if ('type' in b && !['General', 'Tier 1 Only', 'Tier 2 Only', 'Invitational'].includes(b.type)) return 'Choose who can enter from the list.';
+  if ('seeding' in b && !['random', 'ranking'].includes(b.seeding)) return 'Choose how teams are placed from the list.';
+  for (const [key, max] of [['name', 100], ['prizePool', 120], ['mapsModes', 5000], ['rules', 20000]] as const) if (key in b) b[key] = String(b[key] ?? '').trim().slice(0, max);
+  return '';
+}
+
 async function writePointLedger(tournament: any, placements: Record<string, string>, user: any) {
   const s: any = await settings();
   const existing = (await listAll<any>(TABLES.pointLedger)).filter(e => e.tournamentId === tournament.id && !e.reversedAt);
@@ -467,9 +480,8 @@ async function advanceWinner(match: any, winnerId: string) {
   await routeBracketResult(match, winnerId, loserId);
 }
 
-async function finalizePoints(tournament: any, user: any) {
-  const s: any = await settings();
-  const matches = (await listAll<any>(TABLES.matches)).filter(m => m.tournamentId === tournament.id);
+// Where each team finished.
+function placementsOf(tournament: any, matches: any[]) {
   const finished = matches.filter(m => !m.deletedAt && m.winnerId && FINAL_MATCH_STATUSES.includes(m.status));
   const final = finished.find(m => m.matchKey === 'GF-2') || finished.find(m => m.matchKey === 'GF-1') || finished.find(m => !m.winnerTargetKey);
   const champion = final?.winnerId;
@@ -485,7 +497,31 @@ async function finalizePoints(tournament: any, user: any) {
   const runnerUp = final && (final.teamAId === champion ? final.teamBId : final.teamAId);
   if (runnerUp) placement[runnerUp] = 'Final';
   if (champion) placement[champion] = 'Champion';
+  return placement;
+}
 
+async function finalizePoints(tournament: any, user: any) {
+  if (tournament.ranked !== false) await awardPoints(tournament, user);
+  await db.update(TABLES.tournaments, [{
+    id: tournament.id,
+    record: { ...tournament, status: 'completed', pointsFinalized: true },
+  }]);
+  await audit(user, 'FINALIZE_POINTS', 'tournament', tournament.id, tournament.ranked === false ? 'No ranking points' : '');
+}
+
+async function sumTeamPoints(teamIds: string[]) {
+  const events = await listAll<any>(TABLES.pointEvents);
+  for (const teamId of teamIds) {
+    const team = await getById<any>(TABLES.teams, teamId);
+    if (!team) continue;
+    const total = events.filter(e => e.teamId === teamId).reduce((sum, e) => sum + Number(e.points || 0), 0);
+    await db.update(TABLES.teams, [{ id: teamId, record: { ...team, points: Math.round(total * 100) / 100 } }]);
+  }
+}
+
+async function awardPoints(tournament: any, user: any) {
+  const s: any = await settings();
+  const placement = placementsOf(tournament, (await listAll<any>(TABLES.matches)).filter(m => m.tournamentId === tournament.id));
   const ledgerRows = await writePointLedger(tournament, placement, user);
   const events = await listAll<any>(TABLES.pointEvents);
   for (const teamId of tournament.participants || []) {
@@ -513,19 +549,7 @@ async function finalizePoints(tournament: any, user: any) {
     else await db.add(TABLES.pointEvents, [record]);
   }
 
-  const refreshedEvents = await listAll<any>(TABLES.pointEvents);
-  for (const teamId of tournament.participants || []) {
-    const team = await getById<any>(TABLES.teams, teamId);
-    if (!team) continue;
-    const total = refreshedEvents.filter(e => e.teamId === teamId).reduce((sum, e) => sum + Number(e.points || 0), 0);
-    await db.update(TABLES.teams, [{ id: teamId, record: { ...team, points: Math.round(total * 100) / 100 } }]);
-  }
-
-  await db.update(TABLES.tournaments, [{
-    id: tournament.id,
-    record: { ...tournament, status: 'completed', pointsFinalized: true },
-  }]);
-  await audit(user, 'FINALIZE_POINTS', 'tournament', tournament.id);
+  await sumTeamPoints(tournament.participants || []);
 }
 
 export const handler = router({
@@ -614,27 +638,27 @@ export const handler = router({
     const users: any[] = await listAll<any>(TABLES.adminUsers);
     const manager = users.find((item: any) =>
       String(item.email || '').toLowerCase() === email &&
-      item.role === 'Team Manager' &&
+      ['Team Manager', ORGANISER_ROLE].includes(item.role) &&
       item.active !== false &&
       !item.deletedAt
     );
 
     if (!manager) {
-      return json({ ok: true, message: 'If that email belongs to an active Team Manager account, a reset link has been sent.' });
+      return json({ ok: true, message: 'If that email belongs to an active team manager or organiser account, a reset link has been sent.' });
     }
 
     const token = crypto.randomBytes(32).toString('hex');
     const tokenHash = hashResetToken(token);
     const expiresAt = new Date(Date.now() + 30 * 60 * 1000).toISOString();
     const baseUrl = String(process.env.APP_BASE_URL || 'http://localhost').replace(/\/+$/, '');
-    const resetUrl = `${baseUrl}/?resetPassword=${encodeURIComponent(token)}&email=${encodeURIComponent(manager.email)}`;
+    const resetUrl = `${baseUrl}/?resetPassword=${encodeURIComponent(token)}&email=${encodeURIComponent(manager.email)}${manager.role === ORGANISER_ROLE ? '&account=admin' : ''}`;
 
     const next = { ...manager, passwordResetTokenHash: tokenHash, passwordResetExpiresAt: expiresAt, updatedAt: now() };
     delete next.id;
     await db.update(TABLES.adminUsers, [{ id: manager.id, record: next }]);
 
     try {
-      await sendManagerPasswordResetEmail(manager.email, resetUrl);
+      await sendManagerPasswordResetEmail(manager.email, resetUrl, manager.role);
     } catch (e: any) {
       const rollback = { ...manager };
       delete rollback.id;
@@ -644,7 +668,7 @@ export const handler = router({
 
     const response: any = {
       ok: true,
-      message: 'If that email belongs to an active Team Manager account, a reset link has been sent.',
+      message: 'If that email belongs to an active team manager or organiser account, a reset link has been sent.',
     };
     if (process.env.NODE_ENV !== 'production') response.resetUrl = resetUrl;
     return json(response);
@@ -665,7 +689,7 @@ export const handler = router({
     const tokenHash = hashResetToken(token);
     const manager = users.find((item: any) =>
       String(item.email || '').toLowerCase() === email &&
-      (item.role === 'Team Manager' || isStaffRole(item.role)) &&
+      (['Team Manager', ORGANISER_ROLE].includes(item.role) || isStaffRole(item.role)) &&
       item.active !== false &&
       !item.deletedAt &&
       item.passwordResetTokenHash === tokenHash &&
@@ -674,7 +698,7 @@ export const handler = router({
     );
 
     if (!manager) return error('This password reset link is invalid or has expired.', 400);
-    if (isStaffRole(manager.role) && password.length < 12) return error('An admin password must be at least 12 characters.', 400);
+    if (manager.role !== 'Team Manager' && password.length < 12) return error('This password must be at least 12 characters.', 400);
 
     const passwordHash = await argon2.hash(password);
     const next = {
@@ -781,7 +805,9 @@ export const handler = router({
     if (!team || team.deletedAt) return error('Team not found.', 404);
     const events = (await listAll<any>(TABLES.pointEvents)).filter(e => e.teamId === params.id);
     const tournaments = (await listAll<any>(TABLES.tournaments)).filter(t => !t.deletedAt && (t.participants || []).includes(params.id));
-    const matches = (await listAll<any>(TABLES.matches)).filter(m => !m.deletedAt && (m.teamAId === params.id || m.teamBId === params.id));
+    const allMatches = await listAll<any>(TABLES.matches);
+    const finishIn = (t: any) => placementsOf(t, allMatches.filter(m => m.tournamentId === t.id))[params.id];
+    const matches = allMatches.filter(m => !m.deletedAt && (m.teamAId === params.id || m.teamBId === params.id));
     const completed = matches.filter(m => ['completed', 'forfeit', 'no-show', 'disqualified'].includes(m.status));
     const wins = completed.filter(m => m.winnerId === params.id).length;
     const losses = completed.filter(m => m.winnerId && m.winnerId !== params.id).length;
@@ -808,7 +834,7 @@ export const handler = router({
       stats: { tournamentsPlayed: tournaments.length, matchesPlayed: completed.length, wins, losses, winRate: completed.length ? Math.round((wins / completed.length) * 1000) / 10 : 0, bestPlacement, mapWinRates },
       tournamentHistory: tournaments.map(t => {
         const event = events.find(e => e.tournamentId === t.id);
-        return { id: t.id, name: t.name, date: t.date, status: t.status, type: t.type, placement: event?.placement || 'Participation', points: Number(event?.points || 0) };
+        return { id: t.id, name: t.name, date: t.date, status: t.status, type: t.type, placement: event?.placement || (t.status === 'completed' && finishIn(t)) || 'Participation', points: Number(event?.points || 0) };
       }).sort((a, b) => time(b.date) - time(a.date)),
       pointsBreakdown: events,
     });
@@ -837,13 +863,14 @@ export const handler = router({
     const matches = (await listAll<any>(TABLES.matches)).filter(m => m.tournamentId === params.id && !m.deletedAt);
     const events = (await listAll<any>(TABLES.pointEvents)).filter(e => e.tournamentId === params.id);
     const completed = matches.filter(m => ['completed', 'forfeit', 'no-show', 'disqualified'].includes(m.status));
+    const finishes: Record<string, string> = tournament.status === 'completed' ? placementsOf(tournament, matches) : {};
     const standings = participants.map((team: any) => {
       const played = completed.filter(m => m.teamAId === team.id || m.teamBId === team.id);
       const wins = played.filter(m => m.winnerId === team.id).length;
       const losses = played.filter(m => m.winnerId && m.winnerId !== team.id).length;
       const event = events.find(e => e.teamId === team.id);
       const lastLoss = played.filter(m => m.winnerId && m.winnerId !== team.id).sort((a,b) => Number(b.round || 0) - Number(a.round || 0))[0];
-      const placement = event?.placement || (lastLoss ? lastLoss.roundName : (played.length ? 'In progress' : 'Registered'));
+      const placement = event?.placement || finishes[team.id] || (lastLoss ? lastLoss.roundName : (played.length ? 'In progress' : 'Registered'));
       return { teamId: team.id, teamName: team.name, logoUrl: team.logoUrl || '', tier: team.tierName || team.tier || '', played: played.length, wins, losses, points: Number(event?.points || 0), placement };
     }).sort((a,b) => b.points - a.points || b.wins - a.wins || a.losses - b.losses || a.teamName.localeCompare(b.teamName));
     const placements = standings.map((row, index) => ({ rank: index + 1, ...row }));
@@ -1026,17 +1053,18 @@ export const handler = router({
     return json({referee:await getById<any>(TABLES.adminUsers,id)},201);
   }],
   'GET /api/admin/disputes': [...protectedAdmin, async ({ user }) => {
-    if(!(await roleAllowed(user,['Super Admin', 'Tournament Admin', 'Match Admin'])))return error(NOT_ALLOWED,403);
+    if(!(await roleAllowed(user,['Super Admin', 'Tournament Admin', 'Match Admin', ORGANISER_ROLE])))return error(NOT_ALLOWED,403);
     const [disputes, matches, teams, tournaments] = await Promise.all([listAll<any>(TABLES.disputes), listAll<any>(TABLES.matches), listAll<any>(TABLES.teams), listAll<any>(TABLES.tournaments)]);
     const teamName = (id: string) => teams.find(t => t.id === id)?.name || 'TBD';
-    return json({ disputes: disputes.filter(d => !d.deletedAt).map(d => {
+    return json({ disputes: disputes.filter(d => !d.deletedAt && canRun(user, tournaments.find(t => t.id === d.tournamentId))).map(d => {
       const match = matches.find(m => m.id === d.matchId);
-      return { ...d, teamName: teamName(d.teamId), teamAName: teamName(match?.teamAId), teamBName: teamName(match?.teamBId), roundName: match?.roundName || '', scoreA: match?.scoreA, scoreB: match?.scoreB, tournamentName: tournaments.find(t => t.id === d.tournamentId)?.name || '' };
+      // Organisers are outside Gamersify, so they do not see a manager's email address.
+      return { ...d, ...(user?.role === ORGANISER_ROLE && { raisedBy: '' }), teamName: teamName(d.teamId), teamAName: teamName(match?.teamAId), teamBName: teamName(match?.teamBId), roundName: match?.roundName || '', scoreA: match?.scoreA, scoreB: match?.scoreB, tournamentName: tournaments.find(t => t.id === d.tournamentId)?.name || '' };
     }) });
   }],
   'PUT /api/admin/disputes/:id': [...protectedAdmin, async ({ user, params, body }) => {
-    if(!(await roleAllowed(user,['Super Admin', 'Tournament Admin', 'Match Admin'])))return error(NOT_ALLOWED,403);
-    const d:any=await getById<any>(TABLES.disputes,params.id); if(!d||d.deletedAt)return error('Dispute not found.',404);
+    if(!(await roleAllowed(user,['Super Admin', 'Tournament Admin', 'Match Admin', ORGANISER_ROLE])))return error(NOT_ALLOWED,403);
+    const d:any=await getById<any>(TABLES.disputes,params.id); if(!d||d.deletedAt||!canRun(user,await getById<any>(TABLES.tournaments,d.tournamentId)))return error('Dispute not found.',404);
     const b:any=body||{}; const status=['open','resolved','rejected','escalated'].includes(String(b.status))?String(b.status):d.status;
     const next={...d,status,resolution:String(b.resolution||d.resolution||''),resolvedBy:user?.email||user?.userId||'admin',resolvedAt:['resolved','rejected'].includes(status)?now():null,updatedAt:now()}; delete next.id;
     await db.update(TABLES.disputes,[{id:d.id,record:next}]); await audit(user,'DISPUTE_UPDATE','dispute',d.id,status);
@@ -1208,7 +1236,7 @@ export const handler = router({
   }],
 
   'GET /api/admin/me': [...protectedAdmin, async ({ user }) => {
-    return json({ user: { email: user?.email, name: user?.name, role: user?.role, sections: sectionsFor(user?.role) } });
+    return json({ user: { id: user?.userId, email: user?.email, name: user?.name, role: user?.role, sections: sectionsFor(user?.role) } });
   }],
 
   'POST /api/admin/seed': [...protectedAdmin, async ({ user }) => {
@@ -1228,11 +1256,13 @@ export const handler = router({
   }],
 
   'GET /api/admin/dashboard': [...protectedAdmin, async ({ user }) => {
-    if (!(await roleAllowed(user, ['Super Admin', 'Tournament Admin', 'Match Admin', 'News Editor', 'Partnerships Manager']))) return error(NOT_ALLOWED, 403);
+    if (!(await roleAllowed(user, ['Super Admin', 'Tournament Admin', 'Match Admin', 'News Editor', 'Partnerships Manager', ORGANISER_ROLE]))) return error(NOT_ALLOWED, 403);
     const sections = sectionsFor(user?.role);
-    const [teams, tournaments, allMatches, logs, disputes, tiers] = await Promise.all([
+    const [teams, allTournaments, allMatches, logs, allDisputes, tiers] = await Promise.all([
       listAll<any>(TABLES.teams), listAll<any>(TABLES.tournaments), listAll<any>(TABLES.matches), listAll<any>(TABLES.auditLogs, 12), listAll<any>(TABLES.disputes), listAll<any>(TABLES.tiers),
     ]);
+    const tournaments = allTournaments.filter(t => canRun(user, t));
+    const disputes = allDisputes.filter(d => tournaments.some(t => t.id === d.tournamentId));
     const open = new Set(tournaments.filter(t => !t.deletedAt).map(t => t.id));
     const matches = allMatches.filter(m => !m.deletedAt && open.has(m.tournamentId));
     const activeTeams = teams.filter(t => !t.deletedAt && t.status !== 'banned');
@@ -1242,6 +1272,7 @@ export const handler = router({
     // What is waiting for this admin, counted only for the sections their role covers.
     const attention: Record<string, number> = {};
     if (sections.includes('managers')) attention.managers = await prisma.adminUser.count({ where: { role: 'Team Manager Applicant', status: 'pending' } });
+    if (sections.includes('organisers')) attention.organisers = await prisma.organiserApplication.count({ where: { status: 'new' } });
     if (sections.includes('admins')) attention.admins = await prisma.adminApplication.count();
     if (sections.includes('disputes')) attention.disputes = disputes.filter(d => !d.deletedAt && ['open', 'escalated'].includes(d.status)).length;
     if (sections.includes('matches')) attention.matches = matches.filter(m => ['pending-result', 'disputed'].includes(m.status)).length;
@@ -1728,7 +1759,7 @@ export const handler = router({
   }],
 
   'POST /api/admin/tournaments': [...protectedAdmin, async ({ user, body }) => {
-    if (!(await roleAllowed(user, ['Super Admin', 'Tournament Admin']))) return error(NOT_ALLOWED, 403);
+    if (!(await roleAllowed(user, ['Super Admin', 'Tournament Admin', ORGANISER_ROLE]))) return error(NOT_ALLOWED, 403);
     const b: any = body || {};
     const s: any = await settings();
     const type = b.type || 'General';
@@ -1738,17 +1769,24 @@ export const handler = router({
     if (!['Single Elimination', 'Double Elimination', 'Round Robin'].includes(format)) return error('Unsupported format.', 400);
     const name = String(b.name || '').trim();
     if (!name) return error('Tournament name is required.', 400);
+    const organiser = user?.role === ORGANISER_ROLE;
+    if (organiser) {
+      const problem = organiserChange(b);
+      if (problem) return error(problem, 400);
+      if (await prisma.tournament.count({ where: { organiserId: user!.userId, deletedAt: null, status: { notIn: ['completed', 'cancelled'] } } }) >= ORGANISER_OPEN_LIMIT) return error(`You can have ${ORGANISER_OPEN_LIMIT} unfinished tournaments at a time. Finish or delete one first.`, 409);
+    }
     const date = parseDate(b.date), registrationDeadline = parseDate(b.registrationDeadline);
     if (date === undefined || registrationDeadline === undefined) return error('Enter a valid date.', 400);
     const [id] = await db.add(TABLES.tournaments, [{
       name, type, format, bracketSize: size,
       date, timezone: b.timezone || 'Africa/Lagos',
       registrationDeadline, checkInWindow: b.checkInWindow || '',
-      maxTeams: Number(b.maxTeams || size), status: b.status || 'draft',
+      maxTeams: Number((!organiser && b.maxTeams) || size), status: b.status || 'draft',
       rules: b.rules || '', prizePool: b.prizePool || '', mapsModes: b.mapsModes || '',
       multiplier: Number(b.multiplier ?? s.multipliers[type] ?? 1),
       seeding: b.seeding || 'random', participants: [], seasonId: b.seasonId || null,
       pointsFinalized: false, createdAt: now(), deletedAt: null,
+      ...(organiser && { organiserId: user!.userId, organiserName: user!.name || 'Community organiser', ranked: false }),
     }]);
     if (!id) return error('Tournament creation failed.', 500);
     await audit(user, 'CREATE', 'tournament', id);
@@ -1756,10 +1794,17 @@ export const handler = router({
   }],
 
   'PUT /api/admin/tournaments/:id': [...protectedAdmin, async ({ user, params, body }) => {
-    if (!(await roleAllowed(user, ['Super Admin', 'Tournament Admin']))) return error(NOT_ALLOWED, 403);
+    if (!(await roleAllowed(user, ['Super Admin', 'Tournament Admin', ORGANISER_ROLE]))) return error(NOT_ALLOWED, 403);
     const tournament = await getById<any>(TABLES.tournaments, params.id);
+    if (!canRun(user, tournament)) return error('Tournament not found.', 404);
     if (!tournament || tournament.deletedAt) return error('Tournament not found.', 404);
-    const b: any = body || {};
+    const b: any = { ...(body as any) };
+    // Set when it is created, by the bracket, or by an owner through /ranked.
+    for (const key of ['id', 'organiserId', 'organiserName', 'ranked', 'pointsFinalized', 'participants', 'deletedAt']) delete b[key];
+    if (user?.role === ORGANISER_ROLE) {
+      const problem = organiserChange(b);
+      if (problem) return error(problem, 400);
+    }
     const requestedFields = Object.keys(b);
     const lockError = assertTournamentEditable(tournament, user!.role!, requestedFields);
     if (lockError) return lockError;
@@ -1783,19 +1828,43 @@ export const handler = router({
     return json({ tournament: await getById<any>(TABLES.tournaments, tournament.id) });
   }],
 
-  'DELETE /api/admin/tournaments/:id': [...protectedAdmin, async ({ user, params }) => {
+  // Whether results count towards the rankings. Works after the final too.
+  'PUT /api/admin/tournaments/:id/ranked': [...protectedAdmin, async ({ user, params, body }) => {
     if (!(await roleAllowed(user, ['Super Admin']))) return error(NOT_ALLOWED, 403);
     const tournament = await getById<any>(TABLES.tournaments, params.id);
-    if (!tournament) return error('Tournament not found.', 404);
+    if (!tournament || tournament.deletedAt) return error('Tournament not found.', 404);
+    const ranked = (body as any)?.ranked;
+    if (typeof ranked !== 'boolean') return error('Choose whether this tournament gives ranking points.', 400);
+    await db.update(TABLES.tournaments, [{ id: tournament.id, record: { ranked } }]);
+    if (tournament.pointsFinalized && ranked !== tournament.ranked) {
+      if (ranked) await finalizePoints({ ...tournament, ranked }, user);
+      else {
+        await prisma.$transaction([
+          prisma.pointLedger.updateMany({ where: { tournamentId: tournament.id, reversedAt: null }, data: { reversedAt: new Date(), reversalReason: 'No longer gives ranking points' } }),
+          prisma.pointEvent.deleteMany({ where: { tournamentId: tournament.id } }),
+        ]);
+        await sumTeamPoints(tournament.participants || []);
+      }
+    }
+    await audit(user, ranked ? 'RANKING_POINTS_ON' : 'RANKING_POINTS_OFF', 'tournament', tournament.id, tournament.name);
+    return json({ ranked });
+  }],
+
+  'DELETE /api/admin/tournaments/:id': [...protectedAdmin, async ({ user, params }) => {
+    if (!(await roleAllowed(user, ['Super Admin', ORGANISER_ROLE]))) return error(NOT_ALLOWED, 403);
+    const tournament = await getById<any>(TABLES.tournaments, params.id);
+    if (!tournament || !canRun(user, tournament)) return error('Tournament not found.', 404);
+    if (user?.role === ORGANISER_ROLE && ['ongoing', 'completed'].includes(tournament.status)) return error('Play has started. Ask Gamersify to delete this tournament.', 409);
     await db.update(TABLES.tournaments, [{ id: tournament.id, record: { ...tournament, deletedAt: now(), status: 'cancelled' } }]);
     await audit(user, 'SOFT_DELETE', 'tournament', tournament.id);
     return json({ deleted: true });
   }],
 
   'PUT /api/admin/tournaments/:id/register': [...protectedAdmin, async ({ user, params, body }) => { if (!rateLimit(rateKey(user, 'register'), 30, 60000)) return error('Registration requests are temporarily rate limited.', 429);
-    if (!(await roleAllowed(user, ['Super Admin', 'Tournament Admin']))) return error(NOT_ALLOWED, 403);
+    if (!(await roleAllowed(user, ['Super Admin', 'Tournament Admin', ORGANISER_ROLE]))) return error(NOT_ALLOWED, 403);
     const tournament = await getById<any>(TABLES.tournaments, params.id);
     const team = await getById<any>(TABLES.teams, String((body as any)?.teamId || ''));
+    if (!canRun(user, tournament)) return error('Tournament not found.', 404);
     if (!tournament || tournament.deletedAt || !team || team.deletedAt) return error('Tournament or team not found.', 404);
     if (!['draft', 'registration'].includes(tournament.status)) return error('Registration is closed. Check-in is now controlled separately.', 400);
     if (tournament.type === 'Tier 2 Only' && team.tierName !== 'Tier 2') return error('Tier 2 Only tournaments accept Tier 2 teams only.', 400);
@@ -1809,8 +1878,9 @@ export const handler = router({
   }],
 
   'DELETE /api/admin/tournaments/:id/register/:teamId': [...protectedAdmin, async ({ user, params }) => {
-    if (!(await roleAllowed(user, ['Super Admin', 'Tournament Admin']))) return error(NOT_ALLOWED, 403);
+    if (!(await roleAllowed(user, ['Super Admin', 'Tournament Admin', ORGANISER_ROLE]))) return error(NOT_ALLOWED, 403);
     const tournament = await getById<any>(TABLES.tournaments, params.id);
+    if (!canRun(user, tournament)) return error('Tournament not found.', 404);
     if (!tournament || tournament.deletedAt || !(tournament.participants || []).includes(params.teamId)) return error('This team is not registered.', 404);
     if (!['draft', 'registration', 'check-in'].includes(tournament.status)) return error('Teams cannot be removed after the bracket is drawn. Reset the bracket first.', 409);
     await db.update(TABLES.tournaments, [{ id: tournament.id, record: { participants: tournament.participants.filter((id: string) => id !== params.teamId) } }]);
@@ -1819,8 +1889,9 @@ export const handler = router({
   }],
 
   'POST /api/admin/tournaments/:id/generate-bracket': [...protectedAdmin, async ({ user, params }) => {
-    if (!(await roleAllowed(user, ['Super Admin', 'Tournament Admin']))) return error(NOT_ALLOWED, 403);
+    if (!(await roleAllowed(user, ['Super Admin', 'Tournament Admin', ORGANISER_ROLE]))) return error(NOT_ALLOWED, 403);
     const tournament = await getById<any>(TABLES.tournaments, params.id);
+    if (!canRun(user, tournament)) return error('Tournament not found.', 404);
     if (!tournament || tournament.deletedAt) return error('Tournament not found.', 404);
     const ids = [...new Set(tournament.participants || [])];
     if (ids.length < 2) return error('Register at least two teams.', 400);
@@ -1845,11 +1916,11 @@ export const handler = router({
   }],
 
   'PUT /api/admin/matches/:id': [...protectedAdmin, async ({ user, params, body }) => { if (!rateLimit(rateKey(user, 'match-write'), 120, 60000)) return error('Match update requests are temporarily rate limited.', 429);
-    if (!(await roleAllowed(user, ['Super Admin', 'Tournament Admin', 'Match Admin']))) return error(NOT_ALLOWED, 403);
+    if (!(await roleAllowed(user, ['Super Admin', 'Tournament Admin', 'Match Admin', ORGANISER_ROLE]))) return error(NOT_ALLOWED, 403);
     const match = await getById<any>(TABLES.matches, params.id);
     if (!match) return error('Match not found.', 404);
     const tournament = await getById<any>(TABLES.tournaments, match.tournamentId);
-    if (!tournament || tournament.deletedAt) return error('Tournament not found.', 404);
+    if (!tournament || tournament.deletedAt || !canRun(user, tournament)) return error('Tournament not found.', 404);
     if (['completed', 'cancelled'].includes(tournament.status) && !(await roleAllowed(user, ['Super Admin']))) return error('Completed tournaments are read-only.', 409);
     const b: any = body || {};
     const scoreA = b.scoreA == null ? match.scoreA : Number(b.scoreA);
@@ -1937,8 +2008,9 @@ export const handler = router({
   }],
 
   'POST /api/admin/tournaments/:id/reset-bracket': [...protectedAdmin, async ({ user, params }) => {
-    if (!(await roleAllowed(user, ['Super Admin', 'Tournament Admin']))) return error(NOT_ALLOWED, 403);
+    if (!(await roleAllowed(user, ['Super Admin', 'Tournament Admin', ORGANISER_ROLE]))) return error(NOT_ALLOWED, 403);
     const tournament = await getById<any>(TABLES.tournaments, params.id);
+    if (!canRun(user, tournament)) return error('Tournament not found.', 404);
     if (!tournament) return error('Tournament not found.', 404);
     if (['completed', 'cancelled'].includes(tournament.status)) return error('Completed or cancelled tournaments cannot be reset.', 400);
     const matches = (await listAll<any>(TABLES.matches)).filter(m => m.tournamentId === tournament.id && !m.deletedAt);

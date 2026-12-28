@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType } from 'react';
-import { BanIcon, CalendarIcon, ChevronDownIcon, ClipboardIcon, CloseIcon, DownloadIcon, MatchIcon, MedalIcon, NewsIcon, PlayerIcon, SettingsIcon, ShieldIcon, SignOutIcon, StatsIcon, TeamsIcon, TrophyIcon, type Icon } from '../components/icons';
+import { BanIcon, CalendarIcon, ChevronDownIcon, ClipboardIcon, CloseIcon, DownloadIcon, MarkIcon, MatchIcon, MedalIcon, NewsIcon, PlayerIcon, SettingsIcon, ShieldIcon, SignOutIcon, StatsIcon, TargetIcon, TeamsIcon, TrophyIcon, type Icon } from '../components/icons';
 import { StaffManager } from '../features/StaffManager';
 import { panel, plainButton, primaryButton } from '../features/ui';
 import { api } from '../lib/api';
@@ -14,20 +14,22 @@ import { AdminProvider, type Staff } from './kit';
 import { Managers } from './Managers';
 import { Matches } from './Matches';
 import { News } from './News';
+import { Organisers } from './Organisers';
 import { Overview } from './Overview';
 import { RankingPoints } from './RankingPoints';
+import { Royale } from './Royale';
 import { Seasons } from './Seasons';
 import { Solo } from './Solo';
 import { Teams } from './Teams';
 import { Tournaments } from './Tournaments';
 
 const icons: Record<AdminSection, Icon> = {
-  overview: ClipboardIcon, teams: TeamsIcon, tournaments: TrophyIcon, solo: PlayerIcon, matches: MatchIcon, transfers: NewsIcon, seasons: CalendarIcon, settings: MedalIcon,
-  managers: PlayerIcon, admins: SettingsIcon, disputes: BanIcon, commercial: StatsIcon, integrity: ShieldIcon, audit: DownloadIcon,
+  overview: ClipboardIcon, teams: TeamsIcon, tournaments: TrophyIcon, solo: PlayerIcon, royale: TargetIcon, matches: MatchIcon, transfers: NewsIcon, seasons: CalendarIcon, settings: MedalIcon,
+  managers: PlayerIcon, organisers: MarkIcon, admins: SettingsIcon, disputes: BanIcon, commercial: StatsIcon, integrity: ShieldIcon, audit: DownloadIcon,
 };
 const pages: Record<Exclude<AdminSection, 'overview'>, ComponentType<{ id: string }>> = {
-  teams: Teams, tournaments: Tournaments, solo: Solo, matches: Matches, transfers: News, seasons: Seasons, settings: RankingPoints,
-  managers: Managers, admins: StaffManager, disputes: Disputes, commercial: Commercial, integrity: Integrity, audit: Activity,
+  teams: Teams, tournaments: Tournaments, solo: Solo, royale: Royale, matches: Matches, transfers: News, seasons: Seasons, settings: RankingPoints,
+  managers: Managers, organisers: Organisers, admins: StaffManager, disputes: Disputes, commercial: Commercial, integrity: Integrity, audit: Activity,
 };
 
 export function AdminSignIn({ onSignIn }: { onSignIn: () => void }) {
@@ -66,7 +68,7 @@ function Menu({ staff, section, attention, onChoose }: { staff: Staff; section: 
 
 type Notice = { text: string; failed: boolean };
 
-export function AdminArea({ staff, path, teams, tournaments, loading, refresh: refreshPublic, onSignOut }: {
+export function AdminArea({ staff, path, teams, tournaments: allTournaments, loading, refresh: refreshPublic, onSignOut }: {
   staff: Staff; path: string; teams: Team[]; tournaments: Tournament[]; loading: boolean; refresh: () => Promise<void>; onSignOut: () => void;
 }) {
   const [, , requested = 'overview', id = ''] = path.split('/').map(decodeURIComponent);
@@ -79,6 +81,8 @@ export function AdminArea({ staff, path, teams, tournaments, loading, refresh: r
   const [menuOpen, setMenuOpen] = useState(false);
   const title = useRef<HTMLHeadingElement>(null);
   const isOwner = staff.role === 'Super Admin';
+  const isOrganiser = staff.role === 'Organiser';
+  const tournaments = useMemo(() => (isOrganiser ? allTournaments.filter(t => t.organiserId === staff.id) : allTournaments), [isOrganiser, allTournaments, staff.id]);
 
   const loadDashboard = useCallback(() => api.get<Dashboard>('/api/admin/dashboard')
     .then(r => { setDashboard(r.data); setDashboardFailed(''); }, (e: Error) => setDashboardFailed(e.message)), []);
@@ -116,8 +120,8 @@ export function AdminArea({ staff, path, teams, tournaments, loading, refresh: r
         setBusy(false);
       }
     };
-    return { isOwner, sections: staff.sections, teams, tournaments, loading, busy, fail, refresh, run };
-  }, [isOwner, staff.sections, teams, tournaments, loading, busy, refreshPublic, loadDashboard]);
+    return { isOwner, isOrganiser, sections: staff.sections, teams, tournaments, loading, busy, fail, refresh, run };
+  }, [isOwner, isOrganiser, staff.sections, teams, tournaments, loading, busy, refreshPublic, loadDashboard]);
 
   const Page = section === 'overview' ? null : pages[section];
   const label = item?.label ?? 'Overview';

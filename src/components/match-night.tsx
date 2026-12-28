@@ -110,7 +110,7 @@ function Slots({ taken, size, unit }: { taken: number; size: number; unit: strin
 }
 
 // Every tournament gets its own poster, coloured from its name.
-type PosterEvent = Pick<Tournament, 'id' | 'name' | 'status' | 'format' | 'bracketSize'> & { date: string | null; participants?: unknown[] };
+type PosterEvent = Pick<Tournament, 'id' | 'name' | 'status' | 'format' | 'bracketSize' | 'organiserName'> & { date: string | null; participants?: unknown[] };
 
 // `to` and `unit` are for events that players enter alone, which have pages of their own.
 export function TournamentPoster({ tournament: t, feature = false, to = `/tournaments/${t.id}`, unit = 'teams' }: { tournament: PosterEvent; feature?: boolean; to?: string; unit?: string }) {
@@ -162,7 +162,7 @@ export function TournamentPoster({ tournament: t, feature = false, to = `/tourna
       <span className='relative block'>{heading}</span>
       <span className='relative block'>
         <b className='block font-display text-2xl leading-tight font-extrabold wrap-anywhere'>{t.name}</b>
-        <span className='mt-2 mb-5 block font-semibold'>{t.format}</span>
+        <span className='mt-2 mb-5 block font-semibold wrap-anywhere'>{t.format}{t.organiserName && `, run by ${t.organiserName}`}</span>
         <Slots taken={t.participants?.length || 0} size={t.bracketSize} unit={unit} />
       </span>
     </Link>

@@ -3,10 +3,12 @@ import { BackLink } from '../components/ui';
 import { panel, plainButton, primaryButton } from '../features/ui';
 import type { AdminSection, Team, Tournament } from '../lib/types';
 
-export type Staff = { role: string; email?: string; name?: string; sections: AdminSection[] };
+export type Staff = { id?: string; role: string; email?: string; name?: string; sections: AdminSection[] };
 
 type AdminContext = {
   isOwner: boolean;
+  // Someone from outside Gamersify, who only sees their own tournaments.
+  isOrganiser: boolean;
   sections: AdminSection[];
   teams: Team[];
   tournaments: Tournament[];
@@ -87,21 +89,21 @@ export function Button({ children, danger = false, ...rest }: { children: ReactN
   return <button type='button' {...rest} disabled={busy || rest.disabled} className={`${plainButton} ${danger ? 'text-accent' : ''}`}>{children}</button>;
 }
 
-export type Invite = { link: string; name: string; days: number };
+export type Invite = { link: string; name: string; days: number; emailed?: boolean };
 
 export function CopyLink({ link, text = 'Copy link' }: { link: string; text?: string }) {
   const [copied, setCopied] = useState(false);
   return <button type='button' onClick={() => navigator.clipboard.writeText(link).then(() => setCopied(true), () => {})} className={plainButton}>{copied ? 'Copied' : text}</button>;
 }
 
-// A private link the owner passes on, because the site does not send emails yet.
+// A private link for choosing a password. The owner passes it on when it was not emailed.
 export function InviteLink({ invite }: { invite: Invite }) {
   const box = useRef<HTMLElement>(null);
   useEffect(() => { box.current?.scrollIntoView({ block: 'center' }); }, [invite.link]);
   return (
     <section ref={box} role='status' className={`${panel} border border-accent p-5`}>
-      <h2 className='mb-3 font-display text-xl font-extrabold text-fg'>Send this link to {invite.name}</h2>
-      <p className='text-muted'>They open it to choose a password, then sign in with their email. It works once, for {invite.days} days. Anyone who has it can use it, so send it only to them.</p>
+      <h2 className='mb-3 font-display text-xl font-extrabold text-fg'>{invite.emailed ? `We emailed this link to ${invite.name}` : `Send this link to ${invite.name}`}</h2>
+      <p className='text-muted'>They open it to choose a password, then sign in with their email. It works once, for {invite.days} days. Anyone who has it can use it, so {invite.emailed ? 'if the email does not arrive, send it to them yourself, and to nobody else' : 'send it only to them'}.</p>
       <input readOnly aria-label='Private sign-in link' value={invite.link} onFocus={e => e.target.select()} className='mt-4 min-h-11 w-full rounded-lg border border-field bg-ink px-3 text-fg' />
       <div className='mt-3'><CopyLink key={invite.link} link={invite.link} /></div>
     </section>

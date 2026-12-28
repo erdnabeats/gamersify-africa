@@ -230,7 +230,7 @@ function App() {
   };
 
   const openAdmin = () => (signedIn ? navigate('/admin') : signIn());
-  const account = signedIn ? { label: 'Admin' as const, open: openAdmin }
+  const account = signedIn ? { label: staff?.role === 'Organiser' ? 'My events' as const : 'Admin' as const, open: openAdmin }
     : managerSignedIn ? { label: 'My team' as const, open: () => navigate('/manager') }
     : { label: 'Sign in' as const, open: signIn };
 
@@ -275,7 +275,7 @@ function App() {
           : <Home tournaments={tournaments} teams={rankedTeams} news={transferNews} matches={liveMatches} loading={publicLoading} />}
       </main>
 
-      <SiteFooter onAdmin={openAdmin} adminLabel={signedIn ? 'Admin' : 'Admin sign-in'} />
+      <SiteFooter onAdmin={openAdmin} adminLabel={signedIn ? account.label : 'Admin sign-in'} />
 
       {managerSignupOpen && <TeamManagerSignup onClose={() => setManagerSignupOpen(false)} />}
       {loginOpen && (
@@ -287,7 +287,7 @@ function App() {
                   {passwordResetMode === 'reset' ? 'Choose a password' : 'Sign in'}
                 </h2>
                 <p className='mt-1 text-sm text-muted'>
-                  {passwordResetMode === 'reset' ? 'Then sign in with your email and this password.' : 'For Gamersify admins and team managers.'}
+                  {passwordResetMode === 'reset' ? 'Then sign in with your email and this password.' : 'For Gamersify admins, organisers and team managers.'}
                 </p>
               </div>
 
@@ -303,7 +303,7 @@ function App() {
 
             {passwordResetMode === 'reset' ? (
               <div className='space-y-4'>
-                <p className='text-sm leading-6 text-muted'>Set a new password for your {passwordResetAdmin ? 'admin' : 'Team Manager'} account.</p>
+                <p className='text-sm leading-6 text-muted'>Set a new password for your Gamersify account.</p>
                 <label className='block text-sm font-medium'>Email<input type='email' value={passwordResetEmail} onChange={e=>setPasswordResetEmail(e.target.value)} className='mt-2 w-full rounded-xl border border-field bg-ink px-4 py-3 text-fg' /></label>
                 <label className='block text-sm font-medium'>New password ({passwordMin}+ characters)<input type='password' value={passwordResetNew} onChange={e=>setPasswordResetNew(e.target.value)} autoComplete='new-password' className='mt-2 w-full rounded-xl border border-field bg-ink px-4 py-3 text-fg' /></label>
                 <label className='block text-sm font-medium'>Confirm new password<input type='password' value={passwordResetConfirm} onChange={e=>setPasswordResetConfirm(e.target.value)} autoComplete='new-password' className='mt-2 w-full rounded-xl border border-field bg-ink px-4 py-3 text-fg' /></label>
@@ -313,7 +313,7 @@ function App() {
               </div>
             ) : passwordResetMode === 'forgot' ? (
               <div className='space-y-4'>
-                <p className='text-sm leading-6 text-muted'>Team managers: enter your email and we’ll send a password reset link. Admins: ask a Gamersify owner for a new password link.</p>
+                <p className='text-sm leading-6 text-muted'>Team managers and organisers: enter your email and we’ll send a password reset link. Admins: ask a Gamersify owner for a new password link.</p>
                 <label className='block text-sm font-medium'>Email<input type='email' value={loginEmail} onChange={e=>setLoginEmail(e.target.value)} placeholder='you@example.com' autoComplete='email' className='mt-2 w-full rounded-xl border border-field bg-ink px-4 py-3 text-fg' /></label>
                 {adminMessage && <div className='rounded-xl border border-accent/50 bg-raised px-4 py-3 text-sm text-accent'>{adminMessage}</div>}
                 <button type='button' onClick={requestManagerPasswordReset} disabled={loginLoading} className='w-full rounded-xl bg-brand px-4 py-3 font-semibold text-white disabled:opacity-50'>{loginLoading?'Sending...':'Send reset link'}</button>
@@ -345,6 +345,7 @@ function App() {
                 <div className='flex flex-wrap gap-x-5'>
                   <Link to='/become-an-admin' onClick={closeLogin} className='text-link text-fg'>Become an admin</Link>
                   <button type='button' onClick={() => { closeLogin(); setManagerSignupOpen(true); }} className='text-link text-fg'>Manage a team</button>
+                  <Link to='/run-a-tournament' onClick={closeLogin} className='text-link text-fg'>Run a tournament</Link>
                   <Link to='/account' onClick={closeLogin} className='text-link text-fg'>Fan account</Link>
                 </div>
               </div>

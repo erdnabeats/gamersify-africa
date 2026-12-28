@@ -76,6 +76,7 @@ export function TournamentDetail({ id }: { id: string }) {
   const prize = data.prize || tournament.prizePool;
   const facts: [string, string | number][] = [['Starts', formatDateTime(tournament.date)], ['Teams', `${participants.length} of ${tournament.bracketSize}`], ['Format', tournament.format]];
   if (prize) facts.push(['Prize', prize]);
+  if (tournament.organiserName) facts.push(['Organiser', tournament.organiserName]);
 
   return (
     <div className='space-y-14'>
@@ -90,6 +91,7 @@ export function TournamentDetail({ id }: { id: string }) {
         </div>
         {['registration', 'check-in'].includes(tournament.status) && <div className='mt-8 max-w-lg'><Countdown to={tournament.date} /></div>}
         <div className='mt-8'><Facts items={facts} /></div>
+        {tournament.organiserName && <p className='mt-4 max-w-[70ch] text-muted'>This tournament is run by {tournament.organiserName}, not by Gamersify. {tournament.ranked === false ? 'It gives no ranking points.' : 'Gamersify has confirmed that it gives ranking points.'}</p>}
       </div>
 
       {shown.length > 0 && (

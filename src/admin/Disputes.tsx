@@ -23,7 +23,7 @@ function DisputeCard({ dispute: d, onSaved }: { dispute: Dispute; onSaved: () =>
   return (
     <Block title={`${d.teamAName} against ${d.teamBName}`} text={`${d.tournamentName}, ${d.roundName}. Score now ${d.scoreA ?? 0} to ${d.scoreB ?? 0}.`}>
       <p className='text-fg wrap-anywhere'>{d.reason}</p>
-      <p className='mt-1 text-sm text-muted wrap-anywhere'>Raised by {d.teamName} ({d.raisedBy}), {formatDay(d.createdAt)}</p>
+      <p className='mt-1 text-sm text-muted wrap-anywhere'>Raised by {d.teamName}{d.raisedBy && ` (${d.raisedBy})`}, {formatDay(d.createdAt)}</p>
       <div className='flex flex-wrap gap-x-5'>
         {d.evidenceUrl && /^https?:/i.test(d.evidenceUrl) && <a href={d.evidenceUrl} target='_blank' rel='noopener noreferrer' className='text-link'>See the evidence</a>}
         {sections.includes('matches') && <Link to={adminPath('matches', d.tournamentId)} className='text-link'>Change the match result</Link>}

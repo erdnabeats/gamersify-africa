@@ -2,9 +2,9 @@ import { SearchIcon } from './icons';
 import type { ReactNode } from 'react';
 import { Link } from '../lib/router';
 
-// The kinds of tournament, each on its own page.
-const kinds: [string, string][] = [['/tournaments', 'Teams'], ['/solo', 'Solo 1v1']];
+const kinds = [['/tournaments', 'Teams'], ['/solo', 'Solo 1v1'], ['/battle-royale', 'Battle royale']];
 
+// Switches between the kinds of tournament, each on its own page.
 export function TournamentKinds({ current }: { current: string }) {
   return (
     <nav aria-label='Kind of tournament' className='mb-6 flex gap-2 overflow-x-auto p-0.5'>
