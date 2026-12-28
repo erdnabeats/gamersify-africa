@@ -10,14 +10,14 @@
 
 ## Set up once
 
-1. Create a Supabase project.
+1. Create a Supabase project. If its **Session pooler** host differs from `DB_HOST` in the two workflow files, change it there.
 2. In GitHub, open Settings > Pages and set the source to **GitHub Actions**.
 3. In Settings > Secrets and variables > Actions, add:
 
    | Kind | Name | Value |
    | --- | --- | --- |
    | Secret | `SUPABASE_ACCESS_TOKEN` | A token from supabase.com/dashboard/account/tokens |
-   | Secret | `SUPABASE_DATABASE_URL` | The **Session pooler** address from the project's Connect button, with the password filled in and nothing after `/postgres` |
+   | Secret | `SUPABASE_DB_PASSWORD` | The database password on its own, from the project's Database settings |
    | Secret | `MAILGUN_API_KEY` | Needed for password reset emails |
    | Variable | `MAILGUN_DOMAIN` | Needed for password reset emails |
    | Variable | `MAILGUN_REGION` | `eu` if the Mailgun account is in Europe |
