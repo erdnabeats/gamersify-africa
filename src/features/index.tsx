@@ -4,10 +4,10 @@ import { AwardsPage } from './AwardsPage';
 import { BecomeAdminPage } from './BecomeAdminPage';
 import { CalendarPage } from './CalendarPage';
 import { ComparePage } from './ComparePage';
-import { EmailUpdatesPage } from './EmailUpdatesPage';
 import { FantasyPage } from './FantasyPage';
 import { GuidePage } from './GuidePage';
 import { HostPage } from './HostPage';
+import { EmailUpdatesPage } from './EmailUpdatesPage';
 import { MatchesPage } from './MatchesPage';
 import { MatchPage } from './MatchPage';
 import { PickBanPage } from './PickBanPage';
@@ -48,12 +48,12 @@ export function FeaturePage({ path, isAdmin, sections, onNavigate }: PageProps &
     case '/account': return <AccountPage onNavigate={onNavigate} />;
     case '/run-a-tournament': return <HostPage />;
     case '/become-an-admin': return <BecomeAdminPage />;
-    case '/email-updates': return <EmailUpdatesPage />;
     case '/fantasy': return <FantasyPage />;
     case '/find-a-team': return <BoardPage isAdmin={isAdmin || sections.includes('tournaments')} />;
     case '/watch': return <WatchPage onNavigate={onNavigate} />;
     case '/player-stats': return <PlayerStatsPage onNavigate={onNavigate} />;
     case '/guide': return <GuidePage />;
+    case '/email-updates': return <EmailUpdatesPage />;
     default: return null;
   }
 }

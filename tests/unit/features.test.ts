@@ -92,6 +92,25 @@ test('leaderboard scores exact, winner and wrong picks, and skips forfeits', () 
   assert.deepEqual(rows.map(r => [r.rank, r.name, r.points, r.played]), [[1, 'Ada', 3, 1], [2, 'Bem', 1, 1], [2, 'Dayo', 1, 1], [4, 'Chi', 0, 1]]);
 });
 
+test('player totals add up matches and modes', () => {
+  const stat = (matchId: string, kills: number, deaths: number) => ({ playerId: 'p', name: 'Ace', teamId: 'a', teamName: 'Alpha', matchId, maps: 1, kills, deaths, assists: 1 });
+  const [ace] = playerTotals([stat('m1', 20, 10), stat('m1', 5, 0), stat('m2', 5, 10)]);
+  assert.deepEqual([ace.matches, ace.maps, ace.kills, ace.kd, ace.killsPerMap], [2, 3, 30, 1.5, 10]);
+  assert.equal(playerTotals([stat('m1', 4, 0)])[0].kd, 4);
+});
+
+test('fantasy squads follow the rules and share a rank on equal points', () => {
+  const teamOf = new Map([...'123456'].map(n => [n, Number(n) < 5 ? 'a' : 'b']));
+  assert.match(squadProblem(['1', '2', '3', '4', '5'], teamOf), /at most 3/);
+  assert.match(squadProblem(['1', '1', '2', '5', '6'], teamOf), /different/);
+  assert.match(squadProblem(['1', '2', '3', '5', 'x'], teamOf), /not in this tournament/);
+  assert.equal(squadProblem(['1', '2', '3', '5', '6'], teamOf), '');
+  assert.equal(fantasyPoints({ maps: 1, kills: 10, assists: 3, deaths: 8 }), 15);
+  const points = new Map([['1', 5], ['2', 5], ['3', -2]]);
+  const ranked = rankSquads([{ fanId: 'x', name: 'X', playerIds: ['3'] }, { fanId: 'y', name: 'Y', playerIds: ['1'] }, { fanId: 'z', name: 'Z', playerIds: ['2'] }], points);
+  assert.deepEqual(ranked.map(r => [r.fanId, r.rank, r.points]), [['y', 1, 5], ['z', 1, 5], ['x', 3, -2]]);
+});
+
 test('rankings emails show who moved, and only count teams with points', () => {
   const team = (id: string, points: number) => ({ id, name: id, points });
   const before = standings([team('a', 5), team('b', 3), team('zero', 0)]);
@@ -115,23 +134,4 @@ test('emails escape what people typed and carry the link to stop them', () => {
 test('the sender can have a name or be an address alone', () => {
   assert.deepEqual(parseSender('Gamersify <hi@example.test>'), { name: 'Gamersify', email: 'hi@example.test' });
   assert.deepEqual(parseSender('hi@example.test'), { name: 'Gamersify Africa', email: 'hi@example.test' });
-});
-
-test('player totals add up matches and modes', () => {
-  const stat = (matchId: string, kills: number, deaths: number) => ({ playerId: 'p', name: 'Ace', teamId: 'a', teamName: 'Alpha', matchId, maps: 1, kills, deaths, assists: 1 });
-  const [ace] = playerTotals([stat('m1', 20, 10), stat('m1', 5, 0), stat('m2', 5, 10)]);
-  assert.deepEqual([ace.matches, ace.maps, ace.kills, ace.kd, ace.killsPerMap], [2, 3, 30, 1.5, 10]);
-  assert.equal(playerTotals([stat('m1', 4, 0)])[0].kd, 4);
-});
-
-test('fantasy squads follow the rules and share a rank on equal points', () => {
-  const teamOf = new Map([...'123456'].map(n => [n, Number(n) < 5 ? 'a' : 'b']));
-  assert.match(squadProblem(['1', '2', '3', '4', '5'], teamOf), /at most 3/);
-  assert.match(squadProblem(['1', '1', '2', '5', '6'], teamOf), /different/);
-  assert.match(squadProblem(['1', '2', '3', '5', 'x'], teamOf), /not in this tournament/);
-  assert.equal(squadProblem(['1', '2', '3', '5', '6'], teamOf), '');
-  assert.equal(fantasyPoints({ maps: 1, kills: 10, assists: 3, deaths: 8 }), 15);
-  const points = new Map([['1', 5], ['2', 5], ['3', -2]]);
-  const ranked = rankSquads([{ fanId: 'x', name: 'X', playerIds: ['3'] }, { fanId: 'y', name: 'Y', playerIds: ['1'] }, { fanId: 'z', name: 'Z', playerIds: ['2'] }], points);
-  assert.deepEqual(ranked.map(r => [r.fanId, r.rank, r.points]), [['y', 1, 5], ['z', 1, 5], ['x', 3, -2]]);
 });
