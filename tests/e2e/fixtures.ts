@@ -21,20 +21,14 @@ async function loginThroughUI(
   await page.goto('/');
   await page.waitForLoadState('networkidle');
 
-  const loginButton =
-    type === 'admin'
-      ? page.getByRole('button', { name: /Admin Login|Admin/i }).first()
-      : page.getByRole('button', { name: /Team Manager/i }).first();
+  const loginButton = page.locator('header').getByRole('button', { name: 'Sign in' });
 
   await expect(loginButton).toBeVisible();
   await loginButton.click();
 
   await expect(
     page.getByRole('heading', {
-      name:
-        type === 'admin'
-          ? 'Admin Login'
-          : 'Team Manager Login',
+      name: 'Sign in',
     })
   ).toBeVisible();
 
@@ -55,7 +49,7 @@ async function loginThroughUI(
       response.request().method() === 'POST'
   );
 
-  await page.getByRole('button', { name: 'Sign In' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Sign in' }).click();
 
   const loginResponse = await loginResponsePromise;
 

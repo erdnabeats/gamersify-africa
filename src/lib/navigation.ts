@@ -28,6 +28,7 @@ export const moreNav: { title: string; items: NavItem[] }[] = [
     { path: '/pick-and-ban', label: 'Pick and ban' },
     { path: '/widgets', label: 'Score widgets' },
     { path: '/event-production', label: 'Event production' },
+    { path: '/become-an-admin', label: 'Become an admin' },
     { path: '/about', label: 'About us' },
     { path: '/contact', label: 'Contact us' },
   ] },

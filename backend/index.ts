@@ -3,20 +3,24 @@ import crypto from 'node:crypto';
 import { router, json, error } from './lib/http';
 import {
   requireAuth,
-  requireAdminEmailAllowlist,
+  requireStaff,
   createSession,
   getSessionUser,
   destroySession,
 } from './lib/auth';
 import { storage } from './lib/storage';
-import { db } from './lib/prisma-db';
+import { db, prisma } from './lib/prisma-db';
 import { DEFAULT_SETTINGS, TABLES } from './schema';
 import { notifySubscribers } from './realtime-subscribers';
 import { featureRoutes } from './features/routes';
+import { isStaffRole, OWNER_ROLE, sectionsFor } from './lib/staff';
 
+// The owners. They can do everything, including choosing the other admins and their roles.
 const ADMIN_EMAILS = ['damiisaka@gmail.com', 'gamersifyaf@gmail.com'];
-const SUPER_ADMIN_EMAILS = ADMIN_EMAILS;
-const protectedAdmin = [requireAuth(), requireAdminEmailAllowlist(SUPER_ADMIN_EMAILS)];
+const NOT_ALLOWED = 'Your admin role does not allow this. Ask a Gamersify owner if you need it.';
+const protectedAdmin = [requireStaff(ADMIN_EMAILS)];
+// Owners are always let in; add the roles that are let in with them.
+const staffOnly = (...roles: string[]) => [...protectedAdmin, ({ user }: any) => (user.role === OWNER_ROLE || roles.includes(user.role) ? undefined : error(NOT_ALLOWED, 403))];
 
 const now = () => new Date().toISOString();
 
@@ -383,11 +387,7 @@ function makeDoubleBracket(tournamentId: string, ids: string[], size: number) {
 }
 
 async function roleAllowed(user: any, roles: string[]) {
-  const email = String(user?.email || '').toLowerCase();
-  if (!SUPER_ADMIN_EMAILS.includes(email)) return false;
-  const rows = await listAll<any>(TABLES.adminUsers);
-  const saved = rows.find(r => String(r.email).toLowerCase() === email);
-  return roles.includes(saved?.role || 'Super Admin');
+  return roles.includes(user?.role);
 }
 
 function assertTournamentEditable(tournament: any, role: string, fields: string[]) {
@@ -522,7 +522,7 @@ async function finalizePoints(tournament: any, user: any) {
 }
 
 export const handler = router({
-  ...featureRoutes({ adminOnly: protectedAdmin, audit, rateLimit, sendReset: sendManagerPasswordResetEmail }),
+  ...featureRoutes({ adminOnly: staffOnly(), staffOnly, owners: ADMIN_EMAILS, audit, rateLimit, sendReset: sendManagerPasswordResetEmail }),
     'POST /api/auth/login': [async ({ req, body }) => {
     const email = String(body?.email || '').trim().toLowerCase();
     const password = String(body?.password || '');
@@ -658,7 +658,7 @@ export const handler = router({
     const tokenHash = hashResetToken(token);
     const manager = users.find((item: any) =>
       String(item.email || '').toLowerCase() === email &&
-      item.role === 'Team Manager' &&
+      (item.role === 'Team Manager' || isStaffRole(item.role)) &&
       item.active !== false &&
       !item.deletedAt &&
       item.passwordResetTokenHash === tokenHash &&
@@ -667,6 +667,7 @@ export const handler = router({
     );
 
     if (!manager) return error('This password reset link is invalid or has expired.', 400);
+    if (isStaffRole(manager.role) && password.length < 12) return error('An admin password must be at least 12 characters.', 400);
 
     const passwordHash = await argon2.hash(password);
     const next = {
@@ -678,14 +679,16 @@ export const handler = router({
     };
     delete next.id;
     await db.update(TABLES.adminUsers, [{ id: manager.id, record: next }]);
+    // Anyone still signed in with the old password has to sign in again.
+    await prisma.session.deleteMany({ where: { userId: manager.id } });
 
     return json({ ok: true, message: 'Password reset successfully. You can now sign in.' });
   }],
 
   'GET /api/_healthcheck': [async () => json({ message: 'Success' })],
 
-  'GET /api/admin/backup/status': [...protectedAdmin, async ({ user }) => { if (!(await roleAllowed(user, ['Super Admin']))) return error('Forbidden', 403); const manifests = (await listAll<any>(TABLES.backupManifests)).sort((a,b) => String(b.createdAt).localeCompare(String(a.createdAt))); const latest = manifests[0] || null; let storageVerified = false; if (latest?.path) { const [file] = await storage.read([latest.path]); storageVerified = Boolean(file?.content); } return json({ latest, storageVerified, snapshotCount: manifests.length }); }],
-  'POST /api/admin/backup/create': [...protectedAdmin, async ({ user }) => { if (!(await roleAllowed(user, ['Super Admin']))) return error('Forbidden', 403); if (!rateLimit(rateKey(user, 'backup'), 2, 600000)) return error('Backup requests are temporarily rate limited.', 429); try { const backup = await createBackupSnapshot(); await audit(user, 'BACKUP_CREATE', 'backup', backup.id || backup.path); return json({ backup }); } catch (e) { return error(e instanceof Error ? e.message : 'Backup failed.', 500); } }],
+  'GET /api/admin/backup/status': [...protectedAdmin, async ({ user }) => { if (!(await roleAllowed(user, ['Super Admin']))) return error(NOT_ALLOWED, 403); const manifests = (await listAll<any>(TABLES.backupManifests)).sort((a,b) => String(b.createdAt).localeCompare(String(a.createdAt))); const latest = manifests[0] || null; let storageVerified = false; if (latest?.path) { const [file] = await storage.read([latest.path]); storageVerified = Boolean(file?.content); } return json({ latest, storageVerified, snapshotCount: manifests.length }); }],
+  'POST /api/admin/backup/create': [...protectedAdmin, async ({ user }) => { if (!(await roleAllowed(user, ['Super Admin']))) return error(NOT_ALLOWED, 403); if (!rateLimit(rateKey(user, 'backup'), 2, 600000)) return error('Backup requests are temporarily rate limited.', 429); try { const backup = await createBackupSnapshot(); await audit(user, 'BACKUP_CREATE', 'backup', backup.id || backup.path); return json({ backup }); } catch (e) { return error(e instanceof Error ? e.message : 'Backup failed.', 500); } }],
 
   'GET /api/public/settings': [async () => json({ settings: await settings() })],
   'GET /api/public/players': [async ({ query }) => {
@@ -1006,11 +1009,11 @@ export const handler = router({
   }],
 
   'GET /api/admin/referees': [...protectedAdmin, async ({ user }) => {
-    if(!(await roleAllowed(user,['Super Admin','Tournament Admin'])))return error('Forbidden',403);
-    const rows:any[]=await listAll<any>(TABLES.adminUsers); return json({referees:rows.filter((r:any)=>r.role==='Referee')});
+    if(!(await roleAllowed(user,['Super Admin','Tournament Admin'])))return error(NOT_ALLOWED,403);
+    const rows:any[]=await listAll<any>(TABLES.adminUsers); return json({referees:rows.filter((r:any)=>r.role==='Referee').map(({passwordHash,passwordResetTokenHash,...r}:any)=>r)});
   }],
   'POST /api/admin/referees': [...protectedAdmin, async ({ user, body }) => {
-    if(!(await roleAllowed(user,['Super Admin'])))return error('Forbidden',403);
+    if(!(await roleAllowed(user,['Super Admin'])))return error(NOT_ALLOWED,403);
     const b:any=body||{}; const email=String(b.email||'').trim().toLowerCase(), name=String(b.name||'').trim();
     if(!email||!email.includes('@'))return error('Valid referee email is required.',400);
     const rows:any[]=await listAll<any>(TABLES.adminUsers); if(rows.some((r:any)=>String(r.email||'').toLowerCase()===email&&r.active!==false))return error('An active account already exists for this email.',409);
@@ -1018,11 +1021,11 @@ export const handler = router({
     return json({referee:await getById<any>(TABLES.adminUsers,id)},201);
   }],
   'GET /api/admin/disputes': [...protectedAdmin, async ({ user }) => {
-    if(!(await roleAllowed(user,['Super Admin','Tournament Admin'])))return error('Forbidden',403);
+    if(!(await roleAllowed(user,['Super Admin', 'Tournament Admin', 'Match Admin'])))return error(NOT_ALLOWED,403);
     return json({disputes:(await listAll<any>(TABLES.disputes)).filter((d:any)=>!d.deletedAt).sort((a:any,b:any)=>String(b.createdAt).localeCompare(String(a.createdAt)))});
   }],
   'PUT /api/admin/disputes/:id': [...protectedAdmin, async ({ user, params, body }) => {
-    if(!(await roleAllowed(user,['Super Admin','Tournament Admin'])))return error('Forbidden',403);
+    if(!(await roleAllowed(user,['Super Admin', 'Tournament Admin', 'Match Admin'])))return error(NOT_ALLOWED,403);
     const d:any=await getById<any>(TABLES.disputes,params.id); if(!d||d.deletedAt)return error('Dispute not found.',404);
     const b:any=body||{}; const status=['open','resolved','rejected','escalated'].includes(String(b.status))?String(b.status):d.status;
     const next={...d,status,resolution:String(b.resolution||d.resolution||''),resolvedBy:user?.email||user?.userId||'admin',updatedAt:now()}; delete next.id;
@@ -1030,13 +1033,13 @@ export const handler = router({
     return json({dispute:await getById<any>(TABLES.disputes,d.id)});
   }],
   'GET /api/admin/transfer-news': [...protectedAdmin, async ({ user }) => {
-    if (!(await roleAllowed(user, ['Super Admin', 'Tournament Admin']))) return error('Forbidden', 403);
+    if (!(await roleAllowed(user, ['Super Admin', 'Tournament Admin', 'News Editor']))) return error(NOT_ALLOWED, 403);
     const rows = await listAll<any>(TABLES.transferNews);
     const news = rows.filter(n => !n.deletedAt).sort((a,b) => String(b.publishedAt || b.createdAt).localeCompare(String(a.publishedAt || a.createdAt)));
     return json({ news });
   }],
   'POST /api/admin/transfer-news': [...protectedAdmin, async ({ user, body }) => {
-    if (!(await roleAllowed(user, ['Super Admin', 'Tournament Admin']))) return error('Forbidden', 403);
+    if (!(await roleAllowed(user, ['Super Admin', 'Tournament Admin', 'News Editor']))) return error(NOT_ALLOWED, 403);
     const b:any = body || {};
     const title=String(b.title||'').trim(), category=String(b.category||'Transfer').trim()||'Transfer', playerName=String(b.playerName||'').trim(), fromTeam=String(b.fromTeam||'').trim(), toTeam=String(b.toTeam||'').trim(), summary=String(b.summary||'').trim(), storyBody=String(b.body||'').trim(), status=String(b.status||'draft').trim();
     if(!title||!summary||!storyBody) return error('Title, summary and story body are required.',400);
@@ -1047,7 +1050,7 @@ export const handler = router({
     return json({news:await getById<any>(TABLES.transferNews,id)},201);
   }],
   'PUT /api/admin/transfer-news/:id': [...protectedAdmin, async ({ user, params, body }) => {
-    if (!(await roleAllowed(user, ['Super Admin', 'Tournament Admin']))) return error('Forbidden', 403);
+    if (!(await roleAllowed(user, ['Super Admin', 'Tournament Admin', 'News Editor']))) return error(NOT_ALLOWED, 403);
     const item=await getById<any>(TABLES.transferNews,params.id); if(!item||item.deletedAt)return error('Transfer story not found.',404);
     const b:any=body||{}; const status=String(b.status??item.status??'draft');
     if(!['draft','published'].includes(status))return error('Invalid transfer story status.',400);
@@ -1057,12 +1060,12 @@ export const handler = router({
     await db.update(TABLES.transferNews,[{id:item.id,record:next}]); await audit(user,'UPDATE','transfer_news',item.id); return json({news:await getById<any>(TABLES.transferNews,item.id)});
   }],
   'DELETE /api/admin/transfer-news/:id': [...protectedAdmin, async ({ user, params }) => {
-    if (!(await roleAllowed(user, ['Super Admin', 'Tournament Admin']))) return error('Forbidden',403);
+    if (!(await roleAllowed(user, ['Super Admin', 'Tournament Admin', 'News Editor']))) return error(NOT_ALLOWED,403);
     const item=await getById<any>(TABLES.transferNews,params.id); if(!item||item.deletedAt)return error('Transfer story not found.',404);
     await db.update(TABLES.transferNews,[{id:item.id,record:{...item,deletedAt:now(),updatedAt:now()}}]); await audit(user,'SOFT_DELETE','transfer_news',item.id); return json({deleted:true});
   }],
   'GET /api/admin/team-manager-applications': [...protectedAdmin, async ({ user }) => {
-    if (!(await roleAllowed(user, ['Super Admin']))) return error('Forbidden', 403);
+    if (!(await roleAllowed(user, ['Super Admin']))) return error(NOT_ALLOWED, 403);
     const rows: any[] = await listAll<any>(TABLES.adminUsers);
     const teams: any[] = await listAll<any>(TABLES.teams);
     const applications = rows.filter((r: any) => r.role === 'Team Manager Applicant' && r.status === 'pending').map((r: any) => ({ ...r, teamName: teams.find((t: any) => t.id === r.teamId)?.name || r.requestedTeamName || 'Unassigned' }));
@@ -1070,7 +1073,7 @@ export const handler = router({
   }],
 
   'POST /api/admin/team-manager-applications/:id/approve': [...protectedAdmin, async ({ user, params }) => {
-    if (!(await roleAllowed(user, ['Super Admin']))) return error('Forbidden', 403);
+    if (!(await roleAllowed(user, ['Super Admin']))) return error(NOT_ALLOWED, 403);
     const applicant = await getById<any>(TABLES.adminUsers, params.id);
     if (!applicant || applicant.role !== 'Team Manager Applicant' || applicant.status !== 'pending') return error('Pending application not found.', 404);
     const team = await getById<any>(TABLES.teams, applicant.teamId);
@@ -1115,7 +1118,7 @@ export const handler = router({
   }],
 
   'POST /api/admin/team-manager-applications/:id/reject': [...protectedAdmin, async ({ user, params }) => {
-    if (!(await roleAllowed(user, ['Super Admin']))) return error('Forbidden', 403);
+    if (!(await roleAllowed(user, ['Super Admin']))) return error(NOT_ALLOWED, 403);
     const applicant = await getById<any>(TABLES.adminUsers, params.id);
     if (!applicant || applicant.role !== 'Team Manager Applicant' || applicant.status !== 'pending') return error('Pending application not found.', 404);
     const next = { ...applicant, status: 'rejected', active: false, rejectedAt: now(), rejectedBy: user?.email || user?.userId || 'Super Admin' }; delete next.id;
@@ -1125,7 +1128,7 @@ export const handler = router({
   }],
 
   'GET /api/admin/team-managers': [...protectedAdmin, async ({ user }) => {
-    if (!(await roleAllowed(user, ['Super Admin']))) return error('Forbidden', 403);
+    if (!(await roleAllowed(user, ['Super Admin']))) return error(NOT_ALLOWED, 403);
     const rows: any[] = await listAll<any>(TABLES.adminUsers);
     const teams: any[] = await listAll<any>(TABLES.teams);
     const decorate = (r: any) => ({ ...r, teamName: teams.find((t: any) => t.id === r.teamId && !t.deletedAt)?.name || 'Unassigned' });
@@ -1135,7 +1138,7 @@ export const handler = router({
   }],
 
   'POST /api/admin/team-managers': [...protectedAdmin, async ({ user, body }) => {
-    if (!(await roleAllowed(user, ['Super Admin']))) return error('Forbidden', 403);
+    if (!(await roleAllowed(user, ['Super Admin']))) return error(NOT_ALLOWED, 403);
     const b: any = body || {};
     const email = String(b.email || '').trim().toLowerCase();
     const teamId = String(b.teamId || '').trim();
@@ -1186,7 +1189,7 @@ if (disabled) {
   }],
 
   'POST /api/admin/team-managers/:id/disable': [...protectedAdmin, async ({ user, params }) => {
-    if (!(await roleAllowed(user, ['Super Admin']))) return error('Forbidden', 403);
+    if (!(await roleAllowed(user, ['Super Admin']))) return error(NOT_ALLOWED, 403);
     const manager = await getById<any>(TABLES.adminUsers, params.id);
     if (!manager || manager.role !== 'Team Manager' || manager.deletedAt) return error('Manager account not found.', 404);
     const next = { ...manager, active: false, status: 'disabled', passwordResetTokenHash: null, passwordResetExpiresAt: null, updatedAt: now() };
@@ -1199,7 +1202,7 @@ if (disabled) {
   }],
 
   'POST /api/admin/team-managers/:id/enable': [...protectedAdmin, async ({ user, params }) => {
-    if (!(await roleAllowed(user, ['Super Admin']))) return error('Forbidden', 403);
+    if (!(await roleAllowed(user, ['Super Admin']))) return error(NOT_ALLOWED, 403);
     const manager = await getById<any>(TABLES.adminUsers, params.id);
     if (!manager || manager.role !== 'Team Manager' || manager.deletedAt) return error('Manager account not found.', 404);
     if (manager.active !== false) return error('Manager account is already active.', 409);
@@ -1217,7 +1220,7 @@ if (disabled) {
   }],
 
   'DELETE /api/admin/team-managers/:id': [...protectedAdmin, async ({ user, params }) => {
-    if (!(await roleAllowed(user, ['Super Admin']))) return error('Forbidden', 403);
+    if (!(await roleAllowed(user, ['Super Admin']))) return error(NOT_ALLOWED, 403);
     const manager = await getById<any>(TABLES.adminUsers, params.id);
     if (!manager || manager.role !== 'Team Manager') return error('Manager account not found.', 404);
     const sessions = (await listAll<any>(TABLES.sessions)).filter((session: any) => session.userId === manager.id);
@@ -1228,14 +1231,11 @@ if (disabled) {
   }],
 
   'GET /api/admin/me': [...protectedAdmin, async ({ user }) => {
-    const email = String(user?.email || '').toLowerCase();
-    const rows = await listAll<any>(TABLES.adminUsers);
-    const saved = rows.find(r => String(r.email).toLowerCase() === email);
-    return json({ user: { email: user?.email, name: user?.name, role: saved?.role || 'Super Admin' } });
+    return json({ user: { email: user?.email, name: user?.name, role: user?.role, sections: sectionsFor(user?.role) } });
   }],
 
   'POST /api/admin/seed': [...protectedAdmin, async ({ user }) => {
-    if (!(await roleAllowed(user, ['Super Admin']))) return error('Forbidden', 403);
+    if (!(await roleAllowed(user, ['Super Admin']))) return error(NOT_ALLOWED, 403);
     const tiers = await listAll<any>(TABLES.tiers);
     if (!tiers.length) {
       await db.add(TABLES.tiers, [
@@ -1251,24 +1251,25 @@ if (disabled) {
   }],
 
   'GET /api/admin/dashboard': [...protectedAdmin, async ({ user }) => {
-    if (!(await roleAllowed(user, ['Super Admin', 'Tournament Admin']))) return error('Forbidden', 403);
+    if (!(await roleAllowed(user, ['Super Admin', 'Tournament Admin', 'Match Admin', 'News Editor', 'Partnerships Manager']))) return error(NOT_ALLOWED, 403);
     const [teams, tournaments, matches, logs] = await Promise.all([
       listAll<any>(TABLES.teams), listAll<any>(TABLES.tournaments), listAll<any>(TABLES.matches), listAll<any>(TABLES.auditLogs),
     ]);
     const activeTeams = teams.filter(t => !t.deletedAt && t.status !== 'banned');
     const upcoming = tournaments.filter(t => !t.deletedAt && ['registration', 'check-in', 'ongoing'].includes(t.status)).sort((a,b) => String(a.date).localeCompare(String(b.date)));
     const openMatches = matches.filter(m => !m.deletedAt && ['scheduled', 'pending'].includes(m.status));
-    const recentActivity = logs.sort((a,b) => String(b.timestamp).localeCompare(String(a.timestamp))).slice(0, 12);
+    // The activity list names people and what they did, so it stays with the owners.
+    const recentActivity = user?.role !== OWNER_ROLE ? [] : logs.sort((a,b) => String(b.timestamp).localeCompare(String(a.timestamp))).slice(0, 12);
     return json({ counts: { teams: activeTeams.length, tournaments: tournaments.filter(t => !t.deletedAt).length, matches: matches.filter(m => !m.deletedAt).length, openMatches: openMatches.length }, upcomingTournaments: upcoming.slice(0, 5), recentActivity });
   }],
 
   'GET /api/admin/tiers': [...protectedAdmin, async ({ user }) => {
-    if (!(await roleAllowed(user, ['Super Admin']))) return error('Forbidden', 403);
+    if (!(await roleAllowed(user, ['Super Admin', 'Tournament Admin']))) return error(NOT_ALLOWED, 403);
     return json({ tiers: await listAll<any>(TABLES.tiers) });
   }],
 
   'PUT /api/admin/tiers/:id': [...protectedAdmin, async ({ user, params, body }) => {
-    if (!(await roleAllowed(user, ['Super Admin']))) return error('Forbidden', 403);
+    if (!(await roleAllowed(user, ['Super Admin']))) return error(NOT_ALLOWED, 403);
     const tier = await getById<any>(TABLES.tiers, params.id);
     if (!tier || tier.deletedAt) return error('Tier not found.', 404);
     const b: any = body || {};
@@ -1283,7 +1284,7 @@ if (disabled) {
   }],
 
   'DELETE /api/admin/tiers/:id': [...protectedAdmin, async ({ user, params }) => {
-    if (!(await roleAllowed(user, ['Super Admin']))) return error('Forbidden', 403);
+    if (!(await roleAllowed(user, ['Super Admin']))) return error(NOT_ALLOWED, 403);
     const tier = await getById<any>(TABLES.tiers, params.id);
     if (!tier) return error('Tier not found.', 404);
     if (await tierCount(tier.id) > 0) return error('Move all teams out of this tier before deleting it.', 409);
@@ -1293,7 +1294,7 @@ if (disabled) {
   }],
 
   'POST /api/admin/tiers': [...protectedAdmin, async ({ user, body }) => {
-    if (!(await roleAllowed(user, ['Super Admin']))) return error('Forbidden', 403);
+    if (!(await roleAllowed(user, ['Super Admin']))) return error(NOT_ALLOWED, 403);
     const b: any = body || {};
     if (!b.name || Number(b.maxTeams) < 1) return error('Tier name and capacity are required.', 400);
     const [id] = await db.add(TABLES.tiers, [{
@@ -1312,7 +1313,7 @@ if (disabled) {
 
  'POST /api/admin/teams': [...protectedAdmin, async ({ user, body }) => {
   if (!(await roleAllowed(user, ['Super Admin', 'Tournament Admin']))) {
-    return error('Forbidden', 403);
+    return error(NOT_ALLOWED, 403);
   }
 
   const b: any = body || {};
@@ -1409,7 +1410,7 @@ if (disabled) {
 }],
 
   'PUT /api/admin/teams/:id': [...protectedAdmin, async ({ user, params, body }) => {
-    if (!(await roleAllowed(user, ['Super Admin', 'Tournament Admin']))) return error('Forbidden', 403);
+    if (!(await roleAllowed(user, ['Super Admin', 'Tournament Admin']))) return error(NOT_ALLOWED, 403);
     const team = await getById<any>(TABLES.teams, params.id);
     if (!team || team.deletedAt) return error('Team not found.', 404);
     const b: any = body || {};
@@ -1465,7 +1466,7 @@ if (disabled) {
 
   'DELETE /api/admin/teams/:id': [...protectedAdmin, async ({ user, params }) => {
   if (!(await roleAllowed(user, ['Super Admin']))) {
-    return error('Forbidden', 403);
+    return error(NOT_ALLOWED, 403);
   }
 
   const team = await getById<any>(TABLES.teams, params.id);
@@ -1672,7 +1673,7 @@ if (disabled) {
   });
 }],
   'POST /api/admin/teams/:id/logo': [...protectedAdmin, async ({ user, params, body }) => {
-    if (!(await roleAllowed(user, ['Super Admin', 'Tournament Admin']))) return error('Forbidden', 403);
+    if (!(await roleAllowed(user, ['Super Admin', 'Tournament Admin']))) return error(NOT_ALLOWED, 403);
     const b: any = body || {};
     if (!b.base64 || !b.contentType) return error('Logo content is required.', 400);
     if (!['image/jpeg', 'image/png', 'image/webp'].includes(b.contentType)) return error('Logo must be JPG, PNG or WebP.', 400);
@@ -1691,7 +1692,7 @@ if (disabled) {
   }],
 
   'POST /api/admin/teams/:id/roster/:index/photo': [...protectedAdmin, async ({ user, params, body }) => {
-    if (!(await roleAllowed(user, ['Super Admin', 'Tournament Admin']))) return error('Forbidden', 403);
+    if (!(await roleAllowed(user, ['Super Admin', 'Tournament Admin']))) return error(NOT_ALLOWED, 403);
     const team = await getById<any>(TABLES.teams, params.id);
     if (!team || team.deletedAt) return error('Team not found.', 404);
     const index = Number(params.index);
@@ -1731,7 +1732,7 @@ if (disabled) {
   }],
 
   'POST /api/admin/tournaments': [...protectedAdmin, async ({ user, body }) => {
-    if (!(await roleAllowed(user, ['Super Admin', 'Tournament Admin']))) return error('Forbidden', 403);
+    if (!(await roleAllowed(user, ['Super Admin', 'Tournament Admin']))) return error(NOT_ALLOWED, 403);
     const b: any = body || {};
     const s: any = await settings();
     const type = b.type || 'General';
@@ -1759,14 +1760,12 @@ if (disabled) {
   }],
 
   'PUT /api/admin/tournaments/:id': [...protectedAdmin, async ({ user, params, body }) => {
-    if (!(await roleAllowed(user, ['Super Admin', 'Tournament Admin']))) return error('Forbidden', 403);
+    if (!(await roleAllowed(user, ['Super Admin', 'Tournament Admin']))) return error(NOT_ALLOWED, 403);
     const tournament = await getById<any>(TABLES.tournaments, params.id);
     if (!tournament || tournament.deletedAt) return error('Tournament not found.', 404);
     const b: any = body || {};
     const requestedFields = Object.keys(b);
-    const roleRows = await listAll<any>(TABLES.adminUsers);
-    const role = roleRows.find(r => String(r.email).toLowerCase() === String(user?.email || '').toLowerCase())?.role || 'Super Admin';
-    const lockError = assertTournamentEditable(tournament, role, requestedFields);
+    const lockError = assertTournamentEditable(tournament, user!.role!, requestedFields);
     if (lockError) return lockError;
     const allowedFormats = ['Single Elimination', 'Double Elimination', 'Round Robin'];
     if (b.format && !allowedFormats.includes(b.format)) return error('Unsupported format.', 400);
@@ -1783,7 +1782,7 @@ if (disabled) {
   }],
 
   'DELETE /api/admin/tournaments/:id': [...protectedAdmin, async ({ user, params }) => {
-    if (!(await roleAllowed(user, ['Super Admin']))) return error('Forbidden', 403);
+    if (!(await roleAllowed(user, ['Super Admin']))) return error(NOT_ALLOWED, 403);
     const tournament = await getById<any>(TABLES.tournaments, params.id);
     if (!tournament) return error('Tournament not found.', 404);
     await db.update(TABLES.tournaments, [{ id: tournament.id, record: { ...tournament, deletedAt: now(), status: 'cancelled' } }]);
@@ -1792,7 +1791,7 @@ if (disabled) {
   }],
 
   'PUT /api/admin/tournaments/:id/register': [...protectedAdmin, async ({ user, params, body }) => { if (!rateLimit(rateKey(user, 'register'), 30, 60000)) return error('Registration requests are temporarily rate limited.', 429);
-    if (!(await roleAllowed(user, ['Super Admin', 'Tournament Admin']))) return error('Forbidden', 403);
+    if (!(await roleAllowed(user, ['Super Admin', 'Tournament Admin']))) return error(NOT_ALLOWED, 403);
     const tournament = await getById<any>(TABLES.tournaments, params.id);
     const team = await getById<any>(TABLES.teams, String((body as any)?.teamId || ''));
     if (!tournament || !team || team.deletedAt) return error('Tournament or team not found.', 404);
@@ -1808,7 +1807,7 @@ if (disabled) {
   }],
 
   'POST /api/admin/tournaments/:id/generate-bracket': [...protectedAdmin, async ({ user, params }) => {
-    if (!(await roleAllowed(user, ['Super Admin', 'Tournament Admin']))) return error('Forbidden', 403);
+    if (!(await roleAllowed(user, ['Super Admin', 'Tournament Admin']))) return error(NOT_ALLOWED, 403);
     const tournament = await getById<any>(TABLES.tournaments, params.id);
     if (!tournament) return error('Tournament not found.', 404);
     const ids = [...new Set(tournament.participants || [])];
@@ -1832,7 +1831,7 @@ if (disabled) {
   }],
 
   'PUT /api/admin/matches/:id': [...protectedAdmin, async ({ user, params, body }) => { if (!rateLimit(rateKey(user, 'match-write'), 120, 60000)) return error('Match update requests are temporarily rate limited.', 429);
-    if (!(await roleAllowed(user, ['Super Admin', 'Tournament Admin']))) return error('Forbidden', 403);
+    if (!(await roleAllowed(user, ['Super Admin', 'Tournament Admin', 'Match Admin']))) return error(NOT_ALLOWED, 403);
     const match = await getById<any>(TABLES.matches, params.id);
     if (!match) return error('Match not found.', 404);
     const tournament = await getById<any>(TABLES.tournaments, match.tournamentId);
@@ -1880,7 +1879,7 @@ if (disabled) {
   }],
 
   'DELETE /api/admin/matches/:id': [...protectedAdmin, async ({ user, params }) => {
-    if (!(await roleAllowed(user, ['Super Admin']))) return error('Forbidden', 403);
+    if (!(await roleAllowed(user, ['Super Admin']))) return error(NOT_ALLOWED, 403);
     const match = await getById<any>(TABLES.matches, params.id);
     if (!match) return error('Match not found.', 404);
     await db.update(TABLES.matches, [{ id: match.id, record: { ...match, deletedAt: now(), status: 'cancelled' } }]);
@@ -1889,7 +1888,7 @@ if (disabled) {
   }],
 
   'POST /api/admin/seasons': [...protectedAdmin, async ({ user, body }) => {
-    if (!(await roleAllowed(user, ['Super Admin']))) return error('Forbidden', 403);
+    if (!(await roleAllowed(user, ['Super Admin']))) return error(NOT_ALLOWED, 403);
     const b: any = body || {};
     if (!String(b.name || '').trim()) return error('Season name is required.', 400);
     const startDate = parseDate(b.startDate), endDate = parseDate(b.endDate);
@@ -1901,7 +1900,7 @@ if (disabled) {
   }],
 
   'PUT /api/admin/seasons/:id': [...protectedAdmin, async ({ user, params, body }) => {
-    if (!(await roleAllowed(user, ['Super Admin']))) return error('Forbidden', 403);
+    if (!(await roleAllowed(user, ['Super Admin']))) return error(NOT_ALLOWED, 403);
     const season = await getById<any>(TABLES.seasons, params.id);
     if (!season || season.deletedAt) return error('Season not found.', 404);
     const next = { ...season, ...(body as any), updatedAt: now() }; delete next.id;
@@ -1911,12 +1910,12 @@ if (disabled) {
   }],
 
   'GET /api/admin/seasons': [...protectedAdmin, async ({ user }) => {
-    if (!(await roleAllowed(user, ['Super Admin', 'Tournament Admin']))) return error('Forbidden', 403);
+    if (!(await roleAllowed(user, ['Super Admin', 'Tournament Admin']))) return error(NOT_ALLOWED, 403);
     return json({ seasons: (await listAll<any>(TABLES.seasons)).filter(s => !s.deletedAt) });
   }],
 
   'POST /api/admin/tournaments/:id/reset-bracket': [...protectedAdmin, async ({ user, params }) => {
-    if (!(await roleAllowed(user, ['Super Admin', 'Tournament Admin']))) return error('Forbidden', 403);
+    if (!(await roleAllowed(user, ['Super Admin', 'Tournament Admin']))) return error(NOT_ALLOWED, 403);
     const tournament = await getById<any>(TABLES.tournaments, params.id);
     if (!tournament) return error('Tournament not found.', 404);
     if (['completed', 'cancelled'].includes(tournament.status)) return error('Completed or cancelled tournaments cannot be reset.', 400);
@@ -1928,7 +1927,7 @@ if (disabled) {
   }],
 
   'GET /api/admin/health': [...protectedAdmin, async ({ user }) => {
-    if (!(await roleAllowed(user, ['Super Admin']))) return error('Forbidden', 403);
+    if (!(await roleAllowed(user, ['Super Admin']))) return error(NOT_ALLOWED, 403);
     const [teams, tournaments, matches, ledger] = await Promise.all([listAll<any>(TABLES.teams), listAll<any>(TABLES.tournaments), listAll<any>(TABLES.matches), listAll<any>(TABLES.pointLedger)]);
     const orphanMatches = matches.filter(m => !m.deletedAt && m.tournamentId && !tournaments.some(t => t.id === m.tournamentId && !t.deletedAt)).length;
     const negativeScores = matches.filter(m => Number(m.scoreA) < 0 || Number(m.scoreB) < 0).length;
@@ -1937,7 +1936,7 @@ if (disabled) {
   }],
 
   'POST /api/admin/tournaments/:id/recalculate-points': [...protectedAdmin, async ({ user, params }) => {
-    if (!(await roleAllowed(user, ['Super Admin']))) return error('Forbidden', 403);
+    if (!(await roleAllowed(user, ['Super Admin']))) return error(NOT_ALLOWED, 403);
     const tournament = await getById<any>(TABLES.tournaments, params.id);
     if (!tournament || tournament.deletedAt) return error('Tournament not found.', 404);
     if (!tournament.pointsFinalized) return error('Finalize the tournament before recalculating points.', 409);
@@ -1956,13 +1955,13 @@ if (disabled) {
   }],
 
   'GET /api/admin/sponsors': [...protectedAdmin, async ({ user }) => {
-    if (!(await roleAllowed(user, ['Super Admin', 'Tournament Admin']))) return error('Forbidden', 403);
+    if (!(await roleAllowed(user, ['Super Admin', 'Partnerships Manager']))) return error(NOT_ALLOWED, 403);
     const sponsors = (await listAll<any>(TABLES.sponsors)).filter(s => !s.deletedAt).sort((a, b) => Number(b.priority || 0) - Number(a.priority || 0));
     return json({ sponsors });
   }],
 
   'POST /api/admin/sponsors': [...protectedAdmin, async ({ user, body }) => {
-    if (!(await roleAllowed(user, ['Super Admin', 'Tournament Admin']))) return error('Forbidden', 403);
+    if (!(await roleAllowed(user, ['Super Admin', 'Partnerships Manager']))) return error(NOT_ALLOWED, 403);
     const b: any = body || {};
     const name = String(b.name || '').trim();
     if (!name) return error('Sponsor name is required.', 400);
@@ -1983,7 +1982,7 @@ if (disabled) {
   }],
 
   'PUT /api/admin/sponsors/:id': [...protectedAdmin, async ({ user, params, body }) => {
-    if (!(await roleAllowed(user, ['Super Admin', 'Tournament Admin']))) return error('Forbidden', 403);
+    if (!(await roleAllowed(user, ['Super Admin', 'Partnerships Manager']))) return error(NOT_ALLOWED, 403);
     const sponsor = await getById<any>(TABLES.sponsors, params.id);
     if (!sponsor || sponsor.deletedAt) return error('Sponsor not found.', 404);
     const next = { ...sponsor, ...(body as any), priority: Number((body as any)?.priority ?? sponsor.priority ?? 0), updatedAt: now() };
@@ -1994,7 +1993,7 @@ if (disabled) {
   }],
 
   'DELETE /api/admin/sponsors/:id': [...protectedAdmin, async ({ user, params }) => {
-    if (!(await roleAllowed(user, ['Super Admin']))) return error('Forbidden', 403);
+    if (!(await roleAllowed(user, ['Super Admin', 'Partnerships Manager']))) return error(NOT_ALLOWED, 403);
     const sponsor = await getById<any>(TABLES.sponsors, params.id);
     if (!sponsor || sponsor.deletedAt) return error('Sponsor not found.', 404);
     await db.update(TABLES.sponsors, [{ id: sponsor.id, record: { ...sponsor, deletedAt: now(), active: false, updatedAt: now() } }]);
@@ -2003,7 +2002,7 @@ if (disabled) {
   }],
 
   'GET /api/admin/payouts': [...protectedAdmin, async ({ user, query }) => {
-    if (!(await roleAllowed(user, ['Super Admin', 'Tournament Admin']))) return error('Forbidden', 403);
+    if (!(await roleAllowed(user, ['Super Admin', 'Partnerships Manager']))) return error(NOT_ALLOWED, 403);
     const payouts = (await listAll<any>(TABLES.prizePayouts))
       .filter(p => !p.deletedAt && (!query.tournamentId || p.tournamentId === query.tournamentId))
       .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
@@ -2011,7 +2010,7 @@ if (disabled) {
   }],
 
   'POST /api/admin/payouts': [...protectedAdmin, async ({ user, body }) => {
-    if (!(await roleAllowed(user, ['Super Admin', 'Tournament Admin']))) return error('Forbidden', 403);
+    if (!(await roleAllowed(user, ['Super Admin', 'Partnerships Manager']))) return error(NOT_ALLOWED, 403);
     const b: any = body || {};
     const tournamentId = String(b.tournamentId || '');
     const teamId = String(b.teamId || '');
@@ -2042,7 +2041,7 @@ if (disabled) {
   }],
 
   'PUT /api/admin/payouts/:id': [...protectedAdmin, async ({ user, params, body }) => {
-    if (!(await roleAllowed(user, ['Super Admin', 'Tournament Admin']))) return error('Forbidden', 403);
+    if (!(await roleAllowed(user, ['Super Admin', 'Partnerships Manager']))) return error(NOT_ALLOWED, 403);
     const payout = await getById<any>(TABLES.prizePayouts, params.id);
     if (!payout || payout.deletedAt) return error('Payout not found.', 404);
     const b: any = body || {};
@@ -2062,7 +2061,7 @@ if (disabled) {
   }],
 
   'DELETE /api/admin/payouts/:id': [...protectedAdmin, async ({ user, params }) => {
-    if (!(await roleAllowed(user, ['Super Admin']))) return error('Forbidden', 403);
+    if (!(await roleAllowed(user, ['Super Admin']))) return error(NOT_ALLOWED, 403);
     const payout = await getById<any>(TABLES.prizePayouts, params.id);
     if (!payout || payout.deletedAt) return error('Payout not found.', 404);
     await db.update(TABLES.prizePayouts, [{ id: payout.id, record: { ...payout, deletedAt: now(), status: 'cancelled', updatedAt: now() } }]);
@@ -2079,7 +2078,7 @@ if (disabled) {
   }],
 
   'GET /api/admin/integrity': [...protectedAdmin, async ({ user }) => {
-    if (!(await roleAllowed(user, ['Super Admin', 'Tournament Admin']))) return error('Forbidden', 403);
+    if (!(await roleAllowed(user, ['Super Admin', 'Tournament Admin']))) return error(NOT_ALLOWED, 403);
     const [teams, players, sanctions, matches] = await Promise.all([listAll<any>(TABLES.teams), listAll<any>(TABLES.players), listAll<any>(TABLES.sanctions), listAll<any>(TABLES.matches)]);
     return json({
       teams: teams.filter(t => !t.deletedAt).map(t => ({ id:t.id, name:t.name, tier:t.tierName, verificationStatus:t.verificationStatus || 'unverified', verifiedAt:t.verifiedAt || null })),
@@ -2090,7 +2089,7 @@ if (disabled) {
   }],
 
   'PUT /api/admin/integrity/team/:id': [...protectedAdmin, async ({ user, params, body }) => {
-    if (!(await roleAllowed(user, ['Super Admin', 'Tournament Admin']))) return error('Forbidden', 403);
+    if (!(await roleAllowed(user, ['Super Admin', 'Tournament Admin']))) return error(NOT_ALLOWED, 403);
     const team = await getById<any>(TABLES.teams, params.id);
     if (!team || team.deletedAt) return error('Team not found.', 404);
     const b:any = body || {};
@@ -2103,7 +2102,7 @@ if (disabled) {
   }],
 
   'PUT /api/admin/integrity/player/:id': [...protectedAdmin, async ({ user, params, body }) => {
-    if (!(await roleAllowed(user, ['Super Admin', 'Tournament Admin']))) return error('Forbidden', 403);
+    if (!(await roleAllowed(user, ['Super Admin', 'Tournament Admin']))) return error(NOT_ALLOWED, 403);
     const player = await getById<any>(TABLES.players, params.id);
     if (!player || player.deletedAt) return error('Player not found.', 404);
     const b:any = body || {};
@@ -2116,7 +2115,7 @@ if (disabled) {
   }],
 
   'POST /api/admin/integrity/sanctions': [...protectedAdmin, async ({ user, body }) => {
-    if (!(await roleAllowed(user, ['Super Admin', 'Tournament Admin']))) return error('Forbidden', 403);
+    if (!(await roleAllowed(user, ['Super Admin', 'Tournament Admin']))) return error(NOT_ALLOWED, 403);
     const b:any = body || {};
     const type=String(b.type||'warning');
     const status=String(b.status||'active');
@@ -2130,7 +2129,7 @@ if (disabled) {
   }],
 
   'PUT /api/admin/integrity/sanctions/:id': [...protectedAdmin, async ({ user, params, body }) => {
-    if (!(await roleAllowed(user, ['Super Admin', 'Tournament Admin']))) return error('Forbidden',403);
+    if (!(await roleAllowed(user, ['Super Admin', 'Tournament Admin']))) return error(NOT_ALLOWED,403);
     const sanction=await getById<any>(TABLES.sanctions,params.id);
     if(!sanction||sanction.deletedAt)return error('Sanction not found.',404);
     const b:any=body||{};
@@ -2141,7 +2140,7 @@ if (disabled) {
   }],
 
   'POST /api/admin/integrity/matches/:id/evidence': [...protectedAdmin, async ({ user, params, body }) => {
-    if (!(await roleAllowed(user, ['Super Admin', 'Tournament Admin']))) return error('Forbidden',403);
+    if (!(await roleAllowed(user, ['Super Admin', 'Tournament Admin']))) return error(NOT_ALLOWED,403);
     const match=await getById<any>(TABLES.matches,params.id);
     if(!match)return error('Match not found.',404);
     const url=String((body as any)?.evidenceUrl||'').trim();
@@ -2153,12 +2152,12 @@ if (disabled) {
   }],
 
   'GET /api/admin/settings': [...protectedAdmin, async ({ user }) => {
-    if (!(await roleAllowed(user, ['Super Admin']))) return error('Forbidden', 403);
+    if (!(await roleAllowed(user, ['Super Admin']))) return error(NOT_ALLOWED, 403);
     return json({ settings: await settings() });
   }],
 
   'PUT /api/admin/settings': [...protectedAdmin, async ({ user, body }) => {
-    if (!(await roleAllowed(user, ['Super Admin']))) return error('Forbidden', 403);
+    if (!(await roleAllowed(user, ['Super Admin']))) return error(NOT_ALLOWED, 403);
     const current: any = await settings();
     const next: any = { ...current, ...(body as any) };
     if (Number(next.multipliers.General) <= Number(next.multipliers['Tier 2 Only'])) return error('General multiplier must be greater than Tier 2 Only.', 400);
@@ -2168,14 +2167,14 @@ if (disabled) {
   }],
 
   'GET /api/admin/audit': [...protectedAdmin, async ({ user }) => {
-    if (!(await roleAllowed(user, ['Super Admin']))) return error('Forbidden', 403);
+    if (!(await roleAllowed(user, ['Super Admin']))) return error(NOT_ALLOWED, 403);
     const logs = await listAll<any>(TABLES.auditLogs);
     logs.sort((a, b) => String(b.timestamp).localeCompare(String(a.timestamp)));
     return json({ logs: logs.slice(0, 200) });
   }],
 
   'GET /api/admin/export/teams': [...protectedAdmin, async ({ user }) => {
-    if (!(await roleAllowed(user, ['Super Admin', 'Tournament Admin']))) return error('Forbidden', 403);
+    if (!(await roleAllowed(user, ['Super Admin', 'Tournament Admin']))) return error(NOT_ALLOWED, 403);
     const teams = (await listAll<any>(TABLES.teams)).filter(t => !t.deletedAt);
     const players = (await listAll<any>(TABLES.players)).filter(p => !p.deletedAt);
     const rosterCounts = new Map<string, number>();
@@ -2188,7 +2187,7 @@ if (disabled) {
   }],
 
   'GET /api/admin/export/tournaments': [...protectedAdmin, async ({ user }) => {
-    if (!(await roleAllowed(user, ['Super Admin', 'Tournament Admin']))) return error('Forbidden', 403);
+    if (!(await roleAllowed(user, ['Super Admin', 'Tournament Admin']))) return error(NOT_ALLOWED, 403);
     const tournaments = (await listAll<any>(TABLES.tournaments)).filter(t => !t.deletedAt);
     const esc = (v: any) => JSON.stringify(String(v ?? ''));
     const csv = ['Tournament,Type,Format,Date,Status,Participants,Multiplier', ...tournaments.map(t => [esc(t.name), esc(t.type), esc(t.format), esc(t.date), esc(t.status), t.participants?.length || 0, t.multiplier || 1].join(','))].join('\n');
@@ -2196,7 +2195,7 @@ if (disabled) {
   }],
 
   'GET /api/admin/export/matches': [...protectedAdmin, async ({ user }) => {
-    if (!(await roleAllowed(user, ['Super Admin', 'Tournament Admin']))) return error('Forbidden', 403);
+    if (!(await roleAllowed(user, ['Super Admin', 'Tournament Admin']))) return error(NOT_ALLOWED, 403);
     const matches = (await listAll<any>(TABLES.matches)).filter(m => !m.deletedAt);
     const esc = (v: any) => JSON.stringify(String(v ?? ''));
     const csv = ['Tournament,Round,Match,Team A,Score A,Team B,Score B,Winner,Status', ...matches.map(m => [esc(m.tournamentId), esc(m.roundName), esc(m.matchNumber), esc(m.teamAName || m.teamAId), m.scoreA ?? '', esc(m.teamBName || m.teamBId), m.scoreB ?? '', esc(m.winnerId), esc(m.status)].join(','))].join('\n');
@@ -2204,7 +2203,7 @@ if (disabled) {
   }],
 
   'GET /api/admin/export/rankings': [...protectedAdmin, async ({ user }) => {
-    if (!(await roleAllowed(user, ['Super Admin', 'Tournament Admin']))) return error('Forbidden', 403);
+    if (!(await roleAllowed(user, ['Super Admin', 'Tournament Admin']))) return error(NOT_ALLOWED, 403);
     const teams = (await listAll<any>(TABLES.teams)).filter(t => !t.deletedAt).sort((a, b) => Number(b.points || 0) - Number(a.points || 0));
     const csv = ['Rank,Team,Tier,Region,Points', ...teams.map((t, i) => `${i + 1},${JSON.stringify(t.name)},${t.tierName},${JSON.stringify(t.region || '')},${t.points || 0}`)].join('\n');
     return json({ filename: 'codm-rankings.csv', csv });
