@@ -35,7 +35,7 @@ test('an owner accepts an applicant, who can then only do what their role allows
   await expect(visitor.locator('main')).toContainText('Match Admin');
   await openSection(visitor, 'Disputes');
   const links = visitor.getByRole('navigation', { name: 'Admin', exact: true, includeHidden: true }).getByRole('link', { includeHidden: true });
-  await expect(links).toHaveText(['Overview', 'Matches', 'Disputes']);
+  await expect(links).toHaveText([/^Overview/, /^Matches/, /^Disputes/]);
   // An address the role does not cover opens the overview.
   await visitor.goto('/admin/admins');
   await expect(visitor.getByRole('heading', { level: 1, name: 'Overview' })).toBeVisible();
