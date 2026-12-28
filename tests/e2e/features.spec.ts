@@ -31,6 +31,7 @@ async function mockApi(page: Page) {
     '/api/public/predictions': { open: [{ match: match('m1'), pick: null, votes: { total: 0, forA: 0 } }], past: [] },
     '/api/public/predictions/leaderboard': { top: [{ rank: 1, fanId: 'f', name: 'Ada', points: 3, exact: 1, played: 1 }], me: null },
     '/api/public/awards': { awards: [{ id: 'w', title: 'Player of the year', description: '', status: 'open', myVote: null, nominees: [{ id: 'n1', name: 'Ace', detail: 'Alpha', votes: null }, { id: 'n2', name: 'Bolt', detail: '', votes: null }] }] },
+    '/api/public/organiser-applications': { ok: true },
     '/api/public/search': { teams: [{ id: 'a', name: 'Alpha', detail: 'Tier 1' }], players: [], tournaments: [] },
   };
   await page.route('**/api/**', route => {
@@ -91,9 +92,20 @@ test('the score widget has no site header and keeps its colours', async ({ page 
   await expect(page.locator('html')).toHaveClass(/light/);
 });
 
+test('an organiser can apply to run a tournament', async ({ page }) => {
+  await page.goto('/run-a-tournament');
+  await page.getByLabel('Tournament name').fill('Accra Open');
+  await page.getByLabel('Your name').fill('Ada');
+  await page.getByLabel('Email').fill('ada@example.test');
+  const sent = page.waitForRequest(r => r.method() === 'POST' && r.url().endsWith('/api/public/organiser-applications'));
+  await page.getByRole('button', { name: 'Send application' }).click();
+  expect((await sent).postDataJSON()).toMatchObject({ eventName: 'Accra Open', teams: '16', email: 'ada@example.test' });
+  await expect(page.getByRole('heading', { name: 'Application sent' })).toBeVisible();
+});
+
 test('the new pages fit a small phone', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
-  for (const path of ['/matches', '/matches/m1', '/calendar', '/stats', '/compare', '/pick-and-ban', '/how-rankings-work', '/predictions', '/awards', '/widgets', '/account']) {
+  for (const path of ['/matches', '/matches/m1', '/calendar', '/stats', '/compare', '/pick-and-ban', '/how-rankings-work', '/predictions', '/awards', '/widgets', '/account', '/run-a-tournament']) {
     await page.goto(path);
     if (path === '/compare') {
       await page.getByLabel('First team').selectOption('a');

@@ -25,6 +25,7 @@ export const moreNav: { title: string; items: NavItem[] }[] = [
   ] },
   { title: 'Gamersify', items: [
     { path: '/news', label: 'Transfer news' },
+    { path: '/run-a-tournament', label: 'Run a tournament' },
     { path: '/pick-and-ban', label: 'Pick and ban' },
     { path: '/widgets', label: 'Score widgets' },
     { path: '/about', label: 'About us' },

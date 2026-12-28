@@ -587,3 +587,19 @@ model AwardVote {
   @@unique([awardId, fanId])
   @@map("codm_award_votes")
 }
+
+model OrganiserApplication {
+  id        String   @id @default(cuid())
+  name      String
+  email     String
+  phone     String   @default("")
+  eventName String
+  startDate String   @default("")
+  teams     Int
+  details   String   @default("")
+  status    String   @default("new")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("codm_organiser_applications")
+}

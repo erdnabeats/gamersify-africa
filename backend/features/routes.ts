@@ -4,6 +4,7 @@ import { storage } from '../lib/storage';
 import { fanAuthRoutes, type RateLimit, type SendReset } from './fan-auth';
 import { fanRoutes } from './fan-routes';
 import { buildCalendar } from './ics';
+import { organiserRoutes } from './organiser-routes';
 import { buildStats, headToHead, teamRecord, toPublicMatches } from './match-stats';
 
 type Options = {
@@ -31,6 +32,8 @@ export function featureRoutes({ adminOnly, audit, rateLimit, sendReset }: Option
   return {
     ...fanAuthRoutes(rateLimit, sendReset),
     ...fanRoutes({ adminOnly, audit, publicMatches: async () => (await loadMatches()).matches }),
+
+    ...organiserRoutes({ adminOnly, audit, rateLimit }),
 
     'GET /api/public/matches': [async () => {
       const { matches } = await loadMatches();

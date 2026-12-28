@@ -2,6 +2,7 @@ import { AccountPage } from './AccountPage';
 import { AwardsPage } from './AwardsPage';
 import { CalendarPage } from './CalendarPage';
 import { ComparePage } from './ComparePage';
+import { HostPage } from './HostPage';
 import { MatchesPage } from './MatchesPage';
 import { MatchPage } from './MatchPage';
 import { PickBanPage } from './PickBanPage';
@@ -13,7 +14,7 @@ import type { PageProps } from './types';
 
 export { SiteSearch } from './SiteSearch';
 
-const PATHS = ['/matches', '/calendar', '/stats', '/compare', '/pick-and-ban', '/how-rankings-work', '/predictions', '/awards', '/widgets', '/account'];
+const PATHS = ['/matches', '/calendar', '/stats', '/compare', '/pick-and-ban', '/how-rankings-work', '/predictions', '/awards', '/widgets', '/account', '/run-a-tournament'];
 
 // Shown on its own inside other sites, without the header and footer.
 export const EMBED_PATH = '/embed/matches';
@@ -35,6 +36,7 @@ export function FeaturePage({ path, isAdmin, onNavigate }: PageProps & { path: s
     case '/awards': return <AwardsPage isAdmin={isAdmin} />;
     case '/widgets': return <WidgetsPage />;
     case '/account': return <AccountPage onNavigate={onNavigate} />;
+    case '/run-a-tournament': return <HostPage isAdmin={isAdmin} />;
     default: return null;
   }
 }
