@@ -630,50 +630,6 @@ model AdminApplication {
   @@map("codm_admin_applications")
 }
 
-// Someone who asked for news by email. They need no account; `token` in each
-// email opens their choices.
-model EmailSubscriber {
-  id          String          @id @default(cuid())
-  email       String          @unique
-  topics      String[]
-  token       String          @unique
-  // Empty until they open the link we email them, so nobody can sign up someone else.
-  confirmedAt DateTime?
-  linkSentAt  DateTime?
-  createdAt   DateTime        @default(now())
-  updatedAt   DateTime        @updatedAt
-  deliveries  EmailDelivery[]
-
-  @@map("codm_email_subscribers")
-}
-
-// One thing to email about. `refId` is the tournament, the story or the day of
-// the rankings, so each is announced once.
-model EmailNotice {
-  id         String          @id @default(cuid())
-  topic      String
-  refId      String
-  data       Json?
-  createdAt  DateTime        @default(now())
-  doneAt     DateTime?
-  deliveries EmailDelivery[]
-
-  @@unique([topic, refId])
-  @@map("codm_email_notices")
-}
-
-model EmailDelivery {
-  noticeId     String
-  subscriberId String
-  createdAt    DateTime        @default(now())
-  notice       EmailNotice     @relation(fields: [noticeId], references: [id], onDelete: Cascade)
-  subscriber   EmailSubscriber @relation(fields: [subscriberId], references: [id], onDelete: Cascade)
-
-  @@id([noticeId, subscriberId])
-  @@index([createdAt])
-  @@map("codm_email_deliveries")
-}
-
 // What one player did in one match, for one map mode.
 model PlayerMatchStat {
   id       String @id @default(cuid())
@@ -727,6 +683,50 @@ model BoardPost {
   @@index([expiresAt])
   @@index([fanId])
   @@map("codm_board_posts")
+}
+
+// Someone who asked for news by email. They need no account; `token` in each
+// email opens their choices.
+model EmailSubscriber {
+  id          String          @id @default(cuid())
+  email       String          @unique
+  topics      String[]
+  token       String          @unique
+  // Empty until they open the link we email them, so nobody can sign up someone else.
+  confirmedAt DateTime?
+  linkSentAt  DateTime?
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+  deliveries  EmailDelivery[]
+
+  @@map("codm_email_subscribers")
+}
+
+// One thing to email about. `refId` is the tournament, the story or the day of
+// the rankings, so each is announced once.
+model EmailNotice {
+  id         String          @id @default(cuid())
+  topic      String
+  refId      String
+  data       Json?
+  createdAt  DateTime        @default(now())
+  doneAt     DateTime?
+  deliveries EmailDelivery[]
+
+  @@unique([topic, refId])
+  @@map("codm_email_notices")
+}
+
+model EmailDelivery {
+  noticeId     String
+  subscriberId String
+  createdAt    DateTime        @default(now())
+  notice       EmailNotice     @relation(fields: [noticeId], references: [id], onDelete: Cascade)
+  subscriber   EmailSubscriber @relation(fields: [subscriberId], references: [id], onDelete: Cascade)
+
+  @@id([noticeId, subscriberId])
+  @@index([createdAt])
+  @@map("codm_email_deliveries")
 }
 
 // Battle royale tournaments. The rules are in backend/features/royale-rules.ts.
