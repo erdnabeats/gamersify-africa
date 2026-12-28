@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildCalendar } from '../../backend/features/ics';
 import { buildStats, headToHead, teamRecord, toPublicMatches } from '../../backend/features/match-stats';
+import { isOpen, leaderboard, pointsFor, possibleScores } from '../../backend/features/prediction-rules';
 import { buildVeto, DEFAULT_POOLS, playVeto } from '../../src/features/veto';
 
 const teams = [{ id: 'a', name: 'Alpha' }, { id: 'b', name: 'Bravo' }];
@@ -63,4 +64,27 @@ test('every veto format ends with the right number of different maps', () => {
 test('teams ban the same number of maps', () => {
   const bans = buildVeto(5, DEFAULT_POOLS).filter(s => s.action === 'ban');
   assert.equal(bans.filter(s => s.team === 0).length, bans.filter(s => s.team === 1).length);
+});
+
+test('possible scores cover every way a series can end', () => {
+  const text = (bestOf: number) => possibleScores(bestOf).map(s => `${s.scoreA}-${s.scoreB}`).join(' ');
+  assert.equal(text(1), '1-0 0-1');
+  assert.equal(text(3), '2-0 2-1 1-2 0-2');
+  assert.equal(text(5), '3-0 3-1 3-2 2-3 1-3 0-3');
+});
+
+test('predictions close when a match starts or lacks a team', () => {
+  const open = { status: 'scheduled', teamAId: 'a', teamBId: 'b', scheduledAt: '2027-01-01T10:00:00Z' };
+  assert.equal(isOpen(open, Date.parse('2027-01-01T09:59:00Z')), true);
+  assert.equal(isOpen(open, Date.parse('2027-01-01T10:00:00Z')), false);
+  assert.equal(isOpen({ ...open, scheduledAt: null, status: 'live' }), false);
+  assert.equal(isOpen({ ...open, scheduledAt: null, teamBId: null }), false);
+});
+
+test('leaderboard scores exact, winner and wrong picks, and skips forfeits', () => {
+  const result = { status: 'completed', teamAId: 'a', winnerId: 'a', scoreA: 2, scoreB: 1 };
+  const pick = (name: string, scoreA: number, scoreB: number, match = result) => ({ fanId: name, name, scoreA, scoreB, match });
+  assert.equal(pointsFor({ scoreA: 2, scoreB: 1 }, { ...result, status: 'forfeit' }), null);
+  const rows = leaderboard([pick('Ada', 2, 1), pick('Bem', 2, 0), pick('Chi', 0, 2), pick('Dayo', 2, 0), pick('Ada', 2, 1, { ...result, status: 'live' })]);
+  assert.deepEqual(rows.map(r => [r.rank, r.name, r.points, r.played]), [[1, 'Ada', 3, 1], [2, 'Bem', 1, 1], [2, 'Dayo', 1, 1], [4, 'Chi', 0, 1]]);
 });

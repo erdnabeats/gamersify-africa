@@ -1,12 +1,16 @@
 import { error, json, type RouteContext } from '../lib/http';
 import { prisma } from '../lib/prisma-db';
 import { storage } from '../lib/storage';
+import { fanAuthRoutes, type RateLimit, type SendReset } from './fan-auth';
+import { fanRoutes } from './fan-routes';
 import { buildCalendar } from './ics';
 import { buildStats, headToHead, teamRecord, toPublicMatches } from './match-stats';
 
 type Options = {
   adminOnly: any[];
   audit: (user: any, action: string, entity: string, entityId: string, reason?: string) => Promise<void>;
+  rateLimit: RateLimit;
+  sendReset: SendReset;
 };
 
 async function loadMatches() {
@@ -23,8 +27,11 @@ async function loadMatches() {
 
 const publicPlayer = (p: any) => ({ id: p.id, inGameName: p.inGameName, role: p.role, country: p.country || '', teamId: p.teamId });
 
-export function featureRoutes({ adminOnly, audit }: Options): Record<string, any[]> {
+export function featureRoutes({ adminOnly, audit, rateLimit, sendReset }: Options): Record<string, any[]> {
   return {
+    ...fanAuthRoutes(rateLimit, sendReset),
+    ...fanRoutes({ adminOnly, audit, publicMatches: async () => (await loadMatches()).matches }),
+
     'GET /api/public/matches': [async () => {
       const { matches } = await loadMatches();
       return json({ matches });
@@ -100,7 +107,9 @@ export function featureRoutes({ adminOnly, audit }: Options): Record<string, any
       if (!match) return error('Match not found.', 404);
       const scheduledAt = body?.scheduledAt ? new Date(body.scheduledAt) : null;
       if (scheduledAt && Number.isNaN(scheduledAt.getTime())) return error('Enter a valid date and time.', 400);
-      await prisma.match.update({ where: { id: match.id }, data: { scheduledAt } });
+      const streamUrl = String(body?.streamUrl || '').trim();
+      if (streamUrl && !(URL.canParse(streamUrl) && new URL(streamUrl).protocol === 'https:')) return error('The stream link must start with https://', 400);
+      await prisma.match.update({ where: { id: match.id }, data: { scheduledAt, streamUrl: streamUrl || null } });
       await audit(user, 'MATCH_SCHEDULE', 'match', match.id, scheduledAt?.toISOString() ?? 'cleared');
       return json({ ok: true });
     }],

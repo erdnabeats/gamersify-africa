@@ -24,7 +24,7 @@ function hashResetToken(token: string) {
   return crypto.createHash('sha256').update(token).digest('hex');
 }
 
-async function sendManagerPasswordResetEmail(email: string, resetUrl: string) {
+async function sendManagerPasswordResetEmail(email: string, resetUrl: string, account = 'Team Manager') {
   const apiKey = String(process.env.MAILGUN_API_KEY || '').trim();
   const domain = String(process.env.MAILGUN_DOMAIN || '').trim();
   const from = String(process.env.MAIL_FROM || `Gamersify Africa <postmaster@${domain}>`).trim();
@@ -45,8 +45,8 @@ async function sendManagerPasswordResetEmail(email: string, resetUrl: string) {
   form.set('from', from);
   form.set('to', email);
   form.set('subject', 'Reset your Gamersify Africa password');
-  form.set('text', `You requested a password reset for your Gamersify Africa Team Manager account.\n\nReset your password here:\n${resetUrl}\n\nThis link expires in 30 minutes and can only be used once.\n\nIf you did not request this, you can ignore this email.`);
-  form.set('html', `<p>You requested a password reset for your Gamersify Africa Team Manager account.</p><p><a href="${resetUrl}">Reset your password</a></p><p>This link expires in 30 minutes and can only be used once.</p><p>If you did not request this, you can ignore this email.</p>`);
+  form.set('text', `You requested a password reset for your Gamersify Africa ${account} account.\n\nReset your password here:\n${resetUrl}\n\nThis link expires in 30 minutes and can only be used once.\n\nIf you did not request this, you can ignore this email.`);
+  form.set('html', `<p>You requested a password reset for your Gamersify Africa ${account} account.</p><p><a href="${resetUrl}">Reset your password</a></p><p>This link expires in 30 minutes and can only be used once.</p><p>If you did not request this, you can ignore this email.</p>`);
 
   const response = await fetch(`${baseUrl}/v3/${domain}/messages`, {
     method: 'POST',
@@ -522,7 +522,7 @@ async function finalizePoints(tournament: any, user: any) {
 }
 
 export const handler = router({
-  ...featureRoutes({ adminOnly: protectedAdmin, audit }),
+  ...featureRoutes({ adminOnly: protectedAdmin, audit, rateLimit, sendReset: sendManagerPasswordResetEmail }),
     'POST /api/auth/login': [async ({ req, body }) => {
     const email = String(body?.email || '').trim().toLowerCase();
     const password = String(body?.password || '');

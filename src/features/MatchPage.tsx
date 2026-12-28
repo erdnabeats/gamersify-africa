@@ -13,12 +13,13 @@ export function Form({ results }: { results: ('W' | 'L')[] }) {
 
 function ScheduleForm({ match, onSaved }: { match: PublicMatch; onSaved: () => void }) {
   const [value, setValue] = useState(() => match.scheduledAt ? `${dayKey(match.scheduledAt)}T${new Date(match.scheduledAt).toTimeString().slice(0, 5)}` : '');
+  const [streamUrl, setStreamUrl] = useState(match.streamUrl);
   const [message, setMessage] = useState('');
   const save = async (e: FormEvent) => {
     e.preventDefault();
     try {
-      await api.put(`/api/admin/matches/${match.id}/schedule`, { scheduledAt: value ? new Date(value).toISOString() : null });
-      setMessage('Match time saved.');
+      await api.put(`/api/admin/matches/${match.id}/schedule`, { scheduledAt: value ? new Date(value).toISOString() : null, streamUrl });
+      setMessage('Match details saved.');
       onSaved();
     } catch (err) {
       setMessage((err as Error).message);
@@ -27,7 +28,8 @@ function ScheduleForm({ match, onSaved }: { match: PublicMatch; onSaved: () => v
   return (
     <form onSubmit={save} className={`${panel} mb-6 flex flex-wrap items-end gap-3 p-4`}>
       <label className='min-w-0 flex-1 basis-60 text-sm font-semibold text-fg'>Match time (admin only, your time zone)<input type='datetime-local' value={value} onChange={e => setValue(e.target.value)} className={`${field} mt-1`} /></label>
-      <button className={primaryButton}>Save time</button>
+      <label className='min-w-0 flex-1 basis-60 text-sm font-semibold text-fg'>Live stream link<input type='url' value={streamUrl} placeholder='https://' onChange={e => setStreamUrl(e.target.value)} className={`${field} mt-1`} /></label>
+      <button className={primaryButton}>Save</button>
       {message && <p role='status' className='w-full text-sm text-muted'>{message}</p>}
     </form>
   );
@@ -75,8 +77,12 @@ export function MatchPage({ matchId, isAdmin, onNavigate }: PageProps & { matchI
           <div className='min-w-0 flex-1'>{team(m.teamBName, m.teamBLogo, m.teamBId)}</div>
         </div>
         <p className='mt-6 text-center text-fg'>{m.timeConfirmed && m.date ? `${formatDay(m.date)}, ${formatTime(m.date)}` : 'Time to be set'}</p>
+        <div className='mt-4 flex flex-wrap justify-center gap-3'>
+          {m.streamUrl && <a href={m.streamUrl} target='_blank' rel='noopener noreferrer' className={primaryButton}>{isFinished(m) ? 'Watch the replay' : 'Watch live'}</a>}
+          {m.status === 'scheduled' && m.teamAId && m.teamBId && <button type='button' onClick={() => onNavigate('/predictions')} className={plainButton}>Predict the score</button>}
+        </div>
       </section>
-      {isAdmin && !isFinished(m) && <ScheduleForm match={m} onSaved={reload} />}
+      {isAdmin && <ScheduleForm match={m} onSaved={reload} />}
       {maps.length > 0 && <section className='mb-6'><h2 className='mb-2 text-lg font-display font-bold text-fg'>Maps won by mode</h2><ul className={`${panel} divide-y divide-line`}>{maps.map(r => <li key={r.mode} className='flex items-center justify-between gap-3 px-4 py-3 text-fg'><strong className='w-8 tabular-nums'>{r.teamAWins}</strong><span className='text-muted'>{r.mode}</span><strong className='w-8 text-right tabular-nums'>{r.teamBWins}</strong></li>)}</ul></section>}
       <div className='mb-6 flex flex-col gap-4 md:flex-row'><div className='min-w-0 flex-1'>{details(m.teamAName, teamA)}</div><div className='min-w-0 flex-1'>{details(m.teamBName, teamB)}</div></div>
       {headToHead && <section><h2 className='mb-2 text-lg font-display font-bold text-fg'>Past meetings</h2>

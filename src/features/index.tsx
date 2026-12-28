@@ -1,15 +1,23 @@
+import { AccountPage } from './AccountPage';
+import { AwardsPage } from './AwardsPage';
 import { CalendarPage } from './CalendarPage';
 import { ComparePage } from './ComparePage';
 import { MatchesPage } from './MatchesPage';
 import { MatchPage } from './MatchPage';
 import { PickBanPage } from './PickBanPage';
+import { PredictionsPage } from './PredictionsPage';
 import { RankingsGuidePage } from './RankingsGuidePage';
 import { StatsPage } from './StatsPage';
+import { EmbedMatches, WidgetsPage } from './WidgetsPage';
 import type { PageProps } from './types';
 
 export { SiteSearch } from './SiteSearch';
 
-const PATHS = ['/matches', '/calendar', '/stats', '/compare', '/pick-and-ban', '/how-rankings-work'];
+const PATHS = ['/matches', '/calendar', '/stats', '/compare', '/pick-and-ban', '/how-rankings-work', '/predictions', '/awards', '/widgets', '/account'];
+
+// Shown on its own inside other sites, without the header and footer.
+export const EMBED_PATH = '/embed/matches';
+export { EmbedMatches };
 
 export const isFeaturePath = (path: string) => PATHS.includes(path) || /^\/matches\/[^/]+$/.test(path);
 
@@ -23,6 +31,10 @@ export function FeaturePage({ path, isAdmin, onNavigate }: PageProps & { path: s
     case '/compare': return <ComparePage onNavigate={onNavigate} />;
     case '/pick-and-ban': return <PickBanPage />;
     case '/how-rankings-work': return <RankingsGuidePage onNavigate={onNavigate} />;
+    case '/predictions': return <PredictionsPage onNavigate={onNavigate} />;
+    case '/awards': return <AwardsPage isAdmin={isAdmin} />;
+    case '/widgets': return <WidgetsPage />;
+    case '/account': return <AccountPage onNavigate={onNavigate} />;
     default: return null;
   }
 }

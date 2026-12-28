@@ -22,6 +22,7 @@ export type PublicMatch = {
   // When to list the match: its own time, or its tournament's date if no time is set yet.
   date: string | null;
   timeConfirmed: boolean;
+  streamUrl: string;
   mapResults: { mode: string; teamAWins: number; teamBWins: number }[];
 };
 
@@ -81,6 +82,7 @@ export function toPublicMatches(rows: any[], teams: any[], tournaments: any[]): 
         completedAt: iso(m.completedAt),
         date: iso(m.scheduledAt || finishedAt || tournament.date),
         timeConfirmed: Boolean(m.scheduledAt || finishedAt),
+        streamUrl: m.streamUrl || '',
         mapResults: (Array.isArray(m.mapResults) ? m.mapResults : []).map((r: any) => ({
           mode: String(r.mode ?? ''),
           teamAWins: Number(r.teamAWins) || 0,
