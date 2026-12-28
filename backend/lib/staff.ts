@@ -6,7 +6,7 @@ export const OWNER_ROLE = 'Super Admin';
 export const STAFF_ROLES: Record<string, { summary: string; sections: string[] }> = {
   'Tournament Admin': {
     summary: 'Runs competitions: teams, tournaments, matches, disputes, player checks and news.',
-    sections: ['overview', 'teams', 'tournaments', 'matches', 'transfers', 'disputes', 'integrity'],
+    sections: ['overview', 'teams', 'tournaments', 'solo', 'royale', 'matches', 'transfers', 'disputes', 'integrity'],
   },
   'Match Admin': {
     summary: 'Enters scores, sets match times and stream links, and settles disputes.',
@@ -25,12 +25,12 @@ export const STAFF_ROLES: Record<string, { summary: string; sections: string[] }
 // Someone from outside Gamersify who runs their own tournaments. This is not a staff
 // role: each route that lets organisers in must also check canRun().
 export const ORGANISER_ROLE = 'Organiser';
-const ORGANISER_SECTIONS = ['overview', 'tournaments', 'matches', 'disputes'];
+const ORGANISER_SECTIONS = ['overview', 'tournaments', 'royale', 'matches', 'disputes'];
 
 export const canRun = (user: { userId?: string; role?: string } | null | undefined, tournament: { organiserId?: string | null } | null | undefined) =>
   user?.role !== ORGANISER_ROLE || Boolean(tournament && user.userId && tournament.organiserId === user.userId);
 
-export const OWNER_SECTIONS = ['overview', 'teams', 'tournaments', 'matches', 'transfers', 'seasons', 'settings', 'managers', 'organisers', 'admins', 'disputes', 'commercial', 'integrity', 'audit'];
+export const OWNER_SECTIONS = ['overview', 'teams', 'tournaments', 'solo', 'royale', 'matches', 'transfers', 'seasons', 'settings', 'managers', 'organisers', 'admins', 'disputes', 'commercial', 'integrity', 'audit'];
 
 export const isStaffRole = (role: unknown): role is string => typeof role === 'string' && Object.hasOwn(STAFF_ROLES, role);
 export const sectionsFor = (role: unknown) => (role === OWNER_ROLE ? OWNER_SECTIONS : isStaffRole(role) ? STAFF_ROLES[role].sections : role === ORGANISER_ROLE ? ORGANISER_SECTIONS : []);

@@ -52,6 +52,13 @@ const MODEL_MAP: Record<string, string> = {
   codm_email_subscribers: 'emailSubscriber',
   codm_email_notices: 'emailNotice',
   codm_pick_bans: 'pickBan',
+  codm_solo_tournaments: 'soloTournament',
+  codm_solo_players: 'soloPlayer',
+  codm_solo_matches: 'soloMatch',
+  codm_royale_tournaments: 'royaleTournament',
+  codm_royale_teams: 'royaleTeam',
+  codm_royale_groups: 'royaleGroup',
+  codm_royale_lobbies: 'royaleLobby',
 };
 
 function model(table: string): any {

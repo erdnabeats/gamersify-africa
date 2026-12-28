@@ -33,6 +33,13 @@ export const TABLES = {
   emailSubscribers: 'codm_email_subscribers',
   emailNotices: 'codm_email_notices',
   pickBans: 'codm_pick_bans',
+  soloTournaments: 'codm_solo_tournaments',
+  soloPlayers: 'codm_solo_players',
+  soloMatches: 'codm_solo_matches',
+  royaleTournaments: 'codm_royale_tournaments',
+  royaleTeams: 'codm_royale_teams',
+  royaleGroups: 'codm_royale_groups',
+  royaleLobbies: 'codm_royale_lobbies',
 } as const;
 
 export const DEFAULT_SETTINGS = {

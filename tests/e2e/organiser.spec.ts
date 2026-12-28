@@ -39,7 +39,7 @@ test('an accepted organiser runs only their own tournament, and an owner decides
   await expect(visitor.locator('main')).toContainText('Organiser');
   await openSection(visitor, 'Tournaments');
   const links = visitor.getByRole('navigation', { name: 'Admin', exact: true, includeHidden: true }).getByRole('link', { includeHidden: true });
-  await expect(links).toHaveText(['Overview', 'Tournaments', 'Matches', 'Disputes']);
+  await expect(links).toHaveText(['Overview', 'Tournaments', 'Battle royale', 'Matches', 'Disputes']);
   await expect(visitor.getByText('No tournaments yet.')).toBeVisible();
 
   await visitor.getByRole('link', { name: 'New tournament' }).click();
@@ -69,6 +69,13 @@ test('an accepted organiser runs only their own tournament, and an owner decides
   for (const path of ['teams', 'tiers', 'seasons', 'organisers', 'staff', 'settings', 'audit', 'integrity', 'team-managers', 'transfer-news', 'sponsors', 'payouts', 'export/teams', 'backup/status']) {
     expect(await call('GET', `/api/admin/${path}`), path).not.toBe(200);
   }
+  const royale = { name: `Royale ${id}`, teamCount: 20, rounds: [{ groups: 1, lobbies: 3 }], placementPoints: [10] };
+  const official2 = `/api/admin/royale/${(await post('/api/admin/royale', royale)).tournament.id}`;
+  for (const [method, path] of [['GET', ''], ['PUT', ''], ['DELETE', ''], ['POST', '/teams'], ['DELETE', '/teams/x'], ['POST', '/advance'], ['POST', '/undo'], ['PUT', '/lobbies/x']]) {
+    expect(await call(method, official2 + path, method === 'GET' ? undefined : { ...royale, names: ['Taken'], round: 0 }), `${method} royale${path}`).toBe(404);
+  }
+  expect(await call('POST', '/api/admin/royale', { ...royale, organiserId: 'x' })).toBe(201);
+  expect((await (await visitor.request.get('/api/admin/royale')).json()).tournaments.map((t: any) => t.organiserName)).toEqual([`Crew ${id}`]);
   expect(await call('PUT', `/api/admin/tournaments/${mine}/ranked`, { ranked: true })).toBe(403);
   // Fields an organiser may not set are ignored.
   expect(await call('PUT', `/api/admin/tournaments/${mine}`, { ranked: true, multiplier: 50, organiserId: 'x', participants: [], pointsFinalized: true })).toBe(200);

@@ -6,11 +6,13 @@ import { emailRoutes } from './email-routes';
 import { fanAuthRoutes, type RateLimit, type SendReset } from './fan-auth';
 import { fanRoutes } from './fan-routes';
 import { buildCalendar } from './ics';
+import { soloRoutes } from './solo-routes';
 import { boardRoutes } from './board-routes';
 import { organiserRoutes } from './organiser-routes';
 import { staffRoutes } from './staff-routes';
 import { pickBanRoutes, publicPickBan } from './pick-ban-routes';
 import { playerRoutes } from './player-routes';
+import { royaleRoutes } from './royale-routes';
 import { buildStats, headToHead, teamRecord, toPublicMatches } from './match-stats';
 
 type Options = {
@@ -41,12 +43,14 @@ export function featureRoutes({ adminOnly, staffOnly, owners, audit, rateLimit, 
     ...fanAuthRoutes(rateLimit, sendReset),
     ...emailRoutes(rateLimit),
     ...staffRoutes({ adminOnly, audit, rateLimit, owners }),
+    ...soloRoutes({ staffOnly, audit, rateLimit }),
     ...fanRoutes({ adminOnly: staffOnly('Tournament Admin', 'News Editor'), audit, publicMatches: async () => (await loadMatches()).matches }),
 
     ...organiserRoutes({ adminOnly, audit, rateLimit, owners }),
     ...boardRoutes({ staffOnly, audit, rateLimit }),
     ...playerRoutes({ staffOnly, audit, loadMatches }),
     ...pickBanRoutes({ staffOnly, audit, rateLimit }),
+    ...royaleRoutes({ staffOnly, audit }),
 
     'GET /api/public/matches': [async () => {
       const { matches } = await loadMatches();

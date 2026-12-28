@@ -560,6 +560,7 @@ model Fan {
   sessions       FanSession[]
   predictions    Prediction[]
   votes          AwardVote[]
+  soloEntries    SoloPlayer[]
   squads         FantasySquad[]
   posts          BoardPost[]
 
@@ -749,4 +750,155 @@ model EmailDelivery {
   @@id([noticeId, subscriberId])
   @@index([createdAt])
   @@map("codm_email_deliveries")
+}
+
+// One player against one player, knockout only. Kept apart from team
+// tournaments, so nothing here can change a team's results or ranking points.
+model SoloTournament {
+  id         String       @id @default(cuid())
+  name       String
+  status     String       @default("registration")
+  date       DateTime?
+  maxPlayers Int
+  // The maps to play, in order: { every: [{ map, mode }], semi: [...] | null, final: [...] | null }
+  maps       Json
+  prizePool  String       @default("")
+  rules      String       @default("")
+  // The AdminUser who created it.
+  hostId     String?
+  createdAt  DateTime     @default(now())
+  updatedAt  DateTime     @updatedAt
+  players    SoloPlayer[]
+  matches    SoloMatch[]
+
+  @@index([status])
+  @@map("codm_solo_tournaments")
+}
+
+model SoloPlayer {
+  id           String         @id @default(cuid())
+  tournamentId String
+  // Empty when the host added the player, or when they deleted their account.
+  fanId        String?
+  inGameName   String
+  // Lower-case copy, so one name cannot be entered twice.
+  nameKey      String
+  // Only the host sees these two.
+  uid          String         @default("")
+  contact      String         @default("")
+  country      String         @default("")
+  createdAt    DateTime       @default(now())
+  tournament   SoloTournament @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  fan          Fan?           @relation(fields: [fanId], references: [id], onDelete: SetNull)
+
+  @@unique([tournamentId, nameKey])
+  @@unique([tournamentId, fanId])
+  @@index([fanId])
+  @@map("codm_solo_players")
+}
+
+// The winner of round r, slot s plays in round r + 1, slot s / 2.
+model SoloMatch {
+  id           String         @id @default(cuid())
+  tournamentId String
+  round        Int
+  slot         Int
+  playerAId    String?
+  playerBId    String?
+  scoreA       Int            @default(0)
+  scoreB       Int            @default(0)
+  winnerId     String?
+  // scheduled, completed, walkover or bye
+  status       String         @default("scheduled")
+  // The maps as they were played: [{ map, mode, scoreA, scoreB }]
+  results      Json?
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+  tournament   SoloTournament @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+
+  @@unique([tournamentId, round, slot])
+  @@map("codm_solo_matches")
+}
+
+// Battle royale tournaments. The rules are in backend/features/royale-rules.ts.
+model RoyaleTournament {
+  id              String         @id @default(cuid())
+  name            String
+  date            DateTime?
+  // draft, upcoming, ongoing or completed.
+  status          String         @default("draft")
+  teamCount       Int
+  // random, or order: the first teams listed are Group A.
+  grouping        String         @default("random")
+  // One { groups, qualifiers, lobbies } for each round.
+  rounds          Json
+  // Points for 1st place, 2nd place and so on.
+  placementPoints Float[]
+  killPoints      Float          @default(0)
+  // 0 until the first groups are drawn.
+  currentRound    Int            @default(0)
+  prizePool       String         @default("")
+  rules           String         @default("")
+  mapsModes       String         @default("")
+  organiserId     String?
+  organiserName   String?
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+  deletedAt       DateTime?
+  teams           RoyaleTeam[]
+  groups          RoyaleGroup[]
+  lobbies         RoyaleLobby[]
+
+  @@index([organiserId])
+  @@map("codm_royale_tournaments")
+}
+
+model RoyaleTeam {
+  id           String           @id @default(cuid())
+  tournamentId String
+  name         String
+  // Lower-case copy, so a team cannot be entered twice.
+  nameKey      String
+  // The Gamersify team with this name, if there is one.
+  teamId       String?
+  position     Int
+  createdAt    DateTime         @default(now())
+  tournament   RoyaleTournament @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+
+  @@unique([tournamentId, nameKey])
+  @@map("codm_royale_teams")
+}
+
+model RoyaleGroup {
+  id           String           @id @default(cuid())
+  tournamentId String
+  round        Int
+  number       Int
+  // RoyaleTeam ids, in the order they were drawn.
+  teamIds      String[]
+  createdAt    DateTime         @default(now())
+  tournament   RoyaleTournament @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  lobbies      RoyaleLobby[]
+
+  @@unique([tournamentId, round, number])
+  @@map("codm_royale_groups")
+}
+
+// One game. `results` holds { teamId, place, kills } for each team that played.
+model RoyaleLobby {
+  id           String           @id @default(cuid())
+  tournamentId String
+  groupId      String
+  round        Int
+  number       Int
+  startsAt     DateTime?
+  results      Json             @default("[]")
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+  tournament   RoyaleTournament @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  group        RoyaleGroup      @relation(fields: [groupId], references: [id], onDelete: Cascade)
+
+  @@unique([tournamentId, round, number])
+  @@index([groupId])
+  @@map("codm_royale_lobbies")
 }
