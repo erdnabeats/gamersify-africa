@@ -1,3 +1,5 @@
+import type { Pools } from '../../backend/features/pick-ban-rules';
+
 export type Player = { id: string; playerId: string; inGameName: string; realName?: string; photoUrl?: string; country?: string; role: string; status?: string; teamId?: string; teamName?: string; teamTier?: string; stats?: { matchesPlayed: number; wins: number; losses: number; winRate: number; tournamentsPlayed: number } };
 export type Person = { playerId?: string; inGameName: string; role: string; realName?: string; photoUrl?: string; country?: string; status?: string };
 export type MapWinRate = { mode: string; wins: number; mapsPlayed: number; winRate: number };
@@ -36,6 +38,8 @@ export type Tournament = {
   organiserName?: string | null;
   // Whether it gives ranking points.
   ranked?: boolean;
+  // The maps for pick and ban. Empty when it is off.
+  mapPools?: Pools | null;
 };
 export type Match = {
   id: string;

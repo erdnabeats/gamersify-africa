@@ -1,76 +1,120 @@
 import { useState } from 'react';
-import { buildVeto, DEFAULT_POOLS, gamesPerMode, MODE_ORDER, playVeto, type Mode, type Pools } from './veto';
-import { field, Heading, panel, plainButton, primaryButton } from './ui';
+import { stateOf, type PickBan, type Step } from '../../backend/features/pick-ban-rules';
+import { api } from '../lib/api';
+import { Link } from '../lib/router';
+import { Heading, Nothing, panel, plainButton, primaryButton, useLoad, Waiting } from './ui';
 
-const POOL_KEY = 'gamersify_map_pools';
-const MODES = Object.keys(DEFAULT_POOLS) as Mode[];
+type TeamPickBan = PickBan & { tournamentName: string; roundName: string };
+type Loaded = { teamId: string; pickBans: TeamPickBan[] };
+
+const MINE = '/api/manager/pick-bans';
 const VERB = { ban: 'bans', pick: 'picks', side: 'chooses a side on' };
+const MY_TURN = { ban: 'Your turn: ban a map', pick: 'Your turn: pick a map', side: 'Your turn: choose your side on' };
 
-const toText = (pools: Pools) => Object.fromEntries(MODES.map(m => [m, pools[m].join(', ')])) as Record<Mode, string>;
-const fromText = (text: Record<Mode, string>) => Object.fromEntries(MODES.map(m => [m, [...new Set(text[m].split(',').map(x => x.trim()).filter(Boolean))]])) as Pools;
-
-function savedPools() {
-  try {
-    const saved = JSON.parse(localStorage.getItem(POOL_KEY) ?? 'null');
-    return MODES.every(m => typeof saved?.[m] === 'string') ? saved as Record<Mode, string> : toText(DEFAULT_POOLS);
-  } catch {
-    return toText(DEFAULT_POOLS);
-  }
+export function SetMaps({ pickBan: { teams, ...rest } }: { pickBan: PickBan }) {
+  return <ol className='divide-y divide-line'>{stateOf(rest).games.map(g => (
+    <li key={g.game} className='flex flex-wrap justify-between gap-x-4 py-3'><span className='font-semibold text-fg'>Game {g.game}: {g.map}</span><span className='text-muted'>{g.mode}{g.sideBy !== null && `, ${teams[g.sideBy].name} on ${g.side}`}</span></li>
+  ))}</ol>;
 }
 
-export function PickBanPage() {
-  const [names, setNames] = useState(['', '']);
-  const [bestOf, setBestOf] = useState(5);
-  const [poolText, setPoolText] = useState(savedPools);
-  const [choices, setChoices] = useState<string[]>([]);
-  const [started, setStarted] = useState(false);
+function Board({ pickBan, teamId, onChange }: { pickBan: TeamPickBan; teamId: string; onChange: () => void }) {
+  const [selected, setSelected] = useState({ turn: 0, option: '' });
+  const [saving, setSaving] = useState(false);
+  const [failed, setFailed] = useState('');
   const [copied, setCopied] = useState('');
-
-  const pools = fromText(poolText);
-  const teams = [names[0].trim() || 'Team 1', names[1].trim() || 'Team 2'];
-  const short = MODES.filter(m => pools[m].length < gamesPerMode(bestOf, m));
-
-  if (!started) {
-    const start = () => { localStorage.setItem(POOL_KEY, JSON.stringify(poolText)); setChoices([]); setCopied(''); setStarted(true); };
-    return (
-      <div className='max-w-3xl'>
-        <Heading title='Pick and ban'>Settle the maps before a match. Both captains take turns on this one screen, so share it on a call or sit together.</Heading>
-        <div className='flex flex-col gap-4 sm:flex-row'>{[0, 1].map(i => <label key={i} className='min-w-0 flex-1 text-sm font-semibold text-fg'>{i ? 'Second team' : 'Team that goes first'}<input value={names[i]} maxLength={40} placeholder={`Team ${i + 1}`} onChange={e => setNames(names.map((n, j) => (j === i ? e.target.value : n)))} className={`${field} mt-1`} /></label>)}</div>
-        <fieldset className='mt-5'><legend className='mb-1 text-sm font-semibold text-fg'>Match length</legend><div className='flex flex-wrap gap-2'>{Object.keys(MODE_ORDER).map(Number).map(n => <button key={n} type='button' aria-pressed={bestOf === n} onClick={() => setBestOf(n)} className='choice'>Best of {n}</button>)}</div></fieldset>
-        <details className={`${panel} mt-5 p-4`}><summary className='min-h-8 cursor-pointer font-semibold text-fg'>Change the map pool</summary>
-          <p className='mt-2 text-sm text-muted'>Separate maps with commas. Check them against your tournament's rules.</p>
-          {MODES.map(m => <label key={m} className='mt-3 block text-sm font-semibold text-fg'>{m}<input value={poolText[m]} onChange={e => setPoolText({ ...poolText, [m]: e.target.value })} className={`${field} mt-1`} /></label>)}
-          <button type='button' onClick={() => setPoolText(toText(DEFAULT_POOLS))} className={`${plainButton} mt-4`}>Reset maps</button>
-        </details>
-        {short.length > 0 && <p role='alert' className='mt-4 text-accent'>Add more maps for {short.join(' and ')}.</p>}
-        <button type='button' disabled={short.length > 0} onClick={start} className={`${primaryButton} mt-6`}>Start</button>
-      </div>
-    );
-  }
-
-  const steps = buildVeto(bestOf, pools);
-  const { next, available, games, log } = playVeto(steps, pools, choices);
+  const { teams, choices } = pickBan;
+  // Dropped when the turn moves on, for example from another device.
+  const chosen = selected.turn === choices.length ? selected.option : '';
+  const { next, available, games, log } = stateOf(pickBan);
   const mapFor = (game: number) => games.find(g => g.game === game)?.map;
-  const summary = [`${teams[0]} vs ${teams[1]}, best of ${bestOf}`, ...games.map(g => `Game ${g.game}: ${g.mode}, ${g.map}${g.sideBy === null ? '' : ` (${teams[g.sideBy]}: ${g.side})`}`)].join('\n');
+  const mine = Boolean(next) && teams[next!.team].id === teamId;
+
+  const save = async () => {
+    setSaving(true);
+    setFailed('');
+    try {
+      await api.post(`${MINE}/${pickBan.id}/choices`, { turn: choices.length, choice: chosen });
+    } catch (e) {
+      setFailed((e as Error).message);
+    }
+    setSelected({ turn: 0, option: '' });
+    setSaving(false);
+    onChange();
+  };
+  const summary = [`${teams[0].name} vs ${teams[1].name}, best of ${pickBan.bestOf}`, ...games.map(g => `Game ${g.game}: ${g.mode}, ${g.map}${g.sideBy === null ? '' : ` (${teams[g.sideBy].name}: ${g.side})`}`)].join('\n');
   const copy = () => navigator.clipboard.writeText(summary).then(() => setCopied('Copied.'), () => setCopied('Copying is blocked in this browser.'));
+  const said = (step: Step, choice: string, automatic: boolean) => automatic ? `${choice} is the last ${step.mode} map left`
+    : step.action === 'side' ? `${teams[step.team].name} takes ${choice} on ${mapFor(step.game)}` : `${teams[step.team].name} ${VERB[step.action]} ${choice} (${step.mode})`;
 
   return (
-    <div className='max-w-3xl'>
-      <Heading title={`${teams[0]} vs ${teams[1]}`} />
-      {next ? <section className={`${panel} p-5`}>
-        <p className='text-sm text-muted'>{next.mode}</p>
-        <h2 aria-live='polite' className='text-xl font-display font-bold text-fg'>{teams[next.team]} {VERB[next.action]} {next.action === 'side' ? mapFor(next.game) : 'a map'}</h2>
-        <div className='mt-4 flex flex-wrap gap-3'>{available.map(option => <button key={option} type='button' onClick={() => setChoices([...choices, option])} className={`${plainButton} min-h-14 flex-1 basis-36`}>{option}</button>)}</div>
-      </section> : <section className={`${panel} p-5`}>
-        <h2 className='text-xl font-display font-bold text-fg'>Maps are set</h2>
-        <ol className='mt-3 divide-y divide-line'>{games.map(g => <li key={g.game} className='flex flex-wrap justify-between gap-x-4 py-3'><span className='font-semibold text-fg'>Game {g.game}: {g.map}</span><span className='text-muted'>{g.mode}{g.sideBy !== null && `, ${teams[g.sideBy]} on ${g.side}`}</span></li>)}</ol>
-        <button type='button' onClick={copy} className={`${primaryButton} mt-4`}>Copy result</button>{copied && <span role='status' className='ms-3 text-sm text-muted'>{copied}</span>}
-      </section>}
-      <div className='mt-4 flex flex-wrap gap-3'>
-        <button type='button' disabled={!choices.length} onClick={() => { setChoices(choices.slice(0, -1)); setCopied(''); }} className={plainButton}>Undo</button>
-        <button type='button' onClick={() => setStarted(false)} className={plainButton}>Start over</button>
+    <article className={`${panel} p-5 sm:p-6`}>
+      <h2 className='font-display text-xl font-bold text-fg wrap-anywhere'>{teams[0].name} vs {teams[1].name}</h2>
+      <p className='mt-1 text-muted'>{pickBan.tournamentName}, {pickBan.roundName}, best of {pickBan.bestOf}</p>
+      <div className='mt-5 border-t border-line pt-5'>
+        {!next ? <>
+          <h3 className='font-display text-lg font-bold text-fg'>Maps are set</h3>
+          <SetMaps pickBan={pickBan} />
+          <button type='button' onClick={copy} className={`${plainButton} mt-3`}>Copy result</button>{copied && <span role='status' className='ms-3 text-sm text-muted'>{copied}</span>}
+        </> : <>
+          <p className='text-sm text-muted'>{next.mode}</p>
+          <h3 aria-live='polite' className='font-display text-lg font-bold text-fg wrap-anywhere'>
+            {mine ? `${MY_TURN[next.action]}${next.action === 'side' ? ` ${mapFor(next.game)}` : ''}` : `${teams[next.team].name} ${VERB[next.action]} ${next.action === 'side' ? mapFor(next.game) : 'a map'}`}
+          </h3>
+          {mine ? <>
+            <div className='mt-4 flex flex-wrap gap-3'>{available.map(option => <button key={option} type='button' disabled={saving} aria-pressed={chosen === option} onClick={() => setSelected({ turn: choices.length, option })} className={`${chosen === option ? primaryButton : plainButton} min-h-14 flex-1 basis-36`}>{option}</button>)}</div>
+            <button type='button' disabled={!chosen || saving} onClick={save} className={`${primaryButton} mt-5 w-full sm:w-auto`}>{saving ? 'Saving…' : chosen ? `Confirm ${chosen}` : 'Choose one, then confirm'}</button>
+            <p className='mt-2 text-sm text-muted'>You cannot change it after you confirm.</p>
+          </> : <p className='mt-2 text-muted'>Waiting for the other team. This page updates by itself.</p>}
+        </>}
+        {failed && <p role='alert' className='mt-3 text-accent'>{failed}</p>}
       </div>
-      {log.length > 0 && <section className='mt-8'><h2 className='mb-2 text-lg font-display font-bold text-fg'>So far</h2><ol className='space-y-1 text-muted'>{log.map(({ step, choice, automatic }, i) => <li key={i}>{automatic ? `${choice} is the last ${step.mode} map left` : step.action === 'side' ? `${teams[step.team]} takes ${choice} on ${mapFor(step.game)}` : `${teams[step.team]} ${VERB[step.action]} ${choice} (${step.mode})`}</li>)}</ol></section>}
+      {log.length > 0 && next && <div className='mt-6'><h3 className='mb-2 font-display font-bold text-fg'>So far</h3><ol className='space-y-1 text-muted'>{log.map(({ step, choice, automatic }, i) => <li key={i}>{said(step, choice, automatic)}</li>)}</ol></div>}
+    </article>
+  );
+}
+
+function MyPickBans() {
+  const { data, failed, reload } = useLoad<Loaded>(MINE, 4000);
+  if (!data) return <Waiting failed={failed} onRetry={reload} />;
+  if (!data.pickBans.length) return <Nothing>No pick and ban is open for your team. We email you when one goes live, and it appears here.</Nothing>;
+  return <div className='space-y-6'>
+    {failed && <p role='alert' className='text-accent'>{failed}</p>}
+    {data.pickBans.map(p => <Board key={p.id} pickBan={p} teamId={data.teamId} onChange={reload} />)}
+  </div>;
+}
+
+export function PickBanPage({ manager, onSignIn }: { manager: boolean | null; onSignIn: () => void }) {
+  return (
+    <div className='max-w-3xl'>
+      <Heading title='Pick and ban'>Team managers take turns to ban and pick the maps before a match, each on their own device.</Heading>
+      {manager === null ? <Waiting failed='' onRetry={() => {}} /> : manager ? <MyPickBans /> : (
+        <section className={`${panel} p-5 sm:p-6`}>
+          <h2 className='font-display text-xl font-bold text-fg'>For team managers</h2>
+          <p className='mt-2 max-w-[60ch] text-muted'>Sign in with your team’s manager account to take your turn. When a pick and ban goes live, we email the managers of both teams.</p>
+          <p className='mt-2 max-w-[60ch] text-muted'>Only the two teams can see it while it is open. The maps appear on the match page once they are set.</p>
+          <div className='mt-5 flex flex-wrap gap-3'><button type='button' onClick={onSignIn} className={primaryButton}>Team manager sign-in</button><Link to='/manager' className={plainButton}>Apply for an account</Link></div>
+        </section>
+      )}
+    </div>
+  );
+}
+
+// Shown to a signed-in manager on every other page while a pick and ban is open.
+export function PickBanNotice() {
+  const { data } = useLoad<Loaded>(MINE, 20000);
+  const open = (data?.pickBans ?? []).filter(p => !p.done);
+  if (!open.length) return null;
+  return (
+    <div className='container pt-6'>
+      <ul role='status' className='space-y-3'>{open.map(p => {
+        const { next } = stateOf(p);
+        return (
+          <li key={p.id} className={`${panel} flex flex-wrap items-center justify-between gap-3 border border-accent px-5 py-4`}>
+            <span className='min-w-0 flex-1 basis-56 wrap-anywhere text-fg'><b>Pick and ban is live</b><br />{p.teams[0].name} vs {p.teams[1].name}{p.teams[next!.team].id === data!.teamId && ', your turn'}</span>
+            <Link to='/pick-and-ban' className='button'>Open pick and ban</Link>
+          </li>
+        );
+      })}</ul>
     </div>
   );
 }

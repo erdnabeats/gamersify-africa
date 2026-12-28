@@ -21,6 +21,8 @@ import { WatchPage } from './WatchPage';
 import { EmbedMatches, WidgetsPage } from './WidgetsPage';
 import type { PageProps } from './types';
 
+export { PickBanNotice } from './PickBanPage';
+
 export { SiteSearch } from './SiteSearch';
 export { EmailUpdatesLink } from './EmailUpdatesPage';
 export { StaffManager } from './StaffManager';
@@ -34,7 +36,8 @@ export { EmbedMatches };
 export const isFeaturePath = (path: string) => PATHS.includes(path) || /^\/(matches|solo|battle-royale)\/[^/]+$/.test(path);
 
 // `isAdmin` is an owner. `sections` are the parts of the admin area the signed-in admin's role covers.
-export function FeaturePage({ path, isAdmin, sections, onNavigate }: PageProps & { path: string; isAdmin: boolean; sections: string[] }) {
+// `manager` is null until the site knows whether a team manager is signed in.
+export function FeaturePage({ path, isAdmin, sections, manager, onSignIn, onNavigate }: PageProps & { path: string; isAdmin: boolean; sections: string[]; manager: boolean | null; onSignIn: () => void }) {
   const matchId = path.match(/^\/matches\/([^/]+)$/)?.[1];
   if (matchId) return <MatchPage key={matchId} matchId={decodeURIComponent(matchId)} isAdmin={isAdmin || sections.includes('matches')} onNavigate={onNavigate} />;
   const soloId = path.match(/^\/solo\/([^/]+)$/)?.[1];
@@ -48,7 +51,7 @@ export function FeaturePage({ path, isAdmin, sections, onNavigate }: PageProps &
     case '/calendar': return <CalendarPage onNavigate={onNavigate} />;
     case '/stats': return <StatsPage onNavigate={onNavigate} />;
     case '/compare': return <ComparePage onNavigate={onNavigate} />;
-    case '/pick-and-ban': return <PickBanPage />;
+    case '/pick-and-ban': return <PickBanPage manager={manager} onSignIn={onSignIn} />;
     case '/how-rankings-work': return <RankingsGuidePage onNavigate={onNavigate} />;
     case '/predictions': return <PredictionsPage onNavigate={onNavigate} />;
     case '/awards': return <AwardsPage isAdmin={isAdmin || sections.includes('transfers')} />;

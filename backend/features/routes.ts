@@ -10,6 +10,7 @@ import { soloRoutes } from './solo-routes';
 import { boardRoutes } from './board-routes';
 import { organiserRoutes } from './organiser-routes';
 import { staffRoutes } from './staff-routes';
+import { pickBanRoutes, publicPickBan } from './pick-ban-routes';
 import { playerRoutes } from './player-routes';
 import { royaleRoutes } from './royale-routes';
 import { buildStats, headToHead, teamRecord, toPublicMatches } from './match-stats';
@@ -48,6 +49,7 @@ export function featureRoutes({ adminOnly, staffOnly, owners, audit, rateLimit, 
     ...organiserRoutes({ adminOnly, audit, rateLimit, owners }),
     ...boardRoutes({ staffOnly, audit, rateLimit }),
     ...playerRoutes({ staffOnly, audit, loadMatches }),
+    ...pickBanRoutes({ staffOnly, audit, rateLimit }),
     ...royaleRoutes({ staffOnly, audit }),
 
     'GET /api/public/matches': [async () => {
@@ -68,7 +70,7 @@ export function featureRoutes({ adminOnly, staffOnly, owners, audit, rateLimit, 
       const [teamA, teamB] = await Promise.all([side(match.teamAId), side(match.teamBId)]);
       const playerStats = await prisma.playerMatchStat.findMany({ where: { matchId: match.id }, include: { player: { select: { inGameName: true } } }, orderBy: { kills: 'desc' } });
       const past = match.teamAId && match.teamBId ? headToHead(matches.filter(m => m.id !== match.id), match.teamAId, match.teamBId) : null;
-      return json({ match, teamA, teamB, headToHead: past, playerStats: playerStats.map(({ player, ...s }) => ({ ...s, name: player.inGameName })) });
+      return json({ match, teamA, teamB, headToHead: past, pickBan: await publicPickBan(match.id), playerStats: playerStats.map(({ player, ...s }) => ({ ...s, name: player.inGameName })) });
     }],
 
     'GET /api/public/stats': [async () => {
