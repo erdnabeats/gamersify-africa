@@ -64,6 +64,17 @@ test('search opens from the header and the keyboard', async ({ page }) => {
   await expect(page).toHaveURL(/\/teams\/a$/);
 });
 
+test('the home page leads to event production', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('link', { name: 'See event production' }).click();
+  await expect(page).toHaveURL(/\/event-production$/);
+  await page.getByRole('button', { name: /The commentary/ }).click();
+  await expect(page.getByRole('button', { name: /The commentary/ })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('link', { name: 'Email us about an event' })).toHaveAttribute('href', /^mailto:gamersifyaf@gmail\.com/);
+  await page.setViewportSize({ width: 320, height: 640 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});
+
 test('a full pick and ban ends with every game set', async ({ page }) => {
   await page.goto('/pick-and-ban');
   await page.getByRole('button', { name: 'Best of 3' }).click();
@@ -91,18 +102,9 @@ test('the score widget has no site header and keeps its colours', async ({ page 
   await expect(page.locator('html')).toHaveClass(/light/);
 });
 
-test('the home page leads to event production', async ({ page }) => {
-  await page.goto('/');
-  await page.getByRole('link', { name: 'See event production' }).click();
-  await expect(page).toHaveURL(/\/event-production$/);
-  await page.getByRole('button', { name: /The commentary/ }).click();
-  await expect(page.getByRole('button', { name: /The commentary/ })).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.getByRole('link', { name: 'Email us about an event' })).toHaveAttribute('href', /^mailto:gamersifyaf@gmail\.com/);
-});
-
 test('the new pages fit a small phone', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
-  for (const path of ['/matches', '/matches/m1', '/calendar', '/stats', '/compare', '/pick-and-ban', '/how-rankings-work', '/predictions', '/awards', '/widgets', '/account', '/event-production']) {
+  for (const path of ['/matches', '/matches/m1', '/calendar', '/stats', '/compare', '/pick-and-ban', '/how-rankings-work', '/predictions', '/awards', '/widgets', '/account']) {
     await page.goto(path);
     if (path === '/compare') {
       await page.getByLabel('First team').selectOption('a');
