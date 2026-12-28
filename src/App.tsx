@@ -51,7 +51,7 @@ function App() {
   const [adminMessage, setAdminMessage] = useState('');
   const [refereeSignedIn, setRefereeSignedIn] = useState(false);
 
-  useEffect(() => { localStorage.setItem('gamersify_theme', darkMode ? 'dark' : 'light'); document.documentElement.classList.toggle('light', !darkMode); document.documentElement.style.colorScheme = darkMode ? 'dark' : 'light'; }, [darkMode]);
+  useEffect(() => { localStorage.setItem('gamersify_theme', darkMode ? 'dark' : 'light'); document.documentElement.classList.toggle('light', !darkMode); document.documentElement.style.colorScheme = darkMode ? 'dark' : 'light'; document.querySelector('meta[name="theme-color"]')?.setAttribute('content', darkMode ? '#120538' : '#ffffff'); }, [darkMode]);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);

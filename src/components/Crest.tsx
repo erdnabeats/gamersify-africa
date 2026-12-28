@@ -20,7 +20,7 @@ export function Crest({ name, className = '' }: { name: string; className?: stri
       {unknown ? <path d={outline} className='fill-raised' /> : (
         <>
           <clipPath id={id}><path d={outline} transform='translate(50 50) scale(.86) translate(-50 -50)' /></clipPath>
-          <path d={outline} fill='#fff' stroke='#fff' strokeWidth='3' strokeLinejoin='round' />
+          <path d={outline} style={{ fill: 'var(--crest-rim)', stroke: 'var(--crest-rim)' }} strokeWidth='3' strokeLinejoin='round' />
           <g clipPath={`url(#${id})`}><path fill={from} d='M0 0H100V100H0Z' /><path fill={to} d={patterns[(hash >>> 16) % patterns.length]} /></g>
         </>
       )}

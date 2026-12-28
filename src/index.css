@@ -32,20 +32,22 @@
 
 html.light {
   color-scheme: light;
-  --color-ink: #f5f3fc;
+  --color-ink: #f1edfd;
   --color-panel: #ffffff;
-  --color-raised: #e8e3f7;
-  --color-line: #d3caee;
-  --color-field: #8172b5;
+  --color-raised: #e6defa;
+  --color-line: #cfc3f0;
+  --color-field: #7b6ab5;
   --color-fg: #180a40;
-  --color-muted: #574c7d;
+  --color-muted: #51457a;
   --color-accent: #b3141e;
   --color-ok: #0a6b47;
   --color-warn: #7d4f00;
 }
 
-/* The header, hero, menu and footer stay on the logo's indigo in both modes. */
-.on-brand {
+/* Two kinds of surface have their own colours.
+   `on-brand` is dark in both modes: team-coloured cards, posters and anything with white text.
+   `chrome` is the header, menus, hero and footer: indigo in dark mode, light in light mode. */
+.on-brand, .chrome {
   color-scheme: dark;
   --color-ink: #120538;
   --color-panel: #210f55;
@@ -58,6 +60,33 @@ html.light {
   --color-ok: #6fe3b4;
   --color-warn: #ffd27a;
 }
+
+html.light .chrome {
+  color-scheme: light;
+  --color-ink: #ffffff;
+  --color-panel: #f1edfd;
+  --color-raised: #e6defa;
+  --color-line: #ddd3f7;
+  --color-field: #7b6ab5;
+  --color-fg: #180a40;
+  --color-muted: #51457a;
+  --color-accent: #b3141e;
+  --color-ok: #0a6b47;
+  --color-warn: #7d4f00;
+}
+/* The hero, the footer and the event panels carry more colour than the bars. */
+html.light .chrome-deep { --color-ink: #dfd5fd; --color-panel: #ffffff; --color-raised: #cfc1fa; --color-line: #bfaef5; --color-field: #6a57a8; --color-muted: #473b70; }
+
+/* The banner shapes behind page titles, and the rim of a team crest. */
+:root {
+  --art-violet-1: #1b0a52; --art-violet-2: #3516a8; --art-glow-1: #33108a; --art-glow-2: #6d1577; --art-glow-3: #d42463;
+  --art-base: #16073f; --art-side: #2a1a5c; --art-line: #6a4bff; --crest-rim: #fff;
+}
+html.light {
+  --art-violet-1: #d5c7fd; --art-violet-2: #d5c7fd; --art-glow-1: #f6c3da; --art-glow-2: #f6c3da; --art-glow-3: #f6c3da;
+  --art-base: transparent; --art-side: #e0d5fd; --art-line: #8f74ee; --crest-rim: #180a40;
+}
+html.light .on-brand { --crest-rim: #fff; }
 
 @layer base {
   html { scroll-behavior: smooth; scroll-padding-top: 6rem; -webkit-text-size-adjust: 100%; }
@@ -125,10 +154,15 @@ html.light {
 
   .match-card { position: relative; isolation: isolate; overflow: hidden; border-radius: 1rem; background: var(--color-panel); transition: transform .2s ease; }
   .match-card::before { content: ''; position: absolute; inset: 0; z-index: -1; opacity: .42; background: linear-gradient(115deg, var(--team-a) 5rem, transparent 5rem), linear-gradient(295deg, var(--team-b) 5rem, transparent 5rem); }
-  html.light .match-card::before { opacity: .2; }
+  html.light .match-card::before { opacity: .24; }
+  html.light .choice:is([aria-pressed='true'], [aria-current='page']) { background: var(--color-violet); color: #fff; }
 
   .versus { position: relative; isolation: isolate; overflow: hidden; border-radius: 1.5rem; background: #0a0220; transition: transform .2s ease; }
+  html.light .versus { background: #180a40; }
   .versus::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(108deg, var(--team-a) 36%, transparent 36%), linear-gradient(288deg, var(--team-b) 36%, transparent 36%); }
+
+  /* A violet outline would vanish on a blue or violet team. */
+  .versus .button-quiet { border-color: rgb(255 255 255 / .7); }
 
   /* A red badge would vanish on a red team. */
   .versus .bg-brand { background: #fff !important; color: #b51d27 !important; }
@@ -168,7 +202,7 @@ html.light {
 
   /* Light behind the top of every inner page. */
   .page-stage { position: absolute; inset: 0 0 auto; z-index: -1; height: 34rem; overflow: hidden; opacity: .5; mask-image: linear-gradient(#000 20%, transparent); pointer-events: none; }
-  html.light .page-stage { opacity: .1; }
+  html.light .page-stage { opacity: 1; }
 
   .tab-bar { padding-bottom: env(safe-area-inset-bottom); }
   .tab-link { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .25rem; min-height: 3.75rem; font-size: .75rem; font-weight: 600; color: var(--color-muted); }

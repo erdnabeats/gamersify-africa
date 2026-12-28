@@ -35,7 +35,7 @@ export function ScoreStrip({ matches }: { matches: Match[] }) {
   const shown = matches.filter(m => m.teamAId && m.teamBId).sort((a, b) => Number(b.status === 'live') - Number(a.status === 'live')).slice(0, 12);
   if (!shown.length) return null;
   return (
-    <nav aria-label='Scores' className='score-strip on-brand'>
+    <nav aria-label='Scores' className='score-strip chrome'>
       <div className='container flex gap-2 overflow-x-auto py-2'>
         {shown.map(m => (
           <Link key={m.id} to={`/tournaments/${m.tournamentId}`} className='score-chip'>

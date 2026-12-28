@@ -28,7 +28,7 @@ export function Production() {
         </PageHead>
 
         {/* A vision mixer: the feed with the red frame is the one on the big screen. */}
-        <section aria-label='What we do' className='on-brand grid gap-3 rounded-3xl bg-panel p-3 text-fg sm:p-4 lg:grid-cols-[1.7fr_1fr] lg:gap-4'>
+        <section aria-label='What we do' className='chrome chrome-deep grid gap-3 rounded-3xl bg-panel p-3 text-fg sm:p-4 lg:grid-cols-[1.7fr_1fr] lg:gap-4'>
           <div className='aspect-video self-center overflow-hidden rounded-xl'><Scene name={onAir.scene} /></div>
           <ul className='grid gap-2'>
             {feeds.map(feed => (
