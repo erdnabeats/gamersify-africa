@@ -1,3 +1,5 @@
+import { apiFetch } from './site';
+
 export type ApiResponse<T = any> = {
   data: T;
 };
@@ -10,9 +12,8 @@ async function request<T = any>(
   let response: Response;
 
   try {
-    response = await fetch(url, {
+    response = await apiFetch(url, {
       method,
-      credentials: 'include',
       headers: {
         'Content-Type': 'application/json',
       },

@@ -9,3 +9,5 @@ test-results/
 *:Zone.Identifier
 
 /src/generated/prisma
+
+/supabase/functions/api/index.js

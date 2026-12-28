@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { field, formatDay, formatTime, Heading, isFinished, isLive, Logo, panel, primaryButton, statusLabel, useLoad, Waiting } from './ui';
+import { siteUrl, withBase } from '../lib/site';
 import type { PublicMatch } from './types';
 
 // The small page that other sites show inside a frame.
@@ -21,9 +22,9 @@ export function EmbedMatches() {
   ];
   return (
     <div className='min-h-screen bg-ink p-3 text-fg'>
-      <a href={id ? `/tournaments/${encodeURIComponent(id)}` : '/matches'} target='_blank' rel='noopener' className='mb-2 flex min-h-11 items-center justify-between gap-3 font-bold'><span className='truncate'>{(id && matches[0]?.tournamentName) || 'Matches'}</span><span className='shrink-0 text-sm text-muted'>Gamersify</span></a>
+      <a href={withBase(id ? `/tournaments/${encodeURIComponent(id)}` : '/matches')} target='_blank' rel='noopener' className='mb-2 flex min-h-11 items-center justify-between gap-3 font-bold'><span className='truncate'>{(id && matches[0]?.tournamentName) || 'Matches'}</span><span className='shrink-0 text-sm text-muted'>Gamersify</span></a>
       {list.map(m => (
-        <a key={m.id} href={`/matches/${m.id}`} target='_blank' rel='noopener' className={`${panel} mb-2 block p-3 hover:bg-raised`}>
+        <a key={m.id} href={withBase(`/matches/${m.id}`)} target='_blank' rel='noopener' className={`${panel} mb-2 block p-3 hover:bg-raised`}>
           <span className={`text-sm font-semibold ${m.status === 'live' ? 'text-accent' : 'text-muted'}`}>{m.status === 'scheduled' ? (m.scheduledAt ? `${formatDay(m.scheduledAt)}, ${formatTime(m.scheduledAt)}` : 'Time to be set') : statusLabel(m.status)}</span>
           {([[m.teamAName, m.teamALogo, m.scoreA], [m.teamBName, m.teamBLogo, m.scoreB]] as const).map(([name, logo, score], i) => <span key={i} className='mt-2 flex items-center gap-3'><Logo name={name} url={logo} size='h-6 w-6' /><span className='min-w-0 flex-1 truncate'>{name}</span>{m.status !== 'scheduled' && <strong className='tabular-nums'>{score}</strong>}</span>)}
         </a>
@@ -39,7 +40,7 @@ export function WidgetsPage() {
   const [theme, setTheme] = useState('dark');
   const [copied, setCopied] = useState('');
   const query = new URLSearchParams({ ...(tournament && { tournament }), theme });
-  const src = `${window.location.origin}/embed/matches?${query}`;
+  const src = `${siteUrl('/embed/matches')}?${query}`;
   const code = `<iframe src="${src.replace(/&/g, '&amp;')}" title="Gamersify scores" width="100%" height="520" loading="lazy" style="border:0;border-radius:12px;max-width:420px"></iframe>`;
   const copy = () => navigator.clipboard.writeText(code).then(() => setCopied('Copied.'), () => setCopied('Select the code and copy it.'));
   const label = 'block text-sm font-semibold text-fg';
