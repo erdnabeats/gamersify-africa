@@ -7,14 +7,20 @@ async function request<T = any>(
   url: string,
   body?: unknown
 ): Promise<ApiResponse<T>> {
-  const response = await fetch(url, {
-    method,
-    credentials: 'include',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
+  let response: Response;
+
+  try {
+    response = await fetch(url, {
+      method,
+      credentials: 'include',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  } catch {
+    throw new Error('Could not reach the server. Check your connection and try again.');
+  }
 
   let payload: any = null;
 
@@ -29,6 +35,13 @@ async function request<T = any>(
       payload?.error ||
       payload?.message ||
       `Request failed with status ${response.status}`;
+
+    // Database errors come back as multi-line internals. Keep them in the
+    // console and show people something readable.
+    if (response.status >= 500 && message.includes('\n')) {
+      console.error(`${method} ${url} failed`, message);
+      throw new Error('The server could not complete this request. Please try again later.');
+    }
 
     throw new Error(message);
   }
