@@ -222,10 +222,15 @@ export function router(
         return;
       }
 
-      res.status(err?.status || 500).json({
+      // Unexpected errors can carry database internals, so only the
+      // server log gets the detail.
+      const status = err?.status || 500;
+
+      res.status(status).json({
         error:
-          err?.message ||
-          'Internal server error',
+          status < 500 && err?.message
+            ? err.message
+            : 'The server could not complete this request. Please try again later.',
       });
     }
   );

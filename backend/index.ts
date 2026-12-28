@@ -66,7 +66,7 @@ async function sendManagerPasswordResetEmail(email: string, resetUrl: string) {
 const requestBuckets = new Map<string, { count: number; resetAt: number }>();
 function rateLimit(key: string, max = 60, windowMs = 60000) { const t = Date.now(); const b = requestBuckets.get(key); if (!b || t >= b.resetAt) { requestBuckets.set(key, { count: 1, resetAt: t + windowMs }); return true; } if (b.count >= max) return false; b.count += 1; return true; }
 function rateKey(user: any, scope: string) { return scope + ':' + String(user?.userId || user?.email || 'anonymous'); }
-async function createBackupSnapshot() { const tables = Object.values(TABLES); const snapshot: Record<string, any[]> = {}; for (const table of tables) { const { items } = await db.list<any>(table, { limit: 500 }); snapshot[table] = items; } const createdAt = now(); const path = 'backups/codm-' + createdAt.replace(/[:.]/g, '-') + '.json'; const [ok] = await storage.write([{ path, content: JSON.stringify({ version: 1, createdAt, tables: snapshot }), contentType: 'application/json' }]); if (!ok) throw new Error('Backup snapshot storage failed.'); const [id] = await db.add(TABLES.backupManifests, [{ path, createdAt, version: 1, tableCounts: Object.fromEntries(Object.entries(snapshot).map(([k,v]) => [k,v.length])), verified: true }]); return { id, path, createdAt }; }
+async function createBackupSnapshot() { const tables = Object.values(TABLES).filter(table => table !== TABLES.sessions); const snapshot: Record<string, any[]> = {}; for (const table of tables) { const { items } = await db.list<any>(table, { limit: 500 }); snapshot[table] = items; } const createdAt = now(); const path = 'backups/codm-' + createdAt.replace(/[:.]/g, '-') + '.json'; const [ok] = await storage.write([{ path, content: JSON.stringify({ version: 1, createdAt, tables: snapshot }), contentType: 'application/json' }]); if (!ok) throw new Error('Backup snapshot storage failed.'); const [id] = await db.add(TABLES.backupManifests, [{ path, createdAt, version: 1, tableCounts: Object.fromEntries(Object.entries(snapshot).map(([k,v]) => [k,v.length])), verified: true }]); return { id, path, createdAt }; }
 export const dailyBackupHandler = async (_event: { type: 'cron'; name: string; invocationId: string; scheduledTime: string }) => { try { await createBackupSnapshot(); return { statusCode: 200 }; } catch { return { statusCode: 500 }; } };
 
 async function freshTeamMedia(team: any) {
@@ -162,11 +162,10 @@ function validateRoster(roster: any[]) {
 async function syncPlayersForTeam(team: any, rosterInput?: any[]) {
   if (!team || team.deletedAt) return;
 
-  const roster = Array.isArray(rosterInput)
-    ? rosterInput
-    : Array.isArray(team.roster)
-      ? team.roster
-      : [];
+  // Without a roster there is nothing to sync. Treating it as empty would
+  // detach every player from the team.
+  const roster = Array.isArray(rosterInput) ? rosterInput : team.roster;
+  if (!Array.isArray(roster)) return;
 
   const existing = (await listAll<any>(TABLES.players))
     .filter(p => p.teamId === team.id && !p.deletedAt);
@@ -256,7 +255,7 @@ async function tierCount(tierId: string) {
 }
 
 function roundName(round: number, total: number) {
-  const remaining = 2 ** (total - round);
+  const remaining = 2 ** (total - round + 1);
   if (remaining === 2) return 'Final';
   if (remaining === 4) return 'Semifinal';
   if (remaining === 8) return 'Quarterfinal';
@@ -293,15 +292,31 @@ function makeSingleBracket(tournamentId: string, ids: string[], size: number) {
   return rows;
 }
 
-async function resolveByes(tournamentId: string) {
-  const matches = (await listAll<any>(TABLES.matches)).filter(m => m.tournamentId === tournamentId && !m.deletedAt);
-  for (const match of matches.filter(m => m.bracket === 'winners' && m.round === 1 && m.status === 'bye')) {
-    const winnerId = match.teamAId || match.teamBId;
-    if (!winnerId) continue;
-    const updated = { ...match, winnerId, status: 'completed', scoreA: match.teamAId ? 1 : 0, scoreB: match.teamBId ? 1 : 0, completedAt: now() };
-    delete updated.id;
-    await db.update(TABLES.matches, [{ id: match.id, record: updated }]);
-    await advanceWinner(match, winnerId);
+// Single elimination: each winner moves to the next round.
+function linkSingleBracket(rows: any[]) {
+  const lastRound = Math.max(...rows.map(m => m.round));
+  for (const match of rows) {
+    match.matchKey = `W-${match.round}-${match.slot}`;
+    match.winnerTargetKey = match.round < lastRound ? `W-${match.round + 1}-${Math.floor(match.slot / 2)}` : null;
+    match.winnerTargetSlot = match.round < lastRound ? match.slot % 2 : null;
+  }
+  return rows;
+}
+
+// A match whose earlier matches are all settled, but which has one team or none,
+// can never be played. Pass the lone team through, or close the empty match.
+async function settleByes(tournamentId: string) {
+  for (;;) {
+    const matches = (await listAll<any>(TABLES.matches)).filter(m => m.tournamentId === tournamentId && !m.deletedAt);
+    const settled = (m: any) => Boolean(m.winnerId) || m.status === 'cancelled';
+    const match = matches.find(m =>
+      m.matchKey && m.matchKey !== 'GF-2' && !settled(m) && !(m.teamAId && m.teamBId) &&
+      matches.filter(f => f.winnerTargetKey === m.matchKey || f.loserTargetKey === m.matchKey).every(settled)
+    );
+    if (!match) return;
+    const winnerId = match.teamAId || match.teamBId || null;
+    await db.update(TABLES.matches, [{ id: match.id, record: { winnerId, status: winnerId ? 'bye' : 'cancelled', completedAt: now() } }]);
+    if (winnerId) await advanceWinner(match, winnerId);
   }
 }
 
@@ -319,7 +334,8 @@ function makeDoubleBracket(tournamentId: string, ids: string[], size: number) {
       const isDropInRound = round % 2 === 0;
       const sourceRound = round / 2;
       const nextRound = round < loserRounds ? round + 1 : null;
-      const nextSlot = nextRound ? Math.floor(slot / 2) : null;
+      // Odd rounds feed a round of the same size, where a winners-bracket loser drops in.
+      const nextSlot = nextRound ? (isDropInRound ? Math.floor(slot / 2) : slot) : null;
       losers.push({
         tournamentId,
         bracket: 'losers',
@@ -333,7 +349,7 @@ function makeDoubleBracket(tournamentId: string, ids: string[], size: number) {
         sourceType: isDropInRound ? 'winner-loss' : 'loser-survivor',
         sourceRound: isDropInRound ? sourceRound : null,
         winnerTargetKey: nextRound ? `L-${nextRound}-${nextSlot}` : 'GF-1',
-        winnerTargetSlot: nextRound ? slot % 2 : 1,
+        winnerTargetSlot: nextRound ? (isDropInRound ? slot % 2 : 0) : 1,
         loserTargetKey: null,
       });
     }
@@ -354,7 +370,7 @@ function makeDoubleBracket(tournamentId: string, ids: string[], size: number) {
     {
       tournamentId, bracket: 'grand', round: 1, roundName: 'Grand Final', slot: 0,
       matchKey: 'GF-1', matchNumber: 'GF-1', status: 'scheduled', bestOf: 5,
-      sourceType: 'bracket-final', winnerTargetKey: null, loserTargetKey: 'GF-2',
+      sourceType: 'bracket-final', winnerTargetKey: null, loserTargetKey: null,
     },
     {
       tournamentId, bracket: 'grand', round: 2, roundName: 'Grand Final Reset', slot: 0,
@@ -379,6 +395,19 @@ function assertTournamentEditable(tournament: any, role: string, fields: string[
   if (!locked.includes(tournament.status)) return null;
   if (role === 'Super Admin' && fields.every(field => ['notes', 'rules', 'prizePool', 'mapsModes'].includes(field))) return null;
   return error('This tournament is locked in its current lifecycle state. Super Admin can only change operational metadata after start.', 409);
+}
+
+const FINAL_MATCH_STATUSES = ['completed', 'forfeit', 'no-show', 'disqualified'];
+
+// Lobby logins, staff notes and manager emails stay out of public responses.
+function publicMatch({ roomId, roomPassword, refereeEmail, refereeNotes, notes, evidenceUrl, evidenceAddedAt, evidenceAddedBy, ...match }: any) { return match; }
+function publicTournament({ checkIns, rosterLocks, ...tournament }: any) { return tournament; }
+
+// Blank dates are stored as null; undefined means the value is not a date.
+function parseDate(value: unknown): Date | null | undefined {
+  if (value == null || value === '') return null;
+  const date = new Date(String(value));
+  return Number.isNaN(date.getTime()) ? undefined : date;
 }
 
 function normalizeMatchStatus(value: unknown) {
@@ -434,15 +463,20 @@ async function advanceWinner(match: any, winnerId: string) {
 async function finalizePoints(tournament: any, user: any) {
   const s: any = await settings();
   const matches = (await listAll<any>(TABLES.matches)).filter(m => m.tournamentId === tournament.id);
-  const final = matches.find(m => ['Final','Grand Final','Grand Final Reset'].includes(m.roundName) && ['completed','forfeit','disqualified','no-show'].includes(m.status) && m.winnerId);
+  const finished = matches.filter(m => !m.deletedAt && m.winnerId && FINAL_MATCH_STATUSES.includes(m.status));
+  const final = finished.find(m => m.matchKey === 'GF-2') || finished.find(m => m.matchKey === 'GF-1') || finished.find(m => !m.winnerTargetKey);
   const champion = final?.winnerId;
   const placement: Record<string, string> = {};
   for (const teamId of tournament.participants || []) placement[teamId] = 'Participation';
 
-  for (const match of matches.filter(m => m.status === 'completed' && m.winnerId)) {
+  // A team's last loss decides its placement; losers-bracket losses come later.
+  const byStage = [...finished].sort((a, b) => Number(a.bracket === 'losers') - Number(b.bracket === 'losers') || a.round - b.round);
+  for (const match of byStage) {
     const loser = match.teamAId === match.winnerId ? match.teamBId : match.teamAId;
     if (loser) placement[loser] = match.roundName;
   }
+  const runnerUp = final && (final.teamAId === champion ? final.teamBId : final.teamAId);
+  if (runnerUp) placement[runnerUp] = 'Final';
   if (champion) placement[champion] = 'Champion';
 
   const ledgerRows = await writePointLedger(tournament, placement, user);
@@ -656,7 +690,6 @@ export const handler = router({
   'GET /api/public/settings': [async () => json({ settings: await settings() })],
   'GET /api/public/players': [async ({ query }) => {
     const teams = await listAll<any>(TABLES.teams); const matches = await listAll<any>(TABLES.matches); const tournaments = await listAll<any>(TABLES.tournaments);
-    for (const team of teams.filter(t => !t.deletedAt)) await syncPlayersForTeam(team);
     const players = await listAll<any>(TABLES.players); const search = String(query.search || '').toLowerCase();
     const result = await Promise.all(players.filter(p => !p.deletedAt && (!search || String(p.inGameName || '').toLowerCase().includes(search) || String(p.realName || '').toLowerCase().includes(search) || String(p.playerId || '').toLowerCase().includes(search))).map(p => hydratePlayerStats(p, teams, matches, tournaments)));
     return json({ players: result.sort((a,b) => Number(b.stats?.wins||0)-Number(a.stats?.wins||0) || Number(b.stats?.winRate||0)-Number(a.stats?.winRate||0) || String(a.inGameName).localeCompare(String(b.inGameName))) });
@@ -667,7 +700,7 @@ export const handler = router({
     if (!player || player.deletedAt) return error('Player not found.', 404);
     const hydrated = await hydratePlayerStats(player, teams, matches, tournaments);
     const history = matches.filter(m => !m.deletedAt && player.teamId && (m.teamAId === player.teamId || m.teamBId === player.teamId)).sort((a,b) => String(b.updatedAt||'').localeCompare(String(a.updatedAt||''))).slice(0,20);
-    return json({ player: hydrated, matchHistory: history });
+    return json({ player: hydrated, matchHistory: history.map(publicMatch) });
   }],
 
 
@@ -774,13 +807,13 @@ export const handler = router({
   'GET /api/public/live': [async () => {
     const rows:any[]=await listAll<any>(TABLES.matches); const teams:any[]=await listAll<any>(TABLES.teams); const tournaments:any[]=await listAll<any>(TABLES.tournaments);
     const tm=new Map(teams.map((t:any)=>[t.id,t.name])); const tt=new Map(tournaments.map((t:any)=>[t.id,t.name]));
-    const matches=rows.filter((m:any)=>!m.deletedAt&&!['completed','cancelled','bye','locked'].includes(m.status)).map((m:any)=>({...m,teamAName:tm.get(m.teamAId)||m.teamAName||'TBD',teamBName:tm.get(m.teamBId)||m.teamBName||'TBD',tournamentName:tt.get(m.tournamentId)||'Tournament'}));
+    const matches=rows.filter((m:any)=>!m.deletedAt&&!['completed','cancelled','bye','locked'].includes(m.status)).map((m:any)=>({...publicMatch(m),teamAName:tm.get(m.teamAId)||m.teamAName||'TBD',teamBName:tm.get(m.teamBId)||m.teamBName||'TBD',tournamentName:tt.get(m.tournamentId)||'Tournament'}));
     return json({matches:matches.slice(0,100)});
   }],
 
   'GET /api/public/tournaments': [async ({ query }) => {
     const rows = await listAll<any>(TABLES.tournaments);
-    return json({ tournaments: rows.filter(t => !t.deletedAt && (!query.status || t.status === query.status)) });
+    return json({ tournaments: rows.filter(t => !t.deletedAt && (!query.status || t.status === query.status)).map(publicTournament) });
   }],
 
   'GET /api/public/tournaments/:id': [async ({ params }) => {
@@ -806,9 +839,9 @@ export const handler = router({
     const placements = standings.map((row, index) => ({ rank: index + 1, ...row }));
     const publicParticipants = await freshTeams(participants);
     return json({
-      tournament,
+      tournament: publicTournament(tournament),
       participants: publicParticipants,
-      matches,
+      matches: matches.map(publicMatch),
       standings: placements,
       placements: placements.filter(row => row.placement !== 'Registered'),
       prize: tournament.prizePool || '',
@@ -819,7 +852,7 @@ export const handler = router({
     const tournament = await getById<any>(TABLES.tournaments, params.id);
     if (!tournament || tournament.deletedAt) return error('Tournament not found.', 404);
     const matches = (await listAll<any>(TABLES.matches)).filter(m => m.tournamentId === params.id && !m.deletedAt);
-    return json({ matches });
+    return json({ matches: matches.map(publicMatch) });
   }],
 
   'GET /api/public/rankings': [async ({ query }) => {
@@ -905,9 +938,10 @@ export const handler = router({
     const match = await getById<any>(TABLES.matches, params.id); if (!match || match.deletedAt || (match.teamAId !== saved.teamId && match.teamBId !== saved.teamId)) return error('Match not found or not assigned to your team.', 404);
     const tournament = await getById<any>(TABLES.tournaments, match.tournamentId); if (!tournament || tournament.deletedAt) return error('Tournament not found.', 404); if (tournament.status !== 'ongoing') return error('Scores can only be submitted while the tournament is ongoing.', 400); if (match.status === 'locked') return error('This match is locked.', 409);
     const b: any = body || {}; const scoreA = Math.max(0, Number(b.scoreA ?? match.scoreA ?? 0)); const scoreB = Math.max(0, Number(b.scoreB ?? match.scoreB ?? 0)); const status = ['completed','forfeit','no-show'].includes(String(b.status)) ? String(b.status) : 'completed'; if (status === 'completed' && scoreA === scoreB) return error('A completed match must have a winner.', 400);
-    const winnerId = b.winnerId || (scoreA > scoreB ? match.teamAId : match.teamBId); if (winnerId !== saved.teamId) return error('Team Managers may only submit results where their team is the winner.', 403);
+    if (!Number.isFinite(scoreA) || !Number.isFinite(scoreB) || scoreA === scoreB) return error('Enter numeric scores that show which team won.', 400); if (!match.teamAId || !match.teamBId) return error('This match is still waiting for a team.', 409);
+    const winnerId = scoreA > scoreB ? match.teamAId : match.teamBId; if (winnerId !== saved.teamId) return error('Team Managers may only submit results where their team is the winner.', 403);
     const allowedMapModes = ['Hardpoint','Search and Destroy','Control']; const mapResults = Array.isArray(b.mapResults) ? b.mapResults.map((x: any) => ({ mode:String(x.mode), teamAWins:Math.max(0,Number(x.teamAWins||0)), teamBWins:Math.max(0,Number(x.teamBWins||0)) })).filter((x: any) => allowedMapModes.includes(x.mode) && x.teamAWins+x.teamBWins>0) : (Array.isArray(match.mapResults) ? match.mapResults : []); if (mapResults.some((x: any)=>x.teamAWins+x.teamBWins>5)) return error('A map mode cannot contain more than 5 maps.',400);
-    const updated = { ...match, scoreA, scoreB, winnerId, status, mapResults, notes: String(b.notes || match.notes || ''), evidenceUrl: String(b.evidenceUrl || match.evidenceUrl || ''), completedAt: now(), updatedAt: now(), resultVersion:Number(match.resultVersion||0)+1 }; delete updated.id; await db.update(TABLES.matches,[{id:match.id,record:updated}]); await advanceWinner(match,winnerId); await audit(user,'TEAM_MANAGER_SCORE_UPDATE','match',match.id,`Team ${saved.teamId}`); return json({ match: await getById<any>(TABLES.matches,match.id) });
+    const updated = { ...match, scoreA, scoreB, winnerId, status, mapResults, notes: String(b.notes || match.notes || ''), evidenceUrl: String(b.evidenceUrl || match.evidenceUrl || ''), completedAt: now(), updatedAt: now(), resultVersion:Number(match.resultVersion||0)+1 }; delete updated.id; await db.update(TABLES.matches,[{id:match.id,record:updated}]); await advanceWinner(match,winnerId); await settleByes(match.tournamentId); await audit(user,'TEAM_MANAGER_SCORE_UPDATE','match',match.id,`Team ${saved.teamId}`); return json({ match: await getById<any>(TABLES.matches,match.id) });
   }],
 
   'PUT /api/manager/team': [requireAuth(), async ({ user, body }) => {
@@ -1644,8 +1678,9 @@ if (disabled) {
     if (!['image/jpeg', 'image/png', 'image/webp'].includes(b.contentType)) return error('Logo must be JPG, PNG or WebP.', 400);
     const raw = String(b.base64).replace(/^data:[^;]+;base64,/, '');
     if (raw.length * 0.75 > 2 * 1024 * 1024) return error('Logo must be 2MB or smaller.', 400);
-    const path = `teams/${params.id}/logo`;
-    const ok = (await storage.write([{ path, content: raw, contentType: b.contentType }]))[0];
+    // A new name for each upload keeps browsers from showing the cached old one.
+    const path = `teams/${params.id}/logo-${Date.now()}.${String(b.contentType).split('/')[1]}`;
+    const ok = (await storage.write([{ path, content: raw, contentType: b.contentType, encoding: 'base64' }]))[0];
     if (!ok) return error('Logo upload failed.', 500);
     const [{ url }] = await storage.url([path]);
     const team = await getById<any>(TABLES.teams, params.id);
@@ -1669,8 +1704,8 @@ if (disabled) {
     if (!['image/jpeg', 'image/png', 'image/webp'].includes(b.contentType)) return error('Player photo must be JPG, PNG or WebP.', 400);
     const raw = String(b.base64).replace(/^data:[^;]+;base64,/, '');
     if (raw.length * 0.75 > 2 * 1024 * 1024) return error('Player photo must be 2MB or smaller.', 400);
-    const path = `teams/${params.id}/roster/${index}/photo`;
-    const ok = (await storage.write([{ path, content: raw, contentType: b.contentType }]))[0];
+    const path = `teams/${params.id}/players/${player.id}-${Date.now()}.${String(b.contentType).split('/')[1]}`;
+    const ok = (await storage.write([{ path, content: raw, contentType: b.contentType, encoding: 'base64' }]))[0];
     if (!ok) return error('Player photo upload failed.', 500);
     const [{ url }] = await storage.url([path]);
     await db.update(TABLES.players, [{
@@ -1704,10 +1739,14 @@ if (disabled) {
     const size = Number(b.bracketSize || 16);
     if (![4, 8, 16, 32, 64].includes(size)) return error('Bracket size must be 4, 8, 16, 32 or 64.', 400);
     if (!['Single Elimination', 'Double Elimination', 'Round Robin'].includes(format)) return error('Unsupported format.', 400);
+    const name = String(b.name || '').trim();
+    if (!name) return error('Tournament name is required.', 400);
+    const date = parseDate(b.date), registrationDeadline = parseDate(b.registrationDeadline);
+    if (date === undefined || registrationDeadline === undefined) return error('Enter a valid date.', 400);
     const [id] = await db.add(TABLES.tournaments, [{
-      name: String(b.name || '').trim(), type, format, bracketSize: size,
-      date: b.date || '', timezone: b.timezone || 'Africa/Lagos',
-      registrationDeadline: b.registrationDeadline || '', checkInWindow: b.checkInWindow || '',
+      name, type, format, bracketSize: size,
+      date, timezone: b.timezone || 'Africa/Lagos',
+      registrationDeadline, checkInWindow: b.checkInWindow || '',
       maxTeams: Number(b.maxTeams || size), status: b.status || 'draft',
       rules: b.rules || '', prizePool: b.prizePool || '', mapsModes: b.mapsModes || '',
       multiplier: Number(b.multiplier ?? s.multipliers[type] ?? 1),
@@ -1731,7 +1770,12 @@ if (disabled) {
     if (lockError) return lockError;
     const allowedFormats = ['Single Elimination', 'Double Elimination', 'Round Robin'];
     if (b.format && !allowedFormats.includes(b.format)) return error('Unsupported format.', 400);
-    const next = { ...tournament, ...b, bracketSize: b.bracketSize ? Number(b.bracketSize) : tournament.bracketSize, multiplier: b.multiplier == null ? tournament.multiplier : Number(b.multiplier), updatedAt: now() };
+    const dates: any = {};
+    for (const key of ['date', 'registrationDeadline']) if (key in b) {
+      dates[key] = parseDate(b[key]);
+      if (dates[key] === undefined) return error('Enter a valid date.', 400);
+    }
+    const next = { ...tournament, ...b, ...dates, bracketSize: b.bracketSize ? Number(b.bracketSize) : tournament.bracketSize, multiplier: b.multiplier == null ? tournament.multiplier : Number(b.multiplier), updatedAt: now() };
     delete next.id;
     await db.update(TABLES.tournaments, [{ id: tournament.id, record: next }]);
     await audit(user, 'UPDATE', 'tournament', tournament.id);
@@ -1779,9 +1823,9 @@ if (disabled) {
     if (existing.length) await db.delete(TABLES.matches, existing.map(m => m.id));
     const rows = tournament.format === 'Double Elimination'
       ? makeDoubleBracket(tournament.id, seeded, size)
-      : makeSingleBracket(tournament.id, seeded, size);
+      : linkSingleBracket(makeSingleBracket(tournament.id, seeded, size));
     for (let i = 0; i < rows.length; i += 100) await db.add(TABLES.matches, rows.slice(i, i + 100));
-    await resolveByes(tournament.id);
+    await settleByes(tournament.id);
     await db.update(TABLES.tournaments, [{ id: tournament.id, record: { ...tournament, status: 'ongoing', bracketGeneratedAt: now(), bracketVersion: Number(tournament.bracketVersion || 0) + 1 } }]);
     await audit(user, 'GENERATE_BRACKET', 'tournament', tournament.id);
     return json({ matches: (await listAll<any>(TABLES.matches)).filter(m => m.tournamentId === tournament.id) });
@@ -1800,7 +1844,10 @@ if (disabled) {
     const status = normalizeMatchStatus(b.status);
     if (['completed', 'forfeit', 'no-show', 'disqualified'].includes(status) && !match.teamAId && !match.teamBId) return error('A match needs at least one participating team.', 400);
     if (['completed', 'pending-result'].includes(status) && (!Number.isFinite(scoreA) || !Number.isFinite(scoreB) || scoreA === scoreB)) return error('Completed results require non-tied numeric scores.', 400);
-    const winnerId = b.winnerId || (status === 'completed' ? (scoreA > scoreB ? match.teamAId : match.teamBId) : b.winnerId);
+    const isFinal = FINAL_MATCH_STATUSES.includes(status);
+    const winnerId = !isFinal ? null : b.winnerId || (scoreA === scoreB ? null : scoreA > scoreB ? match.teamAId : match.teamBId);
+    if (isFinal && !winnerId) return error('Enter a score that shows which team goes through.', 400);
+    if (winnerId && ![match.teamAId, match.teamBId].includes(winnerId)) return error('The winner must be one of the two teams.', 400);
     if (match.status === 'locked') return error('This match is locked until the bracket makes it active.', 409);
     if (['completed', 'forfeit', 'disqualified'].includes(status) && (!match.teamAId || !match.teamBId) && status !== 'no-show') return error('A finalized match requires two participating teams.', 409);
     const allowedMapModes = ['Hardpoint', 'Search and Destroy', 'Control'];
@@ -1809,21 +1856,26 @@ if (disabled) {
     const updated = { ...match, scoreA, scoreB, winnerId, status, mapResults, notes: b.notes || match.notes || '', evidenceUrl: b.evidenceUrl || match.evidenceUrl || '', completedAt: ['completed','forfeit','no-show','disqualified'].includes(status) ? now() : match.completedAt || null, updatedAt: now(), resultVersion: Number(match.resultVersion || 0) + 1 };
     delete updated.id;
     await db.update(TABLES.matches, [{ id: match.id, record: updated }]);
-    if (winnerId && ['completed','forfeit','no-show','disqualified'].includes(status)) await advanceWinner(match, winnerId);
+    if (winnerId) {
+      await advanceWinner(match, winnerId);
+      await settleByes(match.tournamentId);
+    }
     if (match.matchKey === 'GF-1' && winnerId && ['completed','forfeit','disqualified','no-show'].includes(status)) {
       const reset = (await listAll<any>(TABLES.matches)).find(m => m.matchKey === 'GF-2' && m.tournamentId === match.tournamentId && !m.deletedAt);
       if (reset) {
         const resetNeeded = winnerId === match.teamBId;
         const resetRecord = resetNeeded
-          ? { ...reset, teamAId: match.teamAId, teamBId: match.teamBId, status: 'scheduled', resetTriggeredBy: winnerId, activatedAt: now() }
-          : { ...reset, status: 'cancelled', cancelledReason: 'Winner of Grand Final 1 was the undefeated Winners Bracket champion.' };
+          ? { ...reset, teamAId: match.teamAId, teamBId: match.teamBId, status: 'scheduled' }
+          : { ...reset, teamAId: null, teamBId: null, status: 'cancelled' };
         delete resetRecord.id;
         await db.update(TABLES.matches, [{ id: reset.id, record: resetRecord }]);
       }
     }
     await audit(user, 'UPDATE_RESULT', 'match', match.id, b.reason || '');
     await notifySubscribers('tournament', match.tournamentId, { matchId: match.id, winnerId, status });
-    if (tournament && ['Grand Final','Grand Final Reset'].includes(match.roundName) && ['completed','forfeit','disqualified','no-show'].includes(status) && winnerId) await finalizePoints(tournament, user);
+    // Double elimination ends at the grand final unless the losers-bracket team forces a reset.
+    const decided = match.matchKey === 'GF-1' ? winnerId === match.teamAId : Boolean(match.matchKey) && !match.winnerTargetKey;
+    if (winnerId && decided) await finalizePoints(tournament, user);
     return json({ match: await getById<any>(TABLES.matches, match.id) });
   }],
 
@@ -1840,7 +1892,9 @@ if (disabled) {
     if (!(await roleAllowed(user, ['Super Admin']))) return error('Forbidden', 403);
     const b: any = body || {};
     if (!String(b.name || '').trim()) return error('Season name is required.', 400);
-    const [id] = await db.add(TABLES.seasons, [{ name: String(b.name).trim(), startDate: b.startDate || '', endDate: b.endDate || '', status: b.status || 'draft', createdAt: now(), deletedAt: null }]);
+    const startDate = parseDate(b.startDate), endDate = parseDate(b.endDate);
+    if (startDate === undefined || endDate === undefined) return error('Enter valid season dates.', 400);
+    const [id] = await db.add(TABLES.seasons, [{ name: String(b.name).trim(), startDate, endDate, status: b.status || 'draft', createdAt: now(), deletedAt: null }]);
     if (!id) return error('Season creation failed.', 500);
     await audit(user, 'CREATE', 'season', id);
     return json({ season: await getById<any>(TABLES.seasons, id) }, 201);
@@ -2031,7 +2085,7 @@ if (disabled) {
       teams: teams.filter(t => !t.deletedAt).map(t => ({ id:t.id, name:t.name, tier:t.tierName, verificationStatus:t.verificationStatus || 'unverified', verifiedAt:t.verifiedAt || null })),
       players: players.filter(p => !p.deletedAt).map(p => ({ id:p.id, playerId:p.playerId, inGameName:p.inGameName, teamId:p.teamId, teamName:p.teamName, verificationStatus:p.verificationStatus || 'unverified', verifiedAt:p.verifiedAt || null })),
       sanctions: sanctions.filter(s => !s.deletedAt).sort((a,b)=>String(b.issuedAt||b.createdAt).localeCompare(String(a.issuedAt||a.createdAt))),
-      evidenceRequiredMatches: matches.filter(m => !m.deletedAt && ['pending-result','disputed'].includes(m.status)).map(m => ({ id:m.id, tournamentId:m.tournamentId, teamAName:m.teamAName, teamBName:m.teamBName, status:m.status, evidenceUrl:m.evidenceUrl || '', roundName:m.roundName }))
+      evidenceRequiredMatches: matches.filter(m => !m.deletedAt && ['pending-result','disputed'].includes(m.status)).map(m => ({ id:m.id, tournamentId:m.tournamentId, teamAName:teams.find(t=>t.id===m.teamAId)?.name || m.teamAName, teamBName:teams.find(t=>t.id===m.teamBId)?.name || m.teamBName, status:m.status, evidenceUrl:m.evidenceUrl || '', roundName:m.roundName }))
     });
   }],
 
@@ -2069,7 +2123,7 @@ if (disabled) {
     const subjectType=String(b.subjectType||'team');
     if (!['team','player'].includes(subjectType)) return error('Invalid sanction subject.',400);
     if (!String(b.subjectId||'').trim() || !String(b.reason||'').trim()) return error('Subject and reason are required.',400);
-    const [id]=await db.add(TABLES.sanctions,[{subjectType,subjectId:String(b.subjectId),subjectName:String(b.subjectName||''),teamId:String(b.teamId||''),teamName:String(b.teamName||''),type,status,reason:String(b.reason),issuedAt:now(),expiresAt:b.expiresAt||null,createdAt:now(),deletedAt:null}]);
+    const [id]=await db.add(TABLES.sanctions,[{subjectType,subjectId:String(b.subjectId),subjectName:String(b.subjectName||''),teamId:String(b.teamId||'')||null,teamName:String(b.teamName||''),type,status,reason:String(b.reason),issuedAt:now(),expiresAt:b.expiresAt||null,createdAt:now(),deletedAt:null}]);
     if(!id)return error('Sanction creation failed.',500);
     await audit(user,'CREATE_SANCTION','sanction',id,String(b.reason));
     return json({sanction:await getById<any>(TABLES.sanctions,id)},201);
