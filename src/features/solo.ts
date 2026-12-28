@@ -2,7 +2,7 @@ import type { Match } from '../lib/types';
 
 export type SoloMap = { map: string; mode: string };
 export type SoloMaps = { every: SoloMap[]; semi: SoloMap[] | null; final: SoloMap[] | null };
-export type SoloTournament = { id: string; name: string; status: string; date: string | null; maxPlayers: number; maps: SoloMaps; prizePool: string; rules: string; playerCount: number };
+export type SoloTournament = { id: string; name: string; status: string; date: string | null; maxPlayers: number; maps: SoloMaps; prizePool: string; rules: string; organiserName: string | null; playerCount: number };
 export type SoloPlayer = { id: string; inGameName: string; country: string; uid?: string; contact?: string };
 export type SoloMatch = {
   id: string; round: number; slot: number; roundName: string; status: 'scheduled' | 'completed' | 'walkover' | 'bye';

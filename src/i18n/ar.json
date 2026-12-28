@@ -964,6 +964,8 @@
  "CODM player UID (optional)": "معرّف لاعب CODM ‏(UID) (اختياري)",
  "WhatsApp or Discord": "واتساب أو ديسكورد",
  "Only the host sees this": "لا يراه إلا المضيف",
+ "Only {1} and Gamersify see this": "لا يراه إلا {1} وGamersify",
+ "This tournament is run by {1}, not by Gamersify.": "هذه البطولة من تنظيم {1} وليست من تنظيم Gamersify.",
  "All solo tournaments": "كل البطولات الفردية",
  "Each match": "كل مباراة",
  "Champion:": "البطل:",

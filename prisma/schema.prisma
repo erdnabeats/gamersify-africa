@@ -755,21 +755,23 @@ model EmailDelivery {
 // One player against one player, knockout only. Kept apart from team
 // tournaments, so nothing here can change a team's results or ranking points.
 model SoloTournament {
-  id         String       @id @default(cuid())
-  name       String
-  status     String       @default("registration")
-  date       DateTime?
-  maxPlayers Int
+  id            String       @id @default(cuid())
+  name          String
+  status        String       @default("registration")
+  date          DateTime?
+  maxPlayers    Int
   // The maps to play, in order: { every: [{ map, mode }], semi: [...] | null, final: [...] | null }
-  maps       Json
-  prizePool  String       @default("")
-  rules      String       @default("")
+  maps          Json
+  prizePool     String       @default("")
+  rules         String       @default("")
   // The AdminUser who created it.
-  hostId     String?
-  createdAt  DateTime     @default(now())
-  updatedAt  DateTime     @updatedAt
-  players    SoloPlayer[]
-  matches    SoloMatch[]
+  hostId        String?
+  // Set when the host is an outside organiser.
+  organiserName String?
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+  players       SoloPlayer[]
+  matches       SoloMatch[]
 
   @@index([status])
   @@map("codm_solo_tournaments")
@@ -822,28 +824,28 @@ model SoloMatch {
 
 // Battle royale tournaments. The rules are in backend/features/royale-rules.ts.
 model RoyaleTournament {
-  id              String         @id @default(cuid())
+  id              String        @id @default(cuid())
   name            String
   date            DateTime?
   // draft, upcoming, ongoing or completed.
-  status          String         @default("draft")
+  status          String        @default("draft")
   teamCount       Int
   // random, or order: the first teams listed are Group A.
-  grouping        String         @default("random")
+  grouping        String        @default("random")
   // One { groups, qualifiers, lobbies } for each round.
   rounds          Json
   // Points for 1st place, 2nd place and so on.
   placementPoints Float[]
-  killPoints      Float          @default(0)
+  killPoints      Float         @default(0)
   // 0 until the first groups are drawn.
-  currentRound    Int            @default(0)
-  prizePool       String         @default("")
-  rules           String         @default("")
-  mapsModes       String         @default("")
+  currentRound    Int           @default(0)
+  prizePool       String        @default("")
+  rules           String        @default("")
+  mapsModes       String        @default("")
   organiserId     String?
   organiserName   String?
-  createdAt       DateTime       @default(now())
-  updatedAt       DateTime       @updatedAt
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
   deletedAt       DateTime?
   teams           RoyaleTeam[]
   groups          RoyaleGroup[]
