@@ -21,6 +21,10 @@ export const TABLES = {
   notifications: 'codm_notifications',
   players: 'codm_players',
   refereeAssignments: 'codm_referee_assignments',
+  fans: 'codm_fans',
+  predictions: 'codm_predictions',
+  awards: 'codm_awards',
+  awardVotes: 'codm_award_votes',
 } as const;
 
 export const DEFAULT_SETTINGS = {

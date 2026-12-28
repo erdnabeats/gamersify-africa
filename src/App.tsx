@@ -9,6 +9,7 @@ import { SiteFooter, SiteHeader } from './components/SiteHeader';
 import { BannerArt } from './components/Logo';
 import { ScoreStrip } from './components/match-night';
 import { Empty, Input, Loading, SafeImage, Select, TeamAvatar, TeamsContext } from './components/ui';
+import { FeaturePage, isFeaturePath, SiteSearch } from './features';
 import { Home } from './pages/Home';
 import { About, Contact, NotFound } from './pages/Info';
 import { Live } from './pages/Live';
@@ -268,6 +269,7 @@ function App() {
 
   const [section, id] = path.split('/').filter(Boolean).map(decodeURIComponent);
   const page = () => {
+    if (isFeaturePath(path)) return <FeaturePage path={path} isAdmin={signedIn} onNavigate={navigate} />;
     switch (section) {
       case 'live': return <Live />;
       case 'rankings': return <Rankings />;
@@ -288,7 +290,7 @@ function App() {
     <TeamsContext value={teams}>
     <div className='site flex min-h-screen flex-col bg-ink text-fg'>
       <a href='#main' className='skip-link'>Skip to content</a>
-      <SiteHeader path={path} dark={darkMode} onToggleTheme={() => setDarkMode(v => !v)} account={account} />
+      <SiteHeader path={path} dark={darkMode} onToggleTheme={() => setDarkMode(v => !v)} account={account} search={<SiteSearch onNavigate={navigate} />} />
 
       {!['admin', 'manager', 'referee'].includes(section) && <ScoreStrip matches={liveMatches} />}
 

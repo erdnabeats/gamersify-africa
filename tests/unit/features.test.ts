@@ -1,0 +1,90 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { buildCalendar } from '../../backend/features/ics';
+import { buildStats, headToHead, teamRecord, toPublicMatches } from '../../backend/features/match-stats';
+import { isOpen, leaderboard, pointsFor, possibleScores } from '../../backend/features/prediction-rules';
+import { buildVeto, DEFAULT_POOLS, playVeto } from '../../src/features/veto';
+
+const teams = [{ id: 'a', name: 'Alpha' }, { id: 'b', name: 'Bravo' }];
+const tournaments = [{ id: 't', name: 'Lagos Cup', date: '2027-01-01T18:00:00Z', status: 'ongoing', format: 'Single', maxTeams: 4 }];
+const row = (n: number, winnerId: string | null, extra = {}) => ({
+  id: `m${n}`, tournamentId: 't', roundName: 'Round 1', matchNumber: `M${n}`, bestOf: 3, teamAId: 'a', teamBId: 'b',
+  scoreA: 2, scoreB: 0, winnerId, status: winnerId ? 'completed' : 'scheduled',
+  completedAt: winnerId ? `2027-01-0${n}T20:00:00Z` : null, lobbyPassword: 'secret', ...extra,
+});
+
+test('public matches never carry lobby details and skip byes', () => {
+  const matches = toPublicMatches([row(1, null), row(2, null, { status: 'bye' })], teams, tournaments);
+  assert.equal(matches.length, 1);
+  assert.ok(!JSON.stringify(matches).includes('secret'));
+  assert.equal(matches[0].timeConfirmed, false);
+  assert.equal(matches[0].date, '2027-01-01T18:00:00.000Z');
+});
+
+test('streaks, form and head to head follow the order matches finished', () => {
+  const matches = toPublicMatches([row(4, 'b'), row(1, 'a'), row(3, 'a'), row(2, 'a')], teams, tournaments);
+  const record = teamRecord(teams[0], matches);
+  assert.deepEqual([record.wins, record.losses, record.bestStreak, record.currentStreak], [3, 1, 3, 0]);
+  assert.deepEqual(record.form, ['W', 'W', 'W', 'L']);
+  const past = headToHead(matches, 'b', 'a');
+  assert.deepEqual([past.winsA, past.winsB, past.meetings[0].id], [1, 3, 'm4']);
+});
+
+test('win rate needs enough matches and titles come from champions', () => {
+  const matches = toPublicMatches([row(1, 'a')], teams, tournaments);
+  const stats = buildStats(teams, matches, [{ teamId: 'b', placement: 'Champion' }, { teamId: 'a', placement: 'Final' }]);
+  assert.deepEqual(stats.leaders.winRate, []);
+  assert.deepEqual(stats.leaders.titles.map(t => [t.name, t.value]), [['Bravo', 1]]);
+});
+
+test('calendar lists timed matches, escapes text and folds long lines', () => {
+  const named = [{ id: 'a', name: 'Alpha, Ünited; ' + 'x'.repeat(80) }, teams[1]];
+  const text = buildCalendar(toPublicMatches([row(1, null, { scheduledAt: '2027-01-02T18:00:00Z' }), row(2, null)], named, tournaments), tournaments);
+  assert.equal(text.match(/BEGIN:VEVENT/g)!.length, 2);
+  assert.ok(text.includes('DTSTART:20270102T180000Z'));
+  assert.ok(text.includes('SUMMARY:Alpha\\, Ünited\\;'));
+  assert.ok(text.split('\r\n').every(line => Buffer.byteLength(line) <= 75));
+});
+
+test('every veto format ends with the right number of different maps', () => {
+  for (const [bestOf, count] of [[1, 1], [3, 3], [5, 5]] as const) {
+    const steps = buildVeto(bestOf, DEFAULT_POOLS);
+    const taken: string[] = [];
+    let state = playVeto(steps, DEFAULT_POOLS, taken);
+    while (state.next) {
+      taken.push(state.available[0]);
+      state = playVeto(steps, DEFAULT_POOLS, taken);
+    }
+    assert.equal(state.games.length, count);
+    assert.equal(new Set(state.games.map(g => g.mode + g.map)).size, count);
+    assert.ok(state.games.every(g => g.map && g.side));
+  }
+});
+
+test('teams ban the same number of maps', () => {
+  const bans = buildVeto(5, DEFAULT_POOLS).filter(s => s.action === 'ban');
+  assert.equal(bans.filter(s => s.team === 0).length, bans.filter(s => s.team === 1).length);
+});
+
+test('possible scores cover every way a series can end', () => {
+  const text = (bestOf: number) => possibleScores(bestOf).map(s => `${s.scoreA}-${s.scoreB}`).join(' ');
+  assert.equal(text(1), '1-0 0-1');
+  assert.equal(text(3), '2-0 2-1 1-2 0-2');
+  assert.equal(text(5), '3-0 3-1 3-2 2-3 1-3 0-3');
+});
+
+test('predictions close when a match starts or lacks a team', () => {
+  const open = { status: 'scheduled', teamAId: 'a', teamBId: 'b', scheduledAt: '2027-01-01T10:00:00Z' };
+  assert.equal(isOpen(open, Date.parse('2027-01-01T09:59:00Z')), true);
+  assert.equal(isOpen(open, Date.parse('2027-01-01T10:00:00Z')), false);
+  assert.equal(isOpen({ ...open, scheduledAt: null, status: 'live' }), false);
+  assert.equal(isOpen({ ...open, scheduledAt: null, teamBId: null }), false);
+});
+
+test('leaderboard scores exact, winner and wrong picks, and skips forfeits', () => {
+  const result = { status: 'completed', teamAId: 'a', winnerId: 'a', scoreA: 2, scoreB: 1 };
+  const pick = (name: string, scoreA: number, scoreB: number, match = result) => ({ fanId: name, name, scoreA, scoreB, match });
+  assert.equal(pointsFor({ scoreA: 2, scoreB: 1 }, { ...result, status: 'forfeit' }), null);
+  const rows = leaderboard([pick('Ada', 2, 1), pick('Bem', 2, 0), pick('Chi', 0, 2), pick('Dayo', 2, 0), pick('Ada', 2, 1, { ...result, status: 'live' })]);
+  assert.deepEqual(rows.map(r => [r.rank, r.name, r.points, r.played]), [[1, 'Ada', 3, 1], [2, 'Bem', 1, 1], [2, 'Dayo', 1, 1], [4, 'Chi', 0, 1]]);
+});

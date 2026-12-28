@@ -9,6 +9,8 @@ COPY prisma.config.ts ./
 RUN npm ci
 
 COPY src ./src
+# The prediction page shares its scoring rules with the server.
+COPY backend/features/prediction-rules.ts ./backend/features/
 COPY public ./public
 COPY index.html ./
 COPY vite.config.ts ./

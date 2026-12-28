@@ -54,6 +54,9 @@ export const InfoIcon = icon(<><circle cx='12' cy='4.3' r='2.8' fill={RED} /><pa
 export const BanIcon = icon(<><circle {...line} strokeWidth='3' cx='12' cy='12' r='9.2' /><path {...redLine} strokeWidth='3.2' d='m7.5 16.5 9-9' /></>);
 export const WidgetIcon = icon(<><rect x='2' y='2.5' width='20' height='8.3' rx='2' fill={RED} /><rect x='2' y='13.2' width='8.8' height='8.3' rx='2' /><rect x='13.2' y='13.2' width='8.8' height='8.3' rx='2' /></>);
 export const MarkIcon = icon(<path d={markPath} fillRule='evenodd' stroke='currentColor' strokeWidth='9' strokeLinejoin='round' />, '222 -72 256 256');
+// Hollow until the red is let in: set `--icon-accent` to transparent for "off".
+export const StarIcon = icon(<path d='m12 2.6 2.9 6 6.6.9-4.8 4.6 1.2 6.5-5.9-3.2-5.9 3.2 1.2-6.5L2.5 9.5l6.6-.9Z' fill={RED} stroke='currentColor' strokeWidth='2.6' strokeLinejoin='round' />);
+export const CopyIcon = icon(<><path d='M4 1.8h9A2.2 2.2 0 0 1 15.2 4v1.7H9A3.3 3.3 0 0 0 5.7 9v6.2H4A2.2 2.2 0 0 1 1.8 13V4A2.2 2.2 0 0 1 4 1.8Z' fill={RED} /><rect x='7.8' y='7.8' width='14.4' height='14.4' rx='2.2' /></>);
 
 // Arrows and signs stay in one colour: they point at things, they do not name them.
 export const ArrowRightIcon = icon(<path {...line} strokeWidth='3.2' d='M3 12h17M13.5 5.5 20 12l-6.5 6.5' />);
