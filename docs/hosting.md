@@ -48,6 +48,14 @@ Nothing is emailed until `BREVO_API_KEY` is set.
 - Without a domain, Brevo sends from its own address with the Gamersify name, which is more likely to land in spam. With a domain, verify it in Brevo and set `MAIL_FROM`.
 - Mailgun works too: set `MAILGUN_API_KEY`, `MAILGUN_DOMAIN` and, in Europe, `MAILGUN_REGION` to `eu`, and leave `BREVO_API_KEY` out.
 
+## Search engines
+
+- `npm run build:pages` writes one file per public page, with its text, title and description already in it, plus `sitemap.xml` and `robots.txt`. A new page in the menu is included by itself; give it a title and description in `src/lib/seo.ts`.
+- To prove ownership in Google Search Console, add the site as a **URL prefix**, choose **HTML tag**, and put the code in `GOOGLE_VERIFICATION` in `src/lib/seo.ts`. Then submit `sitemap.xml` there.
+- The address in these files comes from GitHub Pages. After adding a domain in Settings > Pages, run the **Deploy** workflow, then add the new address to Search Console too.
+- `robots.txt` only counts at the top of an address, so search engines ignore it until the site has its own domain.
+- Pages for one team, player or tournament open through `404.html`. They work for visitors, but Google does not list them.
+
 ## Good to know
 
 - The site and API are on different addresses, so browsers block sign-in cookies between them. `backend/lib/cross-site-sessions.ts` and `src/lib/site.ts` carry the session in a header instead.
