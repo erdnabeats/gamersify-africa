@@ -12,6 +12,7 @@ import { storage } from './lib/storage';
 import { db } from './lib/prisma-db';
 import { DEFAULT_SETTINGS, TABLES } from './schema';
 import { notifySubscribers } from './realtime-subscribers';
+import { featureRoutes } from './features/routes';
 
 const ADMIN_EMAILS = ['damiisaka@gmail.com', 'gamersifyaf@gmail.com'];
 const SUPER_ADMIN_EMAILS = ADMIN_EMAILS;
@@ -487,6 +488,7 @@ async function finalizePoints(tournament: any, user: any) {
 }
 
 export const handler = router({
+  ...featureRoutes({ adminOnly: protectedAdmin, audit }),
     'POST /api/auth/login': [async ({ req, body }) => {
     const email = String(body?.email || '').trim().toLowerCase();
     const password = String(body?.password || '');

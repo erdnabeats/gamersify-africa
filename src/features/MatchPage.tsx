@@ -1,0 +1,85 @@
+import { useState, type FormEvent } from 'react';
+import { api } from '../lib/api';
+import { dayKey, field, FollowButton, formatDay, formatTime, isFinished, isLive, Logo, MatchRow, panel, plainButton, primaryButton, statusLabel, useLoad, Waiting } from './ui';
+import type { PageProps, PublicMatch, TeamRecord } from './types';
+
+type Side = { record: TeamRecord; players: { id: string; inGameName: string; role: string; country: string }[] } | null;
+type MatchData = { match: PublicMatch; teamA: Side; teamB: Side; headToHead: { meetings: PublicMatch[]; winsA: number; winsB: number } | null };
+
+export function Form({ results }: { results: ('W' | 'L')[] }) {
+  if (!results.length) return <span className='text-muted'>No matches yet</span>;
+  return <span className='inline-flex gap-1'>{results.map((r, i) => <span key={i} title={r === 'W' ? 'Won' : 'Lost'} className={`grid h-7 w-7 place-items-center rounded-md text-xs font-bold ${r === 'W' ? 'bg-emerald-700 text-white' : 'bg-raised text-muted'}`}>{r}</span>)}</span>;
+}
+
+function ScheduleForm({ match, onSaved }: { match: PublicMatch; onSaved: () => void }) {
+  const [value, setValue] = useState(() => match.scheduledAt ? `${dayKey(match.scheduledAt)}T${new Date(match.scheduledAt).toTimeString().slice(0, 5)}` : '');
+  const [message, setMessage] = useState('');
+  const save = async (e: FormEvent) => {
+    e.preventDefault();
+    try {
+      await api.put(`/api/admin/matches/${match.id}/schedule`, { scheduledAt: value ? new Date(value).toISOString() : null });
+      setMessage('Match time saved.');
+      onSaved();
+    } catch (err) {
+      setMessage((err as Error).message);
+    }
+  };
+  return (
+    <form onSubmit={save} className={`${panel} mb-6 flex flex-wrap items-end gap-3 p-4`}>
+      <label className='min-w-0 flex-1 basis-60 text-sm font-semibold text-fg'>Match time (admin only, your time zone)<input type='datetime-local' value={value} onChange={e => setValue(e.target.value)} className={`${field} mt-1`} /></label>
+      <button className={primaryButton}>Save time</button>
+      {message && <p role='status' className='w-full text-sm text-muted'>{message}</p>}
+    </form>
+  );
+}
+
+export function MatchPage({ matchId, isAdmin, onNavigate }: PageProps & { matchId: string; isAdmin: boolean }) {
+  const { data, failed, reload } = useLoad<MatchData>(`/api/public/matches/${encodeURIComponent(matchId)}`, 15000);
+  const back = <button type='button' onClick={() => onNavigate('/matches')} className={`${plainButton} mb-5`}>All matches</button>;
+  if (!data) return <>{back}<Waiting failed={failed} onRetry={reload} /></>;
+  const { match: m, teamA, teamB, headToHead } = data;
+  const started = isFinished(m) || ['live', 'pending-result'].includes(m.status);
+
+  const team = (name: string, logo: string, id: string | null) => (
+    <div className='flex min-w-0 flex-col items-center gap-3 text-center'>
+      <Logo name={name} url={logo} size='h-16 w-16 sm:h-20 sm:w-20' />
+      <h2 className='w-full break-words text-lg font-bold text-fg sm:text-2xl'>{name}</h2>
+      {id && <FollowButton teamId={id} name={name} />}
+    </div>
+  );
+  const details = (name: string, side: Side) => (
+    <section className={`${panel} min-w-0 p-5`}>
+      <h3 className='text-lg font-semibold text-fg'>{name}</h3>
+      {!side ? <p className='mt-2 text-muted'>This team is decided by an earlier match.</p> : <>
+        <p className='mt-1 text-muted'>{side.record.wins} won, {side.record.losses} lost</p>
+        <p className='mt-4 mb-2 text-sm font-semibold text-fg'>Last five results</p><Form results={side.record.form} />
+        <p className='mt-4 text-sm font-semibold text-fg'>Roster</p>
+        {side.players.length ? <ul className='mt-1 divide-y divide-line'>{side.players.map(p => <li key={p.id} className='flex justify-between gap-3 py-2 text-fg'><span className='truncate'>{p.inGameName}</span><span className='shrink-0 text-muted'>{p.role}</span></li>)}</ul> : <p className='mt-1 text-muted'>No players listed.</p>}
+      </>}
+    </section>
+  );
+
+  return (
+    <div>
+      {back}
+      <section className={`${panel} mb-6 p-5 sm:p-8`}>
+        <h1 className='sr-only'>{m.teamAName} against {m.teamBName}</h1>
+        <p className='mb-6 text-center text-muted'><button type='button' onClick={() => onNavigate(`/tournaments/${m.tournamentId}`)} className='min-h-11 font-semibold text-fg underline underline-offset-4'>{m.tournamentName}</button><br />{m.roundName}, best of {m.bestOf}</p>
+        <div className='flex items-start justify-between gap-3'>
+          <div className='min-w-0 flex-1'>{team(m.teamAName, m.teamALogo, m.teamAId)}</div>
+          <div className='shrink-0 pt-4 text-center'>
+            <p className='font-display text-3xl tabular-nums text-fg sm:text-5xl'>{started ? `${m.scoreA} : ${m.scoreB}` : 'vs'}</p>
+            <p className={`mt-2 text-sm font-semibold ${isLive(m) ? 'text-accent' : 'text-muted'}`}>{statusLabel(m.status)}</p>
+          </div>
+          <div className='min-w-0 flex-1'>{team(m.teamBName, m.teamBLogo, m.teamBId)}</div>
+        </div>
+        <p className='mt-6 text-center text-fg'>{m.timeConfirmed && m.date ? `${formatDay(m.date)}, ${formatTime(m.date)}` : 'Time to be set'}</p>
+      </section>
+      {isAdmin && !isFinished(m) && <ScheduleForm match={m} onSaved={reload} />}
+      <div className='mb-6 flex flex-col gap-4 md:flex-row'><div className='min-w-0 flex-1'>{details(m.teamAName, teamA)}</div><div className='min-w-0 flex-1'>{details(m.teamBName, teamB)}</div></div>
+      {headToHead && <section><h2 className='mb-2 text-lg font-semibold text-fg'>Past meetings</h2>
+        {headToHead.meetings.length ? <><p className='mb-3 text-muted'>{m.teamAName} {headToHead.winsA}, {m.teamBName} {headToHead.winsB}</p><div className={`${panel} overflow-hidden`}>{headToHead.meetings.slice(0, 10).map(x => <MatchRow key={x.id} match={x} onNavigate={onNavigate} />)}</div></> : <p className='text-muted'>These teams have not met before.</p>}
+      </section>}
+    </div>
+  );
+}
