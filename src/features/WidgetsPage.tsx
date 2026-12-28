@@ -25,7 +25,7 @@ export function EmbedMatches() {
       {list.map(m => (
         <a key={m.id} href={`/matches/${m.id}`} target='_blank' rel='noopener' className={`${panel} mb-2 block p-3 hover:bg-raised`}>
           <span className={`text-sm font-semibold ${m.status === 'live' ? 'text-accent' : 'text-muted'}`}>{m.status === 'scheduled' ? (m.scheduledAt ? `${formatDay(m.scheduledAt)}, ${formatTime(m.scheduledAt)}` : 'Time to be set') : statusLabel(m.status)}</span>
-          {([[m.teamAName, m.teamALogo, m.scoreA], [m.teamBName, m.teamBLogo, m.scoreB]] as const).map(([name, logo, score], i) => <span key={i} className='mt-2 flex items-center gap-3'><Logo name={name} url={logo} size='h-7 w-7 text-[.6rem]' /><span className='min-w-0 flex-1 truncate'>{name}</span>{m.status !== 'scheduled' && <strong className='tabular-nums'>{score}</strong>}</span>)}
+          {([[m.teamAName, m.teamALogo, m.scoreA], [m.teamBName, m.teamBLogo, m.scoreB]] as const).map(([name, logo, score], i) => <span key={i} className='mt-2 flex items-center gap-3'><Logo name={name} url={logo} size='h-7 w-7' /><span className='min-w-0 flex-1 truncate'>{name}</span>{m.status !== 'scheduled' && <strong className='tabular-nums'>{score}</strong>}</span>)}
         </a>
       ))}
       {!list.length && <p className='py-8 text-center text-muted'>No matches yet.</p>}

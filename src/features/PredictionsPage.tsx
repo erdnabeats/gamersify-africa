@@ -18,7 +18,7 @@ function OpenMatch({ item, onPick }: { item: Open; onPick: (score: Score) => voi
   const scores = possibleScores(m.bestOf);
   const row = (name: string, logo: string, options: Score[]) => (
     <div className='flex flex-wrap items-center gap-x-4 gap-y-2'>
-      <span className='flex min-w-0 flex-1 basis-40 items-center gap-3'><Logo name={name} url={logo} size='h-12 w-12 text-sm' /><strong className='min-w-0 truncate text-lg text-fg'>{name}</strong></span>
+      <span className='flex min-w-0 flex-1 basis-40 items-center gap-3'><Logo name={name} url={logo} size='h-12 w-12' /><strong className='min-w-0 truncate text-lg text-fg'>{name}</strong></span>
       <span className='flex gap-2'>{options.map(s => {
         const label = `${Math.max(s.scoreA, s.scoreB)}-${Math.min(s.scoreA, s.scoreB)}`;
         const on = same(pick, s);

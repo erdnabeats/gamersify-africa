@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { Star } from 'lucide-react';
+import { StarIcon } from '../components/icons';
 import { api } from '../lib/api';
 import { TeamAvatar } from '../components/ui';
 import type { Team } from '../lib/types';
@@ -43,14 +43,14 @@ export function Nothing({ children }: { children: ReactNode }) {
   return <div className={`${panel} px-5 py-10 text-center text-muted`}>{children}</div>;
 }
 
-export function Logo({ name, url, size = 'h-9 w-9 text-xs' }: { name: string; url?: string; size?: string }) {
+export function Logo({ name, url, size = 'h-9 w-9' }: { name: string; url?: string; size?: string }) {
   return <TeamAvatar team={{ id: '', name, logoUrl: url } as Team} size={size} />;
 }
 
 export function FollowButton({ teamId, name }: { teamId: string; name: string }) {
   const { isFollowed, toggle } = useFollowedTeams();
   const on = isFollowed(teamId);
-  return <button type='button' aria-pressed={on} aria-label={`Follow ${name}`} onClick={() => toggle(teamId)} className={plainButton}><Star size={16} aria-hidden='true' className={on ? 'fill-current text-accent' : ''} />{on ? 'Following' : 'Follow'}</button>;
+  return <button type='button' aria-pressed={on} aria-label={`Follow ${name}`} onClick={() => toggle(teamId)} className={plainButton}><StarIcon size={18} className={on ? '' : '[--icon-accent:transparent]'} />{on ? 'Following' : 'Follow'}</button>;
 }
 
 const LIVE = ['live', 'ready', 'check-in', 'pending-result'];

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ChevronLeft, ChevronRight, Copy } from 'lucide-react';
+import { ChevronRightIcon, CopyIcon } from '../components/icons';
 import { useFollowedTeams } from './follow';
 import { dayKey, formatDay, formatTime, Heading, Nothing, panel, plainButton, primaryButton, useLoad, Waiting } from './ui';
 import type { PageProps, PublicMatch } from './types';
@@ -40,9 +40,9 @@ export function CalendarPage({ onNavigate }: PageProps) {
     <div>
       <Heading title='Calendar'>Every tournament start and scheduled match, in your own time zone.</Heading>
       <div className='mb-4 flex flex-wrap items-center gap-3'>
-        <button type='button' aria-label='Previous month' onClick={() => move(-1)} className={plainButton}><ChevronLeft size={18} /></button>
+        <button type='button' aria-label='Previous month' onClick={() => move(-1)} className={plainButton}><ChevronRightIcon size={18} className='rotate-180' /></button>
         <h2 aria-live='polite' className='min-w-40 text-center text-lg font-display font-bold text-fg'>{month.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}</h2>
-        <button type='button' aria-label='Next month' onClick={() => move(1)} className={plainButton}><ChevronRight size={18} /></button>
+        <button type='button' aria-label='Next month' onClick={() => move(1)} className={plainButton}><ChevronRightIcon size={18} /></button>
         {ids.length > 0 && <label className='flex min-h-11 items-center gap-2 text-sm text-fg'><input type='checkbox' checked={onlyFollowed} onChange={e => { setOnlyFollowed(e.target.checked); setCopied(''); }} className='h-5 w-5 accent-brand' />Only matches of teams I follow</label>}
       </div>
 
@@ -72,7 +72,7 @@ export function CalendarPage({ onNavigate }: PageProps) {
         <div className='mt-4 flex flex-wrap gap-3'>
           <a href={`webcal://${feed}`} className={primaryButton}>Add to my calendar</a>
           <a href={`https://calendar.google.com/calendar/r?cid=${encodeURIComponent(`webcal://${feed}`)}`} target='_blank' rel='noreferrer' className={plainButton}>Google Calendar</a>
-          <button type='button' onClick={copy} className={plainButton}><Copy size={16} aria-hidden='true' />Copy link</button>
+          <button type='button' onClick={copy} className={plainButton}><CopyIcon size={18} />Copy link</button>
         </div>
         {copied && <p role='status' className='mt-3 break-all text-sm text-muted'>{copied}</p>}
       </section>
