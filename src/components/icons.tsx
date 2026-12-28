@@ -68,7 +68,7 @@ export const CloseIcon = icon(<path {...line} strokeWidth='3.4' d='m5 5 14 14M19
 // One icon per page, wherever the page is listed.
 const pages: Record<string, Icon> = {
   '/': HomeIcon, '/live': LiveIcon, '/tournaments': TrophyIcon, '/rankings': RankingsIcon, '/teams': TeamsIcon, '/players': PlayerIcon,
-  '/news': NewsIcon, '/about': MarkIcon, '/contact': MailIcon,
+  '/news': NewsIcon, '/about': MarkIcon, '/contact': MailIcon, '/email-updates': MailIcon,
   '/predictions': TargetIcon, '/awards': MedalIcon, '/account': PlayerIcon, '/matches': MatchIcon, '/calendar': CalendarIcon, '/stats': StatsIcon,
   '/compare': CompareIcon, '/how-rankings-work': InfoIcon, '/pick-and-ban': BanIcon, '/widgets': WidgetIcon, '/become-an-admin': ShieldIcon,
 };
