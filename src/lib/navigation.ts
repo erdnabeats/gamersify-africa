@@ -26,6 +26,7 @@ export const moreNav: { title: string; items: NavItem[] }[] = [
   ] },
   { title: 'Matches and stats', items: [
     { path: '/matches', label: 'Matches' },
+    { path: '/battle-royale', label: 'Battle royale' },
     { path: '/watch', label: 'Watch' },
     { path: '/calendar', label: 'Calendar' },
     { path: '/player-stats', label: 'Player stats' },
@@ -52,6 +53,7 @@ export const adminNav: { title: string; items: { id: AdminSection; label: string
   ] },
   { title: 'Competition', items: [
     { id: 'tournaments', label: 'Tournaments', about: 'Create events, register teams and draw brackets.' },
+    { id: 'royale', label: 'Battle royale', about: 'Set the groups, lobbies and points, then enter each lobby.' },
     { id: 'matches', label: 'Matches', about: 'Enter results, and set match times and stream links.' },
     { id: 'disputes', label: 'Disputes', about: 'Problems that team managers have raised about a match.' },
     { id: 'integrity', label: 'Integrity', about: 'Check teams and players, record sanctions and keep match evidence.' },

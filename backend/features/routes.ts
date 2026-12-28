@@ -10,6 +10,7 @@ import { boardRoutes } from './board-routes';
 import { organiserRoutes } from './organiser-routes';
 import { staffRoutes } from './staff-routes';
 import { playerRoutes } from './player-routes';
+import { royaleRoutes } from './royale-routes';
 import { buildStats, headToHead, teamRecord, toPublicMatches } from './match-stats';
 
 type Options = {
@@ -45,6 +46,7 @@ export function featureRoutes({ adminOnly, staffOnly, owners, audit, rateLimit, 
     ...organiserRoutes({ adminOnly, audit, rateLimit, owners }),
     ...boardRoutes({ staffOnly, audit, rateLimit }),
     ...playerRoutes({ staffOnly, audit, loadMatches }),
+    ...royaleRoutes({ staffOnly, audit }),
 
     'GET /api/public/matches': [async () => {
       const { matches } = await loadMatches();

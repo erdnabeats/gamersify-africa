@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType } from 'react';
-import { BanIcon, CalendarIcon, ChevronDownIcon, ClipboardIcon, CloseIcon, DownloadIcon, MarkIcon, MatchIcon, MedalIcon, NewsIcon, PlayerIcon, SettingsIcon, ShieldIcon, SignOutIcon, StatsIcon, TeamsIcon, TrophyIcon, type Icon } from '../components/icons';
+import { BanIcon, CalendarIcon, ChevronDownIcon, ClipboardIcon, CloseIcon, DownloadIcon, MarkIcon, MatchIcon, MedalIcon, NewsIcon, PlayerIcon, SettingsIcon, ShieldIcon, SignOutIcon, StatsIcon, TargetIcon, TeamsIcon, TrophyIcon, type Icon } from '../components/icons';
 import { StaffManager } from '../features/StaffManager';
 import { panel, plainButton, primaryButton } from '../features/ui';
 import { api } from '../lib/api';
@@ -17,16 +17,17 @@ import { News } from './News';
 import { Organisers } from './Organisers';
 import { Overview } from './Overview';
 import { RankingPoints } from './RankingPoints';
+import { Royale } from './Royale';
 import { Seasons } from './Seasons';
 import { Teams } from './Teams';
 import { Tournaments } from './Tournaments';
 
 const icons: Record<AdminSection, Icon> = {
-  overview: ClipboardIcon, teams: TeamsIcon, tournaments: TrophyIcon, matches: MatchIcon, transfers: NewsIcon, seasons: CalendarIcon, settings: MedalIcon,
+  overview: ClipboardIcon, teams: TeamsIcon, tournaments: TrophyIcon, royale: TargetIcon, matches: MatchIcon, transfers: NewsIcon, seasons: CalendarIcon, settings: MedalIcon,
   managers: PlayerIcon, organisers: MarkIcon, admins: SettingsIcon, disputes: BanIcon, commercial: StatsIcon, integrity: ShieldIcon, audit: DownloadIcon,
 };
 const pages: Record<Exclude<AdminSection, 'overview'>, ComponentType<{ id: string }>> = {
-  teams: Teams, tournaments: Tournaments, matches: Matches, transfers: News, seasons: Seasons, settings: RankingPoints,
+  teams: Teams, tournaments: Tournaments, royale: Royale, matches: Matches, transfers: News, seasons: Seasons, settings: RankingPoints,
   managers: Managers, organisers: Organisers, admins: StaffManager, disputes: Disputes, commercial: Commercial, integrity: Integrity, audit: Activity,
 };
 

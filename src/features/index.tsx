@@ -14,6 +14,7 @@ import { PickBanPage } from './PickBanPage';
 import { PlayerStatsPage } from './PlayerStatsPage';
 import { PredictionsPage } from './PredictionsPage';
 import { RankingsGuidePage } from './RankingsGuidePage';
+import { RoyaleDetail, RoyalePage } from './RoyalePage';
 import { StatsPage } from './StatsPage';
 import { WatchPage } from './WatchPage';
 import { EmbedMatches, WidgetsPage } from './WidgetsPage';
@@ -23,20 +24,23 @@ export { SiteSearch } from './SiteSearch';
 export { EmailUpdatesLink } from './EmailUpdatesPage';
 export { StaffManager } from './StaffManager';
 
-const PATHS = ['/matches', '/calendar', '/stats', '/compare', '/pick-and-ban', '/how-rankings-work', '/predictions', '/awards', '/widgets', '/account', '/run-a-tournament', '/become-an-admin', '/fantasy', '/find-a-team', '/watch', '/player-stats', '/guide', '/email-updates'];
+const PATHS = ['/matches', '/calendar', '/stats', '/compare', '/pick-and-ban', '/how-rankings-work', '/predictions', '/awards', '/widgets', '/account', '/run-a-tournament', '/become-an-admin', '/fantasy', '/find-a-team', '/watch', '/player-stats', '/guide', '/email-updates', '/battle-royale'];
 
 // Shown on its own inside other sites, without the header and footer.
 export const EMBED_PATH = '/embed/matches';
 export { EmbedMatches };
 
-export const isFeaturePath = (path: string) => PATHS.includes(path) || /^\/matches\/[^/]+$/.test(path);
+export const isFeaturePath = (path: string) => PATHS.includes(path) || /^\/(matches|battle-royale)\/[^/]+$/.test(path);
 
 // `isAdmin` is an owner. `sections` are the parts of the admin area the signed-in admin's role covers.
 export function FeaturePage({ path, isAdmin, sections, onNavigate }: PageProps & { path: string; isAdmin: boolean; sections: string[] }) {
   const matchId = path.match(/^\/matches\/([^/]+)$/)?.[1];
   if (matchId) return <MatchPage key={matchId} matchId={decodeURIComponent(matchId)} isAdmin={isAdmin || sections.includes('matches')} onNavigate={onNavigate} />;
+  const royaleId = path.match(/^\/battle-royale\/([^/]+)$/)?.[1];
+  if (royaleId) return <RoyaleDetail key={royaleId} id={decodeURIComponent(royaleId)} />;
   switch (path) {
     case '/matches': return <MatchesPage onNavigate={onNavigate} />;
+    case '/battle-royale': return <RoyalePage />;
     case '/calendar': return <CalendarPage onNavigate={onNavigate} />;
     case '/stats': return <StatsPage onNavigate={onNavigate} />;
     case '/compare': return <ComparePage onNavigate={onNavigate} />;
