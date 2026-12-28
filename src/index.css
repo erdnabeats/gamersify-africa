@@ -96,7 +96,7 @@ html.light {
 
   .choice { min-height: 2.75rem; padding: .5rem 1.125rem; border-radius: 99rem; background: var(--color-panel); color: var(--color-fg); font-weight: 600; font-size: .9375rem; white-space: nowrap; transition: background-color .15s ease; }
   .choice:hover { background: var(--color-raised); }
-  .choice[aria-pressed='true'] { background: var(--color-fg); color: var(--color-ink); }
+  .choice[aria-pressed='true'], .choice[aria-current='page'] { background: var(--color-fg); color: var(--color-ink); }
 
   .text-link { display: inline-flex; align-items: center; min-height: 2.75rem; font-weight: 600; text-decoration: underline; text-decoration-color: var(--color-field); text-underline-offset: .25em; }
   .text-link:hover { text-decoration-color: currentColor; }

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { BackLink, Bracket, Choices, Empty, Loading, PageHead, SectionHead, Status, TeamAvatar } from '../components/ui';
 import { Countdown, TournamentPoster, Versus } from '../components/match-night';
-import { Facts } from '../components/page-parts';
+import { Facts, TournamentKinds } from '../components/page-parts';
 import { EmailUpdatesLink } from '../features/EmailUpdatesPage';
 import { api } from '../lib/api';
 import { formatDateTime, inPlayOrder, withTeamNames, withTier } from '../lib/format';
@@ -27,6 +27,7 @@ export function Tournaments({ tournaments, teams, loading }: { tournaments: Tour
 
   return (
     <div>
+      <TournamentKinds current='/tournaments' />
       <PageHead title='Tournaments' subtitle='Enter an open event, follow one in progress, or look up past results.'>
         <Choices label='Stage' value={stage} onChange={setStage} options={[['all', 'All'], ['open', 'Open to enter'], ['playing', 'In progress'], ['finished', 'Finished']]} />
         <EmailUpdatesLink />
@@ -75,6 +76,7 @@ export function TournamentDetail({ id }: { id: string }) {
   const prize = data.prize || tournament.prizePool;
   const facts: [string, string | number][] = [['Starts', formatDateTime(tournament.date)], ['Teams', `${participants.length} of ${tournament.bracketSize}`], ['Format', tournament.format]];
   if (prize) facts.push(['Prize', prize]);
+  if (tournament.organiserName) facts.push(['Organiser', tournament.organiserName]);
 
   return (
     <div className='space-y-14'>
@@ -89,6 +91,7 @@ export function TournamentDetail({ id }: { id: string }) {
         </div>
         {['registration', 'check-in'].includes(tournament.status) && <div className='mt-8 max-w-lg'><Countdown to={tournament.date} /></div>}
         <div className='mt-8'><Facts items={facts} /></div>
+        {tournament.organiserName && <p className='mt-4 max-w-[70ch] text-muted'>This tournament is run by {tournament.organiserName}, not by Gamersify. {tournament.ranked === false ? 'It gives no ranking points.' : 'Gamersify has confirmed that it gives ranking points.'}</p>}
       </div>
 
       {shown.length > 0 && (

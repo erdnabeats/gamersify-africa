@@ -1,14 +1,17 @@
 import { error, json, type RouteContext } from '../lib/http';
 import { prisma } from '../lib/prisma-db';
+import { canRun, ORGANISER_ROLE } from '../lib/staff';
 import { storage } from '../lib/storage';
 import { emailRoutes } from './email-routes';
 import { fanAuthRoutes, type RateLimit, type SendReset } from './fan-auth';
 import { fanRoutes } from './fan-routes';
 import { buildCalendar } from './ics';
+import { soloRoutes } from './solo-routes';
 import { boardRoutes } from './board-routes';
 import { organiserRoutes } from './organiser-routes';
 import { staffRoutes } from './staff-routes';
 import { playerRoutes } from './player-routes';
+import { royaleRoutes } from './royale-routes';
 import { buildStats, headToHead, teamRecord, toPublicMatches } from './match-stats';
 
 type Options = {
@@ -39,11 +42,13 @@ export function featureRoutes({ adminOnly, staffOnly, owners, audit, rateLimit, 
     ...fanAuthRoutes(rateLimit, sendReset),
     ...emailRoutes(rateLimit),
     ...staffRoutes({ adminOnly, audit, rateLimit, owners }),
+    ...soloRoutes({ staffOnly, audit, rateLimit }),
     ...fanRoutes({ adminOnly: staffOnly('Tournament Admin', 'News Editor'), audit, publicMatches: async () => (await loadMatches()).matches }),
 
-    ...organiserRoutes({ adminOnly: staffOnly('Tournament Admin'), audit, rateLimit }),
+    ...organiserRoutes({ adminOnly, audit, rateLimit, owners }),
     ...boardRoutes({ staffOnly, audit, rateLimit }),
     ...playerRoutes({ staffOnly, audit, loadMatches }),
+    ...royaleRoutes({ staffOnly, audit }),
 
     'GET /api/public/matches': [async () => {
       const { matches } = await loadMatches();
@@ -116,9 +121,9 @@ export function featureRoutes({ adminOnly, staffOnly, owners, audit, rateLimit, 
       res.set('Cache-Control', 'public, max-age=300').type('text/calendar').send(buildCalendar(chosen, chosenTournaments));
     }],
 
-    'PUT /api/admin/matches/:id/schedule': [...staffOnly('Tournament Admin', 'Match Admin'), async ({ user, params, body }: RouteContext) => {
-      const match = await prisma.match.findFirst({ where: { id: params.id, deletedAt: null } });
-      if (!match) return error('Match not found.', 404);
+    'PUT /api/admin/matches/:id/schedule': [...staffOnly('Tournament Admin', 'Match Admin', ORGANISER_ROLE), async ({ user, params, body }: RouteContext) => {
+      const match = await prisma.match.findFirst({ where: { id: params.id, deletedAt: null }, include: { tournament: true } });
+      if (!match || !canRun(user, match.tournament)) return error('Match not found.', 404);
       const scheduledAt = body?.scheduledAt ? new Date(body.scheduledAt) : null;
       if (scheduledAt && Number.isNaN(scheduledAt.getTime())) return error('Enter a valid date and time.', 400);
       const streamUrl = String(body?.streamUrl || '').trim();

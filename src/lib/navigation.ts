@@ -26,6 +26,8 @@ export const moreNav: { title: string; items: NavItem[] }[] = [
   ] },
   { title: 'Matches and stats', items: [
     { path: '/matches', label: 'Matches' },
+    { path: '/solo', label: 'Solo 1v1' },
+    { path: '/battle-royale', label: 'Battle royale' },
     { path: '/watch', label: 'Watch' },
     { path: '/calendar', label: 'Calendar' },
     { path: '/player-stats', label: 'Player stats' },
@@ -52,6 +54,8 @@ export const adminNav: { title: string; items: { id: AdminSection; label: string
   ] },
   { title: 'Competition', items: [
     { id: 'tournaments', label: 'Tournaments', about: 'Create events, register teams and draw brackets.' },
+    { id: 'solo', label: 'Solo 1v1', about: 'Knockouts between single players: places, maps, brackets and results.' },
+    { id: 'royale', label: 'Battle royale', about: 'Set the groups, lobbies and points, then enter each lobby.' },
     { id: 'matches', label: 'Matches', about: 'Enter results, and set match times and stream links.' },
     { id: 'disputes', label: 'Disputes', about: 'Problems that team managers have raised about a match.' },
     { id: 'integrity', label: 'Integrity', about: 'Check teams and players, record sanctions and keep match evidence.' },
@@ -61,6 +65,7 @@ export const adminNav: { title: string; items: { id: AdminSection; label: string
   { title: 'Teams and people', items: [
     { id: 'teams', label: 'Teams', about: 'Team profiles, rosters and tiers.' },
     { id: 'managers', label: 'Team managers', about: 'Accounts that let a manager look after their own team.' },
+    { id: 'organisers', label: 'Organisers', about: 'People from outside Gamersify who run their own tournaments here.' },
     { id: 'admins', label: 'Admins', about: 'Who can work in this admin area, and what they can do.' },
   ] },
   { title: 'News and partners', items: [

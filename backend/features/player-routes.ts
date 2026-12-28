@@ -1,5 +1,6 @@
 import { error, json, type RouteContext } from '../lib/http';
 import { prisma } from '../lib/prisma-db';
+import { canRun, ORGANISER_ROLE } from '../lib/staff';
 import { currentFan } from './fan-auth';
 import type { PublicMatch } from './match-stats';
 import { fantasyPoints, MODES, playerTotals, rankSquads, SQUAD_SIZE, squadProblem } from './player-rules';
@@ -47,9 +48,9 @@ export function playerRoutes({ staffOnly, audit, loadMatches }: Options): Record
       });
     }],
 
-    'PUT /api/admin/matches/:id/player-stats': [...staffOnly('Tournament Admin', 'Match Admin'), async ({ user, params, body }: RouteContext) => {
-      const match = await prisma.match.findFirst({ where: { id: params.id, deletedAt: null } });
-      if (!match) return error('Match not found.', 404);
+    'PUT /api/admin/matches/:id/player-stats': [...staffOnly('Tournament Admin', 'Match Admin', ORGANISER_ROLE), async ({ user, params, body }: RouteContext) => {
+      const match = await prisma.match.findFirst({ where: { id: params.id, deletedAt: null }, include: { tournament: true } });
+      if (!match || !canRun(user, match.tournament)) return error('Match not found.', 404);
       const mode = MODES.find(m => m === body.mode);
       if (!mode) return error('Choose a map mode.', 400);
       const teamIds = [match.teamAId, match.teamBId].filter((id): id is string => Boolean(id));
