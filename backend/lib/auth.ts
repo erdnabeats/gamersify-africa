@@ -2,7 +2,7 @@ import type { Request, Response } from 'express';
 import crypto from 'node:crypto';
 
 import { prisma } from './prisma-db';
-import { isStaffRole, OWNER_ROLE } from './staff';
+import { isStaffRole, ORGANISER_ROLE, OWNER_ROLE } from './staff';
 
 export type SessionUser = {
   userId: string;
@@ -144,7 +144,8 @@ export function requireAuth() {
   };
 }
 
-// Lets in the owners, whatever role is saved for them, and admins with a staff role.
+// Lets in the owners, whatever role is saved for them, admins with a staff role, and organisers.
+// Every route behind this must then check the role.
 export function requireStaff(owners: string[]) {
   return async ({ req }: { req: Request }) => {
     const user = await getSessionUser(req);
@@ -159,7 +160,7 @@ export function requireStaff(owners: string[]) {
 
     if (owners.includes(user.email.toLowerCase())) {
       user.role = OWNER_ROLE;
-    } else if (!isStaffRole(user.role)) {
+    } else if (!isStaffRole(user.role) && user.role !== ORGANISER_ROLE) {
       return {
         __type: 'error',
         message: 'Forbidden',

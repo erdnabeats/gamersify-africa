@@ -46,7 +46,7 @@ export function FeaturePage({ path, isAdmin, sections, onNavigate }: PageProps &
     case '/awards': return <AwardsPage isAdmin={isAdmin || sections.includes('transfers')} />;
     case '/widgets': return <WidgetsPage />;
     case '/account': return <AccountPage onNavigate={onNavigate} />;
-    case '/run-a-tournament': return <HostPage isAdmin={isAdmin || sections.includes('tournaments')} />;
+    case '/run-a-tournament': return <HostPage />;
     case '/become-an-admin': return <BecomeAdminPage />;
     case '/email-updates': return <EmailUpdatesPage />;
     case '/fantasy': return <FantasyPage />;
