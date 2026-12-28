@@ -167,7 +167,7 @@ function MatchItem({ url, match: m, onSaved }: { url: string; match: SoloMatch; 
 type Detail = { tournament: SoloTournament; players: SoloPlayer[]; matches: SoloMatch[]; canDelete: boolean };
 
 function Manage({ id }: { id: string }) {
-  const { run, busy } = useAdmin();
+  const { run, busy, isOrganiser } = useAdmin();
   const url = `/api/admin/solo/${encodeURIComponent(id)}`;
   const { data, failed, reload } = useLoad<Detail>(url);
   if (!data) return <><BackLink to={list}>All solo tournaments</BackLink><Waiting failed={failed} onRetry={reload} /></>;
@@ -193,7 +193,7 @@ function Manage({ id }: { id: string }) {
       <div>
         <BackLink to={list}>All solo tournaments</BackLink>
         <div className='flex flex-wrap items-center gap-3'><h2 className='text-2xl font-bold text-fg wrap-anywhere'>{t.name}</h2><Status status={t.status} /></div>
-        <p className='mt-1 text-muted'>{formatDateTime(t.date)}, 1v1 knockout</p>
+        <p className='mt-1 text-muted'>{formatDateTime(t.date)}, 1v1 knockout{t.organiserName && !isOrganiser && `, run by ${t.organiserName}`}</p>
       </div>
       <Block title={next.title} text={next.text}>
         <div className='flex flex-wrap gap-2'>
@@ -216,6 +216,7 @@ function Manage({ id }: { id: string }) {
 }
 
 function SoloList() {
+  const { isOrganiser } = useAdmin();
   const [search, setSearch] = useState('');
   const { data, failed, reload } = useLoad<{ tournaments: SoloTournament[] }>('/api/admin/solo');
   if (!data) return <Waiting failed={failed} onRetry={reload} />;
@@ -224,7 +225,7 @@ function SoloList() {
     <Block title={plural(data.tournaments.length, 'solo tournament')} action={<Link to={adminPath('solo', 'new')} className='button'>New solo tournament</Link>}>
       {data.tournaments.length > 5 && <Search label='Search solo tournaments' value={search} onChange={setSearch} />}
       {shown.length ? <Rows>{shown.map(t => (
-        <Row key={t.id} title={t.name} detail={`${formatDateTime(t.date)}, ${t.playerCount} of ${t.maxPlayers} players`}><Status status={t.status} /><Link to={adminPath('solo', t.id)} className={plainButton} aria-label={`Open ${t.name}`}>Open</Link></Row>
+        <Row key={t.id} title={t.name} detail={`${formatDateTime(t.date)}, ${t.playerCount} of ${t.maxPlayers} players${t.organiserName && !isOrganiser ? `, run by ${t.organiserName}` : ''}`}><Status status={t.status} /><Link to={adminPath('solo', t.id)} className={plainButton} aria-label={`Open ${t.name}`}>Open</Link></Row>
       ))}</Rows> : <Nothing>{search ? 'No solo tournament has that name.' : 'No solo tournaments yet.'}</Nothing>}
     </Block>
   );

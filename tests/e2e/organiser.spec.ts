@@ -39,7 +39,7 @@ test('an accepted organiser runs only their own tournament, and an owner decides
   await expect(visitor.locator('main')).toContainText('Organiser');
   await openSection(visitor, 'Tournaments');
   const links = visitor.getByRole('navigation', { name: 'Admin', exact: true, includeHidden: true }).getByRole('link', { includeHidden: true });
-  await expect(links).toHaveText(['Overview', 'Tournaments', 'Battle royale', 'Matches', 'Disputes']);
+  await expect(links).toHaveText(['Overview', 'Tournaments', 'Solo 1v1', 'Battle royale', 'Matches', 'Disputes']);
   await expect(visitor.getByText('No tournaments yet.')).toBeVisible();
 
   await visitor.getByRole('link', { name: 'New tournament' }).click();
@@ -76,6 +76,23 @@ test('an accepted organiser runs only their own tournament, and an owner decides
   }
   expect(await call('POST', '/api/admin/royale', { ...royale, organiserId: 'x' })).toBe(201);
   expect((await (await visitor.request.get('/api/admin/royale')).json()).tournaments.map((t: any) => t.organiserName)).toEqual([`Crew ${id}`]);
+  const solo = { name: `Solo ${id}`, maxPlayers: 8, maps: { every: [{ map: 'Rust', mode: '' }] } };
+  const official3 = `/api/admin/solo/${(await post('/api/admin/solo', solo)).id}`;
+  for (const [method, path] of [['GET', ''], ['PUT', ''], ['DELETE', ''], ['POST', '/players'], ['DELETE', '/players/x'], ['POST', '/draw'], ['POST', '/reopen'], ['PUT', '/matches/x'], ['DELETE', '/matches/x/result']]) {
+    expect(await call(method, official3 + path, method === 'GET' ? undefined : { ...solo, inGameName: 'Taken' }), `${method} solo${path}`).toBe(404);
+  }
+  expect(await call('POST', '/api/admin/solo', { ...solo, hostId: 'x' })).toBe(201);
+  const soloList = (await (await visitor.request.get('/api/admin/solo')).json()).tournaments;
+  expect(soloList.map((t: any) => t.organiserName)).toEqual([`Crew ${id}`]);
+  const mySolo = `/api/admin/solo/${soloList[0].id}`;
+  for (const inGameName of ['Ace', 'Blaze']) expect(await call('POST', `${mySolo}/players`, { inGameName })).toBe(200);
+  expect(await call('POST', `${mySolo}/draw`)).toBe(200);
+  // Once play has started, only Gamersify can delete it.
+  expect(await call('DELETE', mySolo)).toBe(409);
+  await visitor.goto(`/solo/${soloList[0].id}`);
+  await expect(visitor.getByText(`This tournament is run by Crew ${id}, not by Gamersify.`)).toBeVisible();
+  await visitor.goto(`/admin/tournaments/${mine}`);
+
   expect(await call('PUT', `/api/admin/tournaments/${mine}/ranked`, { ranked: true })).toBe(403);
   // Fields an organiser may not set are ignored.
   expect(await call('PUT', `/api/admin/tournaments/${mine}`, { ranked: true, multiplier: 50, organiserId: 'x', participants: [], pointsFinalized: true })).toBe(200);
