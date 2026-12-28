@@ -1,16 +1,22 @@
 import { AccountPage } from './AccountPage';
+import { BoardPage } from './BoardPage';
 import { AwardsPage } from './AwardsPage';
 import { BecomeAdminPage } from './BecomeAdminPage';
 import { CalendarPage } from './CalendarPage';
 import { ComparePage } from './ComparePage';
+import { FantasyPage } from './FantasyPage';
+import { GuidePage } from './GuidePage';
+import { HostPage } from './HostPage';
 import { EmailUpdatesPage } from './EmailUpdatesPage';
 import { MatchesPage } from './MatchesPage';
 import { MatchPage } from './MatchPage';
 import { PickBanPage } from './PickBanPage';
+import { PlayerStatsPage } from './PlayerStatsPage';
 import { PredictionsPage } from './PredictionsPage';
 import { RankingsGuidePage } from './RankingsGuidePage';
 import { SoloDetail, SoloPage } from './SoloPage';
 import { StatsPage } from './StatsPage';
+import { WatchPage } from './WatchPage';
 import { EmbedMatches, WidgetsPage } from './WidgetsPage';
 import type { PageProps } from './types';
 
@@ -18,7 +24,7 @@ export { SiteSearch } from './SiteSearch';
 export { EmailUpdatesLink } from './EmailUpdatesPage';
 export { StaffManager } from './StaffManager';
 
-const PATHS = ['/matches', '/calendar', '/stats', '/compare', '/pick-and-ban', '/how-rankings-work', '/predictions', '/awards', '/widgets', '/account', '/become-an-admin', '/email-updates', '/solo'];
+const PATHS = ['/matches', '/calendar', '/stats', '/compare', '/pick-and-ban', '/how-rankings-work', '/predictions', '/awards', '/widgets', '/account', '/run-a-tournament', '/become-an-admin', '/fantasy', '/find-a-team', '/watch', '/player-stats', '/guide', '/email-updates', '/solo'];
 
 // Shown on its own inside other sites, without the header and footer.
 export const EMBED_PATH = '/embed/matches';
@@ -44,7 +50,13 @@ export function FeaturePage({ path, isAdmin, sections, onNavigate }: PageProps &
     case '/awards': return <AwardsPage isAdmin={isAdmin || sections.includes('transfers')} />;
     case '/widgets': return <WidgetsPage />;
     case '/account': return <AccountPage onNavigate={onNavigate} />;
+    case '/run-a-tournament': return <HostPage isAdmin={isAdmin || sections.includes('tournaments')} />;
     case '/become-an-admin': return <BecomeAdminPage />;
+    case '/fantasy': return <FantasyPage />;
+    case '/find-a-team': return <BoardPage isAdmin={isAdmin || sections.includes('tournaments')} />;
+    case '/watch': return <WatchPage onNavigate={onNavigate} />;
+    case '/player-stats': return <PlayerStatsPage onNavigate={onNavigate} />;
+    case '/guide': return <GuidePage />;
     case '/email-updates': return <EmailUpdatesPage />;
     default: return null;
   }
