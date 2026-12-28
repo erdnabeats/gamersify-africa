@@ -84,9 +84,9 @@ function TeamForm({ team, tiers }: { team: Team | null; tiers: Tier[] }) {
         <ul className='space-y-3'>{roster.map((p, i) => {
           const who = p.inGameName || `person ${i + 1}`;
           return (
-            <li key={p.key} className='rounded-xl bg-raised/50 p-4'>
+            <li key={p.key} className='bg-raised/50 p-4'>
               <div className='mb-4 flex flex-wrap items-start justify-between gap-3'>
-                <ImagePicker round label={`photo of ${who}`} preview={p.picture?.base64 || p.photoUrl || ''} onChange={picture => change(p.key, { picture })} />
+                <ImagePicker label={`photo of ${who}`} preview={p.picture?.base64 || p.photoUrl || ''} onChange={picture => change(p.key, { picture })} />
                 <Button aria-label={`Remove ${who}`} onClick={() => setRoster(all => all.filter(x => x.key !== p.key))}>Remove</Button>
               </div>
               <div className='grid gap-4 sm:grid-cols-2 xl:grid-cols-4'>

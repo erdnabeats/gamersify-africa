@@ -17,8 +17,8 @@ export function StatsPage({ onNavigate }: PageProps) {
     <section className={`${panel} min-w-0 p-5`}>
       <h2 className='text-lg font-display font-bold text-fg'>{title}</h2>
       {note && <p className='text-sm text-muted'>{note}</p>}
-      {list.length ? <ol className='mt-3 divide-y divide-line'>{list.map(l => (
-        <li key={l.teamId}><button type='button' onClick={() => onNavigate(`/teams/${l.teamId}`)} className='flex min-h-12 w-full items-center gap-3 py-2 text-start hover:bg-raised'>
+      {list.length ? <ol className='-mx-3 mt-3 divide-y divide-line'>{list.map(l => (
+        <li key={l.teamId}><button type='button' onClick={() => onNavigate(`/teams/${l.teamId}`)} className='row-link flex!'>
           <span className='w-6 text-muted'>{list.findIndex(x => x.value === l.value) + 1}</span><Logo name={l.name} url={l.logoUrl} /><span className='min-w-0 flex-1 truncate text-fg'>{l.name}</span><strong className='text-fg'>{unit(l.value)}</strong>
         </button></li>))}</ol> : <p className='mt-3 text-muted'>Not enough results yet.</p>}
     </section>

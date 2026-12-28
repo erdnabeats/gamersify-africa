@@ -2,7 +2,7 @@ import { Select } from '../components/controls';
 import { useState, type FormEvent } from 'react';
 import { api } from '../lib/api';
 import { MODES, playerTotals, type StatLine } from '../../backend/features/player-rules';
-import { field, panel, primaryButton } from './ui';
+import { panel, primaryButton } from './ui';
 import type { PublicMatch } from './types';
 
 export type MatchStat = StatLine & { playerId: string; matchId: string; teamId: string; mode: string; name: string };

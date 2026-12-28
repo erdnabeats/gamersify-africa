@@ -1,10 +1,11 @@
+import { Select } from '../components/controls';
 import { confirm } from '../components/confirm';
 import { useState } from 'react';
 import { CopyLink, InviteLink, useAdmin, type Invite } from '../admin/kit';
 import { api } from '../lib/api';
 import { siteUrl } from '../lib/site';
 import type { StaffRole } from './BecomeAdminPage';
-import { field, formatDay, Nothing, panel, plainButton, primaryButton, useLoad, Waiting } from './ui';
+import { formatDay, Nothing, panel, plainButton, primaryButton, useLoad, Waiting } from './ui';
 
 type Application = { id: string; name: string; email: string; phone: string; role: string; about: string; createdAt: string };
 type StaffMember = { id: string; name: string; email: string; role: string; notes: string; ready: boolean };
@@ -13,10 +14,7 @@ const heading = 'mb-3 font-display text-xl font-extrabold text-fg';
 
 function RolePicker({ label, value, roles, onChange }: { label: string; value: string; roles: StaffRole[]; onChange: (role: string) => void }) {
   return (
-    <label className='block text-sm font-semibold text-fg'>{label}
-      @@
-      <span className='mt-1 block font-normal text-muted'>{roles.find(r => r.name === value)?.summary}</span>
-    </label>
+    <Select label={label} value={value} onChange={onChange} options={roles.map(r => [r.name, r.name])} hint={roles.find(r => r.name === value)?.summary} />
   );
 }
 

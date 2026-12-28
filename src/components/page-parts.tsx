@@ -16,7 +16,7 @@ export function TournamentKinds({ current }: { current: string }) {
 // A row of figures about one team, player or tournament.
 export function Facts({ items }: { items: [string, ReactNode][] }) {
   return (
-    <dl className='grid grid-cols-2 gap-x-6 gap-y-6 rounded-xl bg-panel p-5 sm:grid-cols-3 sm:p-6 lg:flex lg:flex-wrap lg:justify-between'>
+    <dl className='grid grid-cols-2 gap-x-6 gap-y-6 bg-panel p-5 sm:grid-cols-3 sm:p-6 lg:flex lg:flex-wrap lg:justify-between'>
       {items.map(([label, value]) => (
         <div key={label} className='min-w-0'>
           <dt className='text-sm text-muted'>{label}</dt>

@@ -91,16 +91,16 @@ function MatchItem({ match: m, pickBans, onPickBan, onSaved }: { match: Match; p
     if (await run(() => api.delete(`/api/admin/matches/${m.id}`), 'Match deleted.')) onSaved();
   };
   const summary = <>
-    <span className='min-w-0 flex-1 basis-52 text-left wrap-anywhere'>
+    <span className='min-w-0 flex-1 basis-52 text-start wrap-anywhere'>
       <b className='block text-fg'>{m.teamAName} {played && <span className='tabular-nums'>{m.scoreA}</span>} <span className='font-normal text-muted'>against</span> {m.teamBName} {played && <span className='tabular-nums'>{m.scoreB}</span>}</b>
       <span className='text-sm text-muted'>Match {m.matchNumber}{m.scheduledAt && `, ${formatDateTime(m.scheduledAt)}`}</span>
     </span>
     <Status status={m.status} />
   </>;
-  if (!editable) return <li className='flex flex-wrap items-center gap-3 rounded-xl bg-raised/50 p-3'>{summary}</li>;
+  if (!editable) return <li className='flex flex-wrap items-center gap-3 p-3'>{summary}</li>;
   return (
-    <li className='rounded-xl bg-raised/50'>
-      <button type='button' aria-expanded={open} onClick={() => setOpen(v => !v)} className='flex w-full flex-wrap items-center gap-3 rounded-xl p-3 hover:bg-raised'>{summary}<ChevronDownIcon size={16} className={`shrink-0 transition-transform ${open ? 'rotate-180' : ''}`} /></button>
+    <li>
+      <button type='button' aria-expanded={open} onClick={() => setOpen(v => !v)} className='row-link grid-cols-[minmax(0,1fr)_auto]'><span className='flex flex-wrap items-center gap-3'>{summary}</span><ChevronDownIcon size={16} className={`shrink-0 transition-transform ${open ? 'rotate-180' : ''}`} /></button>
       {open && (
         <div className='space-y-8 p-3 pt-2 sm:p-5'>
           <ResultForm key={`result${m.updatedAt}`} match={m} onSaved={() => { setOpen(false); onSaved(); }} />

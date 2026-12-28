@@ -3,7 +3,7 @@ import { useState, type FormEvent } from 'react';
 import { Countdown } from '../components/match-night';
 import { api } from '../lib/api';
 import { versusColors } from '../lib/team-colors';
-import { dayKey, field, FollowButton, formatDay, formatTime, isFinished, Logo, MatchRow, panel, plainButton, primaryButton, statusLabel, useLoad, Waiting } from './ui';
+import { dayKey, FollowButton, formatDay, formatTime, isFinished, Logo, MatchRow, panel, plainButton, primaryButton, statusLabel, useLoad, Waiting } from './ui';
 import { MatchPlayerStats, PlayerStatsForm, type MatchStat } from './MatchPlayerStats';
 import { SetMaps } from './PickBanPage';
 import { share } from './share';
@@ -16,7 +16,7 @@ type MatchData = { match: PublicMatch; teamA: Side; teamB: Side; headToHead: { m
 
 export function Form({ results }: { results: ('W' | 'L')[] }) {
   if (!results.length) return <span className='text-muted'>No matches yet</span>;
-  return <span className='inline-flex justify-center gap-0.5'>{results.map((r, i) => <span key={i} title={r === 'W' ? 'Won' : 'Lost'} className={`grid h-7 w-6 place-items-center text-xs font-bold ${r === 'W' ? 'bg-ok text-ink' : 'bg-raised text-muted'}`}>{r}</span>)}</span>;
+  return <span className='inline-flex justify-center gap-0.5'>{results.map((r, i) => <span key={i} title={r === 'W' ? 'Won' : 'Lost'} className={`grid h-6 w-4.5 place-items-center text-xs sm:h-7 sm:w-6 font-bold ${r === 'W' ? 'bg-ok text-ink' : 'bg-raised text-muted'}`}>{r}</span>)}</span>;
 }
 
 function ScheduleForm({ match, onSaved }: { match: PublicMatch; onSaved: () => void }) {
@@ -76,7 +76,7 @@ export function MatchPage({ matchId, isAdmin, onNavigate }: PageProps & { matchI
       {back}
       <section style={versusColors(m.teamAName, m.teamBName)} className='versus on-brand mb-6 p-5 text-fg sm:p-8'>
         <h1 className='sr-only'>{m.teamAName} against {m.teamBName}</h1>
-        <p className='mb-6 text-center text-fg'><button type='button' onClick={() => onNavigate(`/tournaments/${m.tournamentId}`)} className='min-h-11 font-semibold text-fg underline underline-offset-4'>{m.tournamentName}</button><br />{m.roundName}, best of {m.bestOf}</p>
+        <p className='mb-6 text-center text-fg'><button type='button' onClick={() => onNavigate(`/tournaments/${m.tournamentId}`)} className='text-link'>{m.tournamentName}</button><br />{m.roundName}, best of {m.bestOf}</p>
         <div className='flex items-start justify-between gap-3'>
           <div className='min-w-0 flex-1'>{team(m.teamAName, m.teamALogo, m.teamAId)}</div>
           <div className='shrink-0 pt-4 text-center'>
@@ -98,7 +98,7 @@ export function MatchPage({ matchId, isAdmin, onNavigate }: PageProps & { matchI
       {isAdmin && (teamA || teamB) && <PlayerStatsForm match={m} rosters={[...(teamA?.players ?? []), ...(teamB?.players ?? [])]} stats={playerStats} onSaved={reload} />}
       {pickBan && <section className='mb-6'><h2 className='mb-2 text-lg font-display font-bold text-fg'>Maps for this match</h2><div className={`${panel} px-4`}><SetMaps pickBan={pickBan} /></div></section>}
       <MatchPlayerStats match={m} stats={playerStats} />
-      {maps.length > 0 && <section className='mb-6'><h2 className='mb-2 text-lg font-display font-bold text-fg'>Maps won by mode</h2><ul className={`${panel} divide-y divide-line`}>{maps.map(r => <li key={r.mode} className='flex items-center justify-between gap-3 px-4 py-3 text-fg'><strong className='w-8 tabular-nums'>{r.teamAWins}</strong><span className='text-muted'>{r.mode}</span><strong className='w-8 text-end tabular-nums'>{r.teamBWins}</strong></li>)}</ul></section>}
+      {maps.length > 0 && <section className='mb-6'><h2 className='mb-2 text-lg font-display font-bold text-fg'>Maps won by mode</h2><ul style={versusColors(m.teamAName, m.teamBName)} className='mode-scores'>{maps.map(r => <li key={r.mode} className='mode-score'><strong className={r.teamAWins > r.teamBWins ? '' : 'text-muted'}>{r.teamAWins}</strong><span className='mode'>{r.mode}</span><strong className={r.teamBWins > r.teamAWins ? '' : 'text-muted'}>{r.teamBWins}</strong></li>)}</ul></section>}
       <div className='mb-6 flex flex-col gap-4 md:flex-row'><div className='min-w-0 flex-1'>{details(m.teamAName, teamA)}</div><div className='min-w-0 flex-1'>{details(m.teamBName, teamB)}</div></div>
       {headToHead && <section><h2 className='mb-2 text-lg font-display font-bold text-fg'>Past meetings</h2>
         {headToHead.meetings.length ? <><p className='mb-3 text-muted'>{m.teamAName} {headToHead.winsA}, {m.teamBName} {headToHead.winsB}</p><div className={`${panel} overflow-hidden`}>{headToHead.meetings.slice(0, 10).map(x => <MatchRow key={x.id} match={x} onNavigate={onNavigate} />)}</div></> : <p className='text-muted'>These teams have not met before.</p>}

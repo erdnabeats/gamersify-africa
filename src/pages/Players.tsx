@@ -82,7 +82,7 @@ export function PlayerDetail({ id, teams }: { id: string; teams: Team[] }) {
       <section>
         <h2 className='mb-4 font-display text-2xl font-bold'>Recent matches</h2>
         {history.length ? (
-          <ul className='rounded-xl bg-panel p-2'>
+          <ul className='bg-panel p-2'>
             {withTeamNames(history, teams).map(m => (
               <li key={m.id}>
                 <Link to={`/tournaments/${m.tournamentId}`} className='row-link grid-cols-[minmax(0,1fr)_auto]'>

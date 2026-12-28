@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { buildCalendar } from '../../backend/features/ics';
 import { newsContent, rankingsContent, sameStandings, standings, updateEmail, withMoves } from '../../backend/features/email-content';
 import { parseSender } from '../../backend/lib/email';
-import { buildStats, headToHead, teamRecord, toPublicMatches } from '../../backend/features/match-stats';
+import { buildStats, headToHead, tableRow, teamRecord, toPublicMatches } from '../../backend/features/match-stats';
 import { fantasyPoints, playerTotals, rankSquads, squadProblem } from '../../backend/features/player-rules';
 import { isOpen, leaderboard, pointsFor, possibleScores } from '../../backend/features/prediction-rules';
 import { buildVeto, DEFAULT_POOLS, playVeto, readPools } from '../../backend/features/pick-ban-rules';
@@ -181,4 +181,12 @@ test('a solo result ends when a player has most of the maps', () => {
   assert.match(readResult(maps, [[20, 10]]) as string, /needs 2 maps/);
   assert.match(readResult(maps, [[20, 20]]) as string, /level/);
   assert.match(readResult(maps, [[20, null]]) as string, /both scores for map 1/);
+});
+
+test('a rankings row counts matches and maps from the team’s own side', () => {
+  const matches = toPublicMatches([row(1, 'a'), row(2, 'b', { teamAId: 'b', teamBId: 'a', scoreA: 2, scoreB: 1 }), row(3, null)], teams, tournaments);
+  const { form, ...counts } = tableRow('a', matches);
+  assert.deepEqual(counts, { played: 2, wins: 1, losses: 1, winRate: 50, mapsWon: 3, mapsLost: 2 });
+  assert.deepEqual(form, ['W', 'L']);
+  assert.equal(tableRow('nobody', matches).played, 0);
 });

@@ -43,7 +43,7 @@ export function SiteHeader({ path, dark, onToggleTheme, account, search }: {
     <>
       <header className='chrome sticky top-0 z-50 bg-ink text-fg'>
         <div className='container flex h-16 items-center gap-2 lg:h-20'>
-          <Link to='/' className='me-auto grid min-h-11 shrink-0 place-items-center rounded-md lg:me-2 xl:me-6' aria-label='Gamersify home'>
+          <Link to='/' className='me-auto grid min-h-11 shrink-0 place-items-center lg:me-2 xl:me-6' aria-label='Gamersify home'>
             <Logo className='h-10 w-auto lg:h-13' />
           </Link>
 
@@ -54,7 +54,7 @@ export function SiteHeader({ path, dark, onToggleTheme, account, search }: {
                 More<ChevronDownIcon size={16} aria-hidden='true' className={`transition-transform ${moreOpen ? 'rotate-180' : ''}`} />
               </button>
               {moreOpen && (
-                <div id='more-menu' className='absolute end-0 top-full mt-2 grid grid-cols-[repeat(3,12rem)] gap-x-6 rounded-xl border border-line bg-panel p-4'>
+                <div id='more-menu' className='absolute end-0 top-full mt-2 grid grid-cols-[repeat(3,12rem)] gap-x-6 border border-line bg-panel p-4'>
                   <LanguageSelect className='col-span-3 mb-3 xl:hidden' />
                   {moreNav.map(group => (
                     <div key={group.title} className='w-48'>

@@ -74,7 +74,7 @@ export function MatchPickBan({ match: m, state, onChange }: { match: Match; stat
         <h3 className='font-bold text-fg'>Pick and ban</h3>
         <p className='mt-1 text-muted'>{!pickBan ? 'Not open yet. Opening it emails both team managers.' : next ? `Live. Waiting for ${pickBan.teams[next.team].name}.` : 'The maps are set.'}</p>
       </div>
-      {notice && <p role='status' className='rounded-lg border border-line p-3 text-fg'>{notice}</p>}
+      {notice && <p role='status' className='border border-line p-3 text-fg'>{notice}</p>}
       {pickBan?.done && <SetMaps pickBan={pickBan} />}
       {beforePlay && <div className='flex flex-wrap items-end gap-3'>
         <div className='min-w-0 flex-1 basis-52 sm:max-w-xs'><Select label='Who goes first' value={first} onChange={setFirst} options={[['', 'Coin toss'], [m.teamAId!, m.teamAName!], [m.teamBId!, m.teamBName!]]} /></div>

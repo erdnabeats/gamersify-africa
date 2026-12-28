@@ -152,7 +152,7 @@ export function AdminArea({ staff, path, teams, tournaments: allTournaments, loa
       </div>
       <div aria-live='polite' className='admin-notice'>
         {notice && (
-          <div role={notice.failed ? 'alert' : 'status'} className={`flex items-start gap-3 rounded-xl border bg-raised p-4 text-fg ${notice.failed ? 'border-accent' : 'border-ok'}`}>
+          <div role={notice.failed ? 'alert' : 'status'} className={`flex items-start gap-3 border bg-raised p-4 text-fg ${notice.failed ? 'border-accent' : 'border-ok'}`}>
             <p className='min-w-0 flex-1 self-center wrap-anywhere'>{notice.text}</p>
             <button type='button' aria-label='Dismiss message' onClick={() => setNotice(null)} className='icon-button -m-1.5'><CloseIcon size={16} /></button>
           </div>

@@ -7,10 +7,9 @@ import type { Team } from '../lib/types';
 import { useFollowedTeams } from './follow';
 import type { Navigate, PublicMatch } from './types';
 
-export const panel = 'rounded-2xl bg-panel';
+export const panel = 'bg-panel';
 export const primaryButton = 'button';
 export const plainButton = 'button-quiet';
-export const field = 'control';
 
 export function useLoad<T>(url: string | null, refreshMs = 0) {
   const [data, setData] = useState<T | null>(null);
@@ -84,7 +83,7 @@ export function MatchRow({ match: m, onNavigate }: { match: PublicMatch; onNavig
     </span>
   );
   return (
-    <button type='button' onClick={() => onNavigate(`/matches/${m.id}`)} className='flex w-full items-center gap-4 border-b border-line px-4 py-3 text-start last:border-0 hover:bg-raised'>
+    <button type='button' onClick={() => onNavigate(`/matches/${m.id}`)} className='row-link flex! gap-4 border-b border-line px-4 last:border-0'>
       <span className='w-20 shrink-0 text-sm sm:w-28'>
         <span className={`block font-semibold ${m.status === 'live' ? 'text-accent' : 'text-fg'}`}>{m.scheduledAt && !played ? formatTime(m.scheduledAt) : statusLabel(m.status)}</span>
         <span className='block truncate text-muted'>{m.roundName}</span>

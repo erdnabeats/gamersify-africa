@@ -1,7 +1,7 @@
-import { Check } from '../components/controls';
+import { Check, Select, type Option } from '../components/controls';
 import { useState } from 'react';
 import { useFollowedTeams } from './follow';
-import { field, formatDay, Heading, isFinished, isLive, MatchRow, Nothing, panel, plainButton, useLoad, Waiting } from './ui';
+import { formatDay, Heading, isFinished, isLive, MatchRow, Nothing, panel, plainButton, useLoad, Waiting } from './ui';
 import type { PageProps, PublicMatch } from './types';
 
 const VIEWS = { upcoming: 'Upcoming', live: 'Live', results: 'Results' } as const;
@@ -49,14 +49,12 @@ export function MatchesPage({ onNavigate }: PageProps) {
     <div>
       <Heading title='Matches'>Fixtures, live games and results. Times are shown in your own time zone.</Heading>
       <div className='mb-5 flex flex-wrap items-center gap-3'>
-        <div role='group' aria-label='Show' className='flex w-full flex-wrap gap-2 sm:w-auto'>
+        <div role='group' aria-label='Show' className='choices w-full'>
           {(Object.keys(VIEWS) as View[]).map(v => (
             <button key={v} type='button' aria-pressed={view === v} onClick={() => { setChosen(v); setLimit(PAGE); }} className='choice'>{VIEWS[v]} {count(v)}</button>
           ))}
         </div>
-        <label className='w-full sm:w-64'><span className='sr-only'>Tournament</span>
-          <select value={tournamentId} onChange={e => setTournamentId(e.target.value)} className={field}><option value=''>All tournaments</option>{tournaments.map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select>
-        </label>
+        <Select plain hideLabel label='Tournament' className='w-full sm:w-80' value={tournamentId} onChange={setTournamentId} options={[['', 'All tournaments'], ...tournaments.map(([id, name]) => [id, name] as Option)]} />
         <Check label='Only teams I follow' checked={onlyFollowed} onChange={setOnlyFollowed} />
       </div>
       {onlyFollowed && !ids.length

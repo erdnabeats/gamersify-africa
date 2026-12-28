@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { choose } from './controls';
 
 // These tests answer the API themselves, so they need no database or accounts.
 const team = (id: string, name: string, tierName: string, points: number) => ({
@@ -39,7 +40,7 @@ test('a tier filter on Rankings does not hide teams on the home page', async ({ 
   await mockApi(page);
   await page.goto('/');
   await openTab(page, 'Rankings');
-  await page.getByRole('button', { name: 'Tier 1', exact: true }).click();
+  await choose(page, 'Tier', { label: 'Tier 1' });
   await page.getByRole('link', { name: 'Gamersify home' }).click();
   await expect(page.locator('main')).toContainText('Nigeria, Tier 2');
 });

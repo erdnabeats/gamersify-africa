@@ -4,7 +4,7 @@ import { Choices, Input, Select } from '../components/ui';
 import { Nothing, plainButton, useLoad, Waiting } from '../features/ui';
 import { api } from '../lib/api';
 import { formatDay } from '../lib/format';
-import { Block, Button, columns, FormBlock, includes, Row, Rows, Search, useAdmin, useForm } from './kit';
+import { Block, Button, columns, FormBlock, includes, Row, Rows, useAdmin, useForm } from './kit';
 
 type Subject = { id: string; name?: string; inGameName?: string; tier?: string; teamId?: string; teamName?: string; verificationStatus: string };
 type Sanction = { id: string; subjectName: string; teamName: string; type: string; status: string; reason: string; issuedAt: string; expiresAt: string | null };
@@ -84,7 +84,7 @@ function EvidenceRow({ match: m, onSaved }: { match: Evidence; onSaved: () => vo
   const [url, setUrl] = useState(m.evidenceUrl);
   const save = (e: FormEvent) => { e.preventDefault(); run(() => api.post(`/api/admin/integrity/matches/${m.id}/evidence`, { evidenceUrl: url }), 'Evidence saved.').then(onSaved); };
   return (
-    <li className='rounded-xl bg-raised/50 p-4'>
+    <li className='bg-raised/50 p-4'>
       <b className='text-fg wrap-anywhere'>{m.teamAName || 'TBD'} against {m.teamBName || 'TBD'}</b><p className='text-sm text-muted'>{m.roundName}, {m.status === 'disputed' ? 'disputed' : 'awaiting result'}</p>
       <form onSubmit={save} className='mt-3 flex flex-wrap items-end gap-3'>
         <div className='min-w-0 flex-1 basis-60'><Input label='Link to a recording or screenshot' type='url' required placeholder='https://' value={url} onChange={setUrl} /></div>

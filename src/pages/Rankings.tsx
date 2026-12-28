@@ -90,7 +90,7 @@ export function Rankings({ tournaments }: { tournaments: Tournament[] }) {
 
       {loading ? <Loading text='Loading rankings' /> : error ? <Empty text={error} /> : mode === 'history' ? (
         events.length ? (
-          <ul className='rounded-xl bg-panel p-2'>
+          <ul className='bg-panel p-2'>
             {events.map((e: any) => (
               <li key={`${e.teamId}${e.tournamentId}${e.createdAt}${e.placement}`}>
                 <Link to={`/teams/${e.teamId}`} className='row-link grid-cols-[minmax(0,1fr)_auto]'>

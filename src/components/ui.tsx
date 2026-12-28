@@ -34,11 +34,11 @@ export function BackLink({ to, children }: { to: string; children: ReactNode }) 
 }
 
 export function Empty({ text, children }: { text: string; children?: ReactNode }) {
-  return <div className='rounded-xl bg-panel px-6 py-10 text-center text-muted'><p>{text}</p>{children && <div className='mt-4 flex justify-center gap-3'>{children}</div>}</div>;
+  return <div className='bg-panel px-6 py-10 text-center text-muted'><p>{text}</p>{children && <div className='mt-4 flex justify-center gap-3'>{children}</div>}</div>;
 }
 
 export function Loading({ text = 'Loading' }: { text?: string }) {
-  return <div role='status' className='rounded-xl bg-panel px-6 py-10 text-center text-muted'>{text}…</div>;
+  return <div role='status' className='bg-panel px-6 py-10 text-center text-muted'>{text}…</div>;
 }
 
 export function Choices({ label, value, options, onChange }: { label: string; value: string; options: [string, string][]; onChange: (value: string) => void }) {
@@ -104,11 +104,11 @@ export function TeamAvatar({ team, large = false, size }: { team: Team; large?: 
   const teams = useContext(TeamsContext);
   const box = size || (large ? 'h-16 w-16' : 'h-11 w-11');
   const logo = team.logoUrl || (team.id && teams.find(t => t.id === team.id)?.logoUrl) || undefined;
-  return <SafeImage src={logo} alt='' className={`shrink-0 rounded-xl object-cover ${box}`} fallback={<Crest name={team.name} className={box} />} />;
+  return <SafeImage src={logo} alt='' className={`shrink-0 object-cover ${box}`} fallback={<Crest name={team.name} className={box} />} />;
 }
 
 export function PlayerAvatar({ player, size = 'h-10 w-10' }: { player: Person | Player; size?: string }) {
-  return <SafeImage src={player.photoUrl} alt={`${player.inGameName} profile`} className={`${size} shrink-0 rounded-full border border-line object-cover`} fallback={<div className={`${size} grid shrink-0 place-items-center rounded-full font-display text-sm font-bold text-white`} style={{ background: splitColors(player.inGameName) }}>{player.inGameName.slice(0,1).toUpperCase()}</div>} />;
+  return <SafeImage src={player.photoUrl} alt={`${player.inGameName} profile`} className={`${size} shrink-0 border border-line object-cover`} fallback={<div className={`${size} grid shrink-0 place-items-center font-display text-sm font-bold text-white`} style={{ background: splitColors(player.inGameName) }}>{player.inGameName.slice(0,1).toUpperCase()}</div>} />;
 }
 
 // `note` adds a line under a match, such as its map scores.

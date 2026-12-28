@@ -44,8 +44,8 @@ function Builder({ tournament: t, fan, onFan, onSaved }: { tournament: Tournamen
     <section aria-label='Your squad' className={`${panel} mb-6 p-4 sm:p-6`}>
       <div className='mb-4 flex flex-wrap items-baseline justify-between gap-2'><h2 className='font-display text-xl font-extrabold text-fg'>Your squad</h2><span className='text-muted'>{squad.length} of {SQUAD_SIZE} players</span></div>
       <ol className='grid gap-2 sm:grid-cols-5'>{Array.from({ length: SQUAD_SIZE }, (_, i) => { const p = squad[i]; return <li key={i}>{p
-        ? <button type='button' onClick={() => toggle(p)} aria-label={`Remove ${p.name}`} style={{ background: splitColors(p.team, 160, 62) }} className='flex min-h-16 w-full items-center justify-between gap-3 rounded-2xl p-4 text-start text-white sm:min-h-40 sm:flex-col sm:items-start'><b className='font-display wrap-anywhere'>{p.name}</b><span className='text-sm font-semibold'>{p.team}</span></button>
-        : <span className='grid min-h-16 w-full place-items-center rounded-2xl border-2 border-dashed border-line text-muted sm:min-h-40'>Player {i + 1}</span>}</li>; })}</ol>
+        ? <button type='button' onClick={() => toggle(p)} aria-label={`Remove ${p.name}`} style={{ background: splitColors(p.team, 160, 62) }} className='flex min-h-16 w-full items-center justify-between gap-3 art-button p-4 text-start text-white sm:min-h-40 sm:flex-col sm:items-start'><b className='font-display wrap-anywhere'>{p.name}</b><span className='text-sm font-semibold'>{p.team}</span></button>
+        : <span className='grid min-h-16 w-full place-items-center border-2 border-dashed border-line text-muted sm:min-h-40'>Player {i + 1}</span>}</li>; })}</ol>
       <div className='mt-4 flex flex-wrap gap-3'>
         <button type='button' disabled={squad.length !== SQUAD_SIZE || saved} onClick={() => (fan ? save() : setJoining(true))} className={primaryButton}>{saved ? 'Squad saved' : 'Save squad'}</button>
         {fan && saved && <><button type='button' onClick={() => picture(true)} className={plainButton}>Share my squad</button><button type='button' onClick={() => picture(false)} className={plainButton}>Save as a picture</button></>}
@@ -57,7 +57,7 @@ function Builder({ tournament: t, fan, onFan, onSaved }: { tournament: Tournamen
       const count = squad.filter(p => p.teamId === team.id).length;
       return <section key={team.id} className={`${panel} min-w-0 p-4`}>
         <h3 className='mb-3 flex items-center gap-3 font-display font-bold text-fg'><Logo name={team.name} url={team.logoUrl} /><span className='min-w-0 truncate'>{team.name}</span></h3>
-        <div className='flex flex-wrap gap-2'>{team.players.map(p => { const on = squad.some(x => x.id === p.id); return <button key={p.id} type='button' aria-pressed={on} disabled={!on && (squad.length >= SQUAD_SIZE || count >= MAX_PER_TEAM)} onClick={() => toggle(all.find(x => x.id === p.id)!)} className={`min-h-11 max-w-full truncate rounded-xl px-4 font-semibold disabled:opacity-40 ${on ? 'bg-brand text-white' : 'bg-raised text-fg hover:outline-2 hover:outline-line'}`}>{p.name}</button>; })}</div>
+        <div className='flex flex-wrap gap-2'>{team.players.map(p => { const on = squad.some(x => x.id === p.id); return <button key={p.id} type='button' aria-pressed={on} disabled={!on && (squad.length >= SQUAD_SIZE || count >= MAX_PER_TEAM)} onClick={() => toggle(all.find(x => x.id === p.id)!)} className='toggle'><span className='truncate'>{p.name}</span></button>; })}</div>
       </section>;
     })}</div>
   </>;

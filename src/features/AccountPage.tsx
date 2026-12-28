@@ -2,7 +2,7 @@ import { Input } from '../components/controls';
 import { useState, type FormEvent } from 'react';
 import { api } from '../lib/api';
 import { FanForm, useFan } from './fan';
-import { field, Heading, panel, plainButton, primaryButton, Waiting } from './ui';
+import { Heading, panel, plainButton, primaryButton, Waiting } from './ui';
 import type { PageProps } from './types';
 
 export function AccountPage({ onNavigate }: PageProps) {

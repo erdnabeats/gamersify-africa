@@ -1,7 +1,7 @@
 import { Input } from '../components/controls';
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { api } from '../lib/api';
-import { field, panel, plainButton, primaryButton } from './ui';
+import { panel, plainButton, primaryButton } from './ui';
 
 export type Fan = { id: string; displayName: string; email: string };
 
@@ -41,7 +41,6 @@ export function FanForm({ title, children, onDone }: { title: string; children?:
     }
   };
   const change = (next: Mode) => { setMode(next); setMessage(''); };
-  const label = 'block text-sm font-semibold text-fg';
   return (
     <section ref={section} className={`${panel} p-5 sm:p-6`}>
       <h2 className='font-display text-xl font-bold text-fg'>{title}</h2>

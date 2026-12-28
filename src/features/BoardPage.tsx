@@ -3,7 +3,7 @@ import { useState, type FormEvent } from 'react';
 import { api } from '../lib/api';
 import { splitColors } from '../lib/team-colors';
 import { FanForm, useFan } from './fan';
-import { dayKey, field, formatDay, formatTime, Heading, Nothing, panel, plainButton, primaryButton, useLoad, Waiting } from './ui';
+import { dayKey, formatDay, formatTime, Heading, Nothing, panel, plainButton, primaryButton, useLoad, Waiting } from './ui';
 
 type Kind = 'player' | 'team' | 'scrim';
 type Post = { id: string; kind: Kind; title: string; role: string; country: string; details: string; playAt: string | null; createdAt: string; by: string; mine: boolean; contact: string | null };
@@ -14,7 +14,6 @@ const KINDS: Record<Kind, { tab: string; option: string; title: string; empty: s
   scrim: { tab: 'Practice matches', option: 'My team wants a practice match', title: 'Team name', empty: 'Nobody is looking for a practice match right now.' },
 };
 const ROLES = ['Slayer', 'Objective', 'Support', 'Anchor', 'Flex', 'Coach', 'Substitute'];
-const label = 'block text-sm font-semibold text-fg';
 
 function PostForm({ start, onSaved, onCancel }: { start: Kind; onSaved: (kind: Kind) => void; onCancel: () => void }) {
   const [kind, setKind] = useState<Kind>(start);

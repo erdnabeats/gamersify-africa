@@ -1,9 +1,8 @@
 import { Input, TextArea } from '../components/controls';
 import { useState, type FormEvent } from 'react';
 import { api } from '../lib/api';
-import { field, Heading, panel, plainButton, primaryButton } from './ui';
+import { Heading, panel, plainButton, primaryButton } from './ui';
 
-const label = 'block text-sm font-semibold text-fg';
 const STEPS = [
   ['Apply', 'Tell us about your tournament. We read every application and answer by email.'],
   ['Get your sign-in', 'If we accept it, you get a private link to choose a password.'],

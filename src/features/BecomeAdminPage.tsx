@@ -1,7 +1,7 @@
-import { Input, TextArea } from '../components/controls';
+import { Check, Input, TextArea } from '../components/controls';
 import { useState, type FormEvent } from 'react';
 import { api } from '../lib/api';
-import { field, Heading, panel, primaryButton, useLoad, Waiting } from './ui';
+import { Heading, panel, primaryButton, useLoad, Waiting } from './ui';
 
 export type StaffRole = { name: string; summary: string };
 
@@ -35,10 +35,7 @@ export function BecomeAdminPage() {
           <fieldset className='sm:col-span-2'>
             <legend className={label}>What would you like to do?</legend>
             <div className='mt-2 grid gap-2'>{data.roles.map(role => (
-              <label key={role.name} className='flex cursor-pointer gap-3 rounded-lg border border-field p-3 has-checked:border-accent has-checked:bg-raised'>
-                <input type='radio' name='role' value={role.name} required className='mt-1 h-4 w-4 shrink-0 accent-brand' />
-                <span><b className='block text-fg'>{role.name}</b><span className='text-sm text-muted'>{role.summary}</span></span>
-              </label>
+              <Check key={role.name} type='radio' name='role' value={role.name} required label={role.name} detail={role.summary} className='pick' />
             ))}</div>
           </fieldset>
           <Input label='Your name' name='name' required maxLength={80} autoComplete='name' />

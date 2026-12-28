@@ -108,7 +108,7 @@ export function TeamDetail({ id }: { id: string }) {
         <section>
           <h2 className='mb-4 font-display text-2xl font-bold'>Win rate by mode</h2>
           {stats.mapWinRates.length ? (
-            <ul className='space-y-6 rounded-xl bg-panel p-5'>
+            <ul className='space-y-6 bg-panel p-5'>
               {stats.mapWinRates.map(item => (
                 <li key={item.mode}>
                   <div className='flex items-baseline justify-between gap-3'><b>{item.mode}</b><span className='text-sm text-muted'>{item.wins} of {item.mapsPlayed} maps, <b className='text-fg tabular-nums'>{item.winRate}%</b></span></div>
@@ -124,7 +124,7 @@ export function TeamDetail({ id }: { id: string }) {
         <section>
           <h2 className='mb-4 font-display text-2xl font-bold'>Tournament history</h2>
           {tournamentHistory.length ? (
-            <ul className='rounded-xl bg-panel p-2'>
+            <ul className='bg-panel p-2'>
               {tournamentHistory.map(t => (
                 <li key={t.id}>
                   <Link to={`/tournaments/${t.id}`} className='row-link grid-cols-[minmax(0,1fr)_auto]'>
@@ -139,7 +139,7 @@ export function TeamDetail({ id }: { id: string }) {
         <section>
           <h2 className='mb-4 font-display text-2xl font-bold'>How the points were earned</h2>
           {pointsBreakdown.length ? (
-            <ul className='rounded-xl bg-panel p-2'>
+            <ul className='bg-panel p-2'>
               {pointsBreakdown.map((p, i) => (
                 <li key={`${p.tournamentId}-${i}`} className='flex items-center justify-between gap-3 p-3'>
                   <span><b className='block'>{p.placement}</b><span className='text-sm text-muted'>{p.tournamentName ? `${p.tournamentName}, ` : ''}{p.basePoints} × {p.multiplier}</span></span>

@@ -1,3 +1,4 @@
+import { Check } from '../components/controls';
 import { confirm } from '../components/confirm';
 import { useState } from 'react';
 import { ChevronDownIcon } from '../components/icons';
@@ -24,7 +25,7 @@ function MapRows({ title, maps, onChange }: { title: string; maps: SoloMap[]; on
   const set = (i: number, part: Partial<SoloMap>) => onChange(maps.map((m, at) => (at === i ? { ...m, ...part } : m)));
   const resize = (count: number) => onChange(Array.from({ length: count }, (_, i) => maps[i] ?? { map: '', mode: maps[maps.length - 1]?.mode ?? '' }));
   return (
-    <fieldset className='min-w-0 space-y-4 rounded-xl bg-raised/50 p-3 sm:p-4'>
+    <fieldset className='min-w-0 space-y-4 bg-raised/50 p-3 sm:p-4'>
       <legend className='sr-only'>{title}</legend>
       <div className='max-w-xs'><Select label={`Maps per match, ${title}`} value={String(maps.length)} onChange={value => resize(Number(value))} options={[1, 3, 5, 7, 9].map(n => [String(n), n === 1 ? '1 map' : `${n} maps, first to ${(n + 1) / 2}`])} /></div>
       <ol className='space-y-3'>{maps.map((m, i) => (
@@ -39,10 +40,7 @@ function MapRows({ title, maps, onChange }: { title: string; maps: SoloMap[]; on
 
 function MapSetup({ maps, onChange }: { maps: SoloMaps; onChange: (maps: SoloMaps) => void }) {
   const own = (stage: 'semi' | 'final', title: string) => <>
-    <label className='flex min-h-11 items-center gap-3 font-semibold text-fg'>
-      <input type='checkbox' className='h-5 w-5' checked={Boolean(maps[stage])} onChange={e => onChange({ ...maps, [stage]: e.target.checked ? maps.every : null })} />
-      Different maps in {title}
-    </label>
+    <Check label={`Different maps in ${title}`} checked={Boolean(maps[stage])} onChange={on => onChange({ ...maps, [stage]: on ? maps.every : null })} />
     {maps[stage] && <MapRows title={title} maps={maps[stage]} onChange={next => onChange({ ...maps, [stage]: next })} />}
   </>;
   return (
@@ -150,16 +148,16 @@ function MatchItem({ url, match: m, onSaved }: { url: string; match: SoloMatch; 
   const name = (value: string) => value || 'To be decided';
   const score = (value: number) => m.status === 'completed' && <span className='tabular-nums'>{value}</span>;
   const summary = <>
-    <span className='min-w-0 flex-1 basis-52 text-left wrap-anywhere'>
+    <span className='min-w-0 flex-1 basis-52 text-start wrap-anywhere'>
       <b className='block text-fg'>{name(m.playerAName)} {score(m.scoreA)} <span className='font-normal text-muted'>against</span> {name(m.playerBName)} {score(m.scoreB)}</b>
       {m.winnerId && <span className='text-sm text-muted'>{m.winnerId === m.playerAId ? m.playerAName : m.playerBName} won</span>}
     </span>
     <Status status={m.status} />
   </>;
-  if (!m.playerAId || !m.playerBId) return <li className='flex flex-wrap items-center gap-3 rounded-xl bg-raised/50 p-3'>{summary}</li>;
+  if (!m.playerAId || !m.playerBId) return <li className='flex flex-wrap items-center gap-3 p-3'>{summary}</li>;
   return (
-    <li className='rounded-xl bg-raised/50'>
-      <button type='button' aria-expanded={open} onClick={() => setOpen(v => !v)} className='flex w-full flex-wrap items-center gap-3 rounded-xl p-3 hover:bg-raised'>{summary}<ChevronDownIcon size={16} className={`shrink-0 transition-transform ${open ? 'rotate-180' : ''}`} /></button>
+    <li>
+      <button type='button' aria-expanded={open} onClick={() => setOpen(v => !v)} className='row-link grid-cols-[minmax(0,1fr)_auto]'><span className='flex flex-wrap items-center gap-3'>{summary}</span><ChevronDownIcon size={16} className={`shrink-0 transition-transform ${open ? 'rotate-180' : ''}`} /></button>
       {open && <ResultForm url={`${url}/matches/${m.id}`} match={m} onSaved={() => { setOpen(false); onSaved(); }} />}
     </li>
   );

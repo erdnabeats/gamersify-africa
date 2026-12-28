@@ -43,7 +43,7 @@ function GroupTable({ tournament: t, group, lobbies, nameOf }: { tournament: Roy
   const through = group.round === t.rounds.length ? 0 : t.rounds[group.round - 1].qualifiers;
   const table = groupStandings(group.teamIds, lobbies, t);
   return (
-    <div className='rounded-xl bg-panel p-2 sm:p-4'>
+    <div className='bg-panel p-2 sm:p-4'>
       {t.rounds[group.round - 1].groups > 1 && <h3 className='px-2 pt-2 font-display text-xl font-bold'>{groupName(group.number)}</h3>}
       {through > 0 && <p className='px-2 pt-1 text-sm text-muted'>The top {through} go through.</p>}
       <table className='w-full table-fixed'>
@@ -63,9 +63,9 @@ function GroupTable({ tournament: t, group, lobbies, nameOf }: { tournament: Roy
 
 function LobbyCard({ tournament: t, lobby, group, nameOf }: { tournament: RoyaleTournament; lobby: RoyaleLobby; group: RoyaleGroup; nameOf: NameOf }) {
   const title = <><b className='block text-fg'>Lobby {lobby.number}{t.rounds[lobby.round - 1].groups > 1 && `, ${groupName(group.number)}`}</b><span className='block truncate text-sm text-muted'>{lobby.results.length ? `Won by ${nameOf(lobby.results[0].teamId).name}` : formatDateTime(lobby.startsAt)}</span></>;
-  if (!lobby.results.length) return <div className='rounded-xl bg-panel p-4'>{title}</div>;
+  if (!lobby.results.length) return <div className='bg-panel p-4'>{title}</div>;
   return (
-    <details className='rounded-xl bg-panel'>
+    <details className='bg-panel'>
       <summary className='flex items-center justify-between gap-3 p-4'><span className='min-w-0'>{title}</span><span className='shrink-0 text-sm font-semibold underline underline-offset-4'>Results</span></summary>
       <ol className='px-4 pb-4 text-sm'>{lobby.results.map(r => (
         <li key={r.teamId} className='flex gap-3 border-t border-line py-2'><b className='w-6 tabular-nums text-muted'>{r.place}</b><span className='min-w-0 flex-1 truncate font-semibold'>{nameOf(r.teamId).name}</span><span className='text-muted tabular-nums'>{count(r.kills, 'kill', 'kills')}</span><b className='w-10 text-end tabular-nums'>{resultPoints(r, t)}</b></li>
@@ -92,7 +92,7 @@ function Structure({ tournament: t }: { tournament: RoyaleTournament }) {
       <div>
         <SectionHead title='How it works' />
         <ol className='space-y-3'>{plans.map((plan, i) => (
-          <li key={i} className='rounded-xl bg-panel p-5'>
+          <li key={i} className='bg-panel p-5'>
             <h3 className='font-display text-lg font-bold'>{roundName(i + 1, plans.length)}</h3>
             <p className='mt-1 text-muted'>{plan.teams} teams{t.rounds[i].groups > 1 && ` in ${t.rounds[i].groups} groups`}, {count(t.rounds[i].lobbies, 'lobby', 'lobbies')}. {t.rounds[i].groups > 1 && `Each group plays ${plan.lobbiesEach}. `}{plan.through ? `The top ${t.rounds[i].qualifiers}${t.rounds[i].groups > 1 ? ' of each group' : ''} go through.` : 'Most points wins the tournament.'}</p>
           </li>
@@ -101,7 +101,7 @@ function Structure({ tournament: t }: { tournament: RoyaleTournament }) {
       </div>
       <div>
         <SectionHead title='Points' />
-        <dl className='rounded-xl bg-panel px-5 py-2'>{[...pointRows(t).map(r => [`Place ${r.from}${r.to > r.from ? ` to ${r.to}` : ''}`, r.points] as const), ...(t.killPoints ? [['Each kill', t.killPoints] as const] : [])].map(([label, points]) => (
+        <dl className='bg-panel px-5 py-2'>{[...pointRows(t).map(r => [`Place ${r.from}${r.to > r.from ? ` to ${r.to}` : ''}`, r.points] as const), ...(t.killPoints ? [['Each kill', t.killPoints] as const] : [])].map(([label, points]) => (
           <div key={label} className='flex justify-between border-b border-line py-3 last:border-0'><dt>{label}</dt><dd className='font-display font-bold tabular-nums'>{points}</dd></div>
         ))}</dl>
       </div>
@@ -133,7 +133,7 @@ export function RoyaleDetail({ id }: { id: string }) {
         <h1 className='mt-3 font-display text-4xl font-bold wrap-anywhere sm:text-5xl lg:text-6xl'>{t.name}</h1>
         <div className='mt-8'><Facts items={facts} /></div>
         <p className='mt-4 max-w-[70ch] text-muted'>{t.organiserName && `This tournament is run by ${t.organiserName}, not by Gamersify. `}It gives no ranking points.</p>
-        {winner && <div className='mt-8 flex items-center gap-5 rounded-2xl bg-raised p-5 sm:p-7'><TeamAvatar team={{ id: winner.teamId ?? '', name: winner.name } as Team} large /><p className='min-w-0'><span className='block text-muted'>Winner</span><b className='block font-display text-2xl font-extrabold wrap-anywhere sm:text-4xl'>{winner.name}</b></p></div>}
+        {winner && <div className='mt-8 flex items-center gap-5 bg-raised p-5 sm:p-7'><TeamAvatar team={{ id: winner.teamId ?? '', name: winner.name } as Team} large /><p className='min-w-0'><span className='block text-muted'>Winner</span><b className='block font-display text-2xl font-extrabold wrap-anywhere sm:text-4xl'>{winner.name}</b></p></div>}
       </div>
       {t.currentRound > 0 && <>
         <section>
@@ -149,7 +149,7 @@ export function RoyaleDetail({ id }: { id: string }) {
       <Structure tournament={t} />
       {!t.currentRound && <section>
         <SectionHead title='Teams' />
-        {t.teams.length ? <ul className='grid gap-x-6 rounded-xl bg-panel p-4 sm:grid-cols-2 lg:grid-cols-3'>{t.teams.map(team => <li key={team.id} className='py-1'><TeamName team={team} /></li>)}</ul> : <Empty text='No teams have entered yet.' />}
+        {t.teams.length ? <ul className='grid gap-x-6 bg-panel p-4 sm:grid-cols-2 lg:grid-cols-3'>{t.teams.map(team => <li key={team.id} className='py-1'><TeamName team={team} /></li>)}</ul> : <Empty text='No teams have entered yet.' />}
       </section>}
       {(t.rules || t.mapsModes) && <section className='max-w-[70ch] space-y-8'>
         {t.rules && <div><SectionHead title='Rules' /><p className='whitespace-pre-line text-muted'>{t.rules}</p></div>}

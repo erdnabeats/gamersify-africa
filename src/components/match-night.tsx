@@ -92,7 +92,7 @@ export function Countdown({ to }: { to: string }) {
   return (
     <div role='timer' aria-label='Time until the start' className='flex gap-2 sm:gap-3'>
       {parts.map(([unit, value]) => (
-        <span key={unit} className='flex min-w-0 flex-1 flex-col items-center rounded-xl bg-black/35 px-1 py-3 sm:max-w-28 sm:py-4'>
+        <span key={unit} className='flex min-w-0 flex-1 flex-col items-center bg-black/35 px-1 py-3 sm:max-w-28 sm:py-4'>
           <b className='font-display text-2xl font-extrabold tabular-nums sm:text-4xl'>{String(value).padStart(2, '0')}</b><span className='text-sm'>{unit}</span>
         </span>
       ))}

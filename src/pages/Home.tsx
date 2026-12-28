@@ -83,7 +83,7 @@ export function Home({ tournaments, teams, news, matches, loading }: { tournamen
           <section>
             <SectionHead title='Around the matches' to='/live' action='All live matches' />
             <div className='swipe-row'>
-              {others.slice(0, 8).map(m => <Link key={m.id} to={`/tournaments/${m.tournamentId}`} className='block rounded-2xl'><MatchCard match={m} /></Link>)}
+              {others.slice(0, 8).map(m => <Link key={m.id} to={`/tournaments/${m.tournamentId}`} className='block'><MatchCard match={m} /></Link>)}
             </div>
           </section>
         )}
@@ -105,7 +105,7 @@ export function Home({ tournaments, teams, news, matches, loading }: { tournamen
             <div className={podium ? 'grid items-end gap-6 lg:grid-cols-[1.5fr_1fr] lg:gap-10' : ''}>
               {podium > 0 && <Podium teams={teams} />}
               {teams.length > podium && (
-                <ol start={podium + 1} className='rounded-2xl bg-panel p-2'>
+                <ol start={podium + 1} className='bg-panel p-2'>
                   {teams.slice(podium, podium + 5).map((t, i) => (
                     <li key={t.id}>
                       <Link to={`/teams/${t.id}`} className='row-link grid-cols-[1.75rem_auto_minmax(0,1fr)_auto]'>
@@ -128,7 +128,7 @@ export function Home({ tournaments, teams, news, matches, loading }: { tournamen
             : loading ? <Loading text='Loading tournaments' /> : !next && <Empty text='New tournaments are listed here when they are announced.' />}
         </section>
 
-        <section className='chrome chrome-deep grid overflow-hidden rounded-3xl bg-panel text-fg lg:grid-cols-[1.3fr_1fr]'>
+        <section className='chrome chrome-deep grid overflow-hidden bg-panel text-fg lg:grid-cols-[1.3fr_1fr]'>
           <div className='aspect-video lg:aspect-auto lg:min-h-[28rem]'><Scene name='stage' /></div>
           <div className='flex flex-col items-start justify-center p-6 sm:p-10'>
             <h2 className='font-display text-2xl font-extrabold sm:text-4xl'>We run events and stream them live</h2>

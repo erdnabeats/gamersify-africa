@@ -51,7 +51,7 @@ export function Managers() {
       {invite && <InviteLink invite={invite} />}
       <Block title='Applications'>
         {applications.length ? <ul className='grid gap-3 xl:grid-cols-2'>{applications.map(a => (
-          <li key={a.id} className='rounded-xl bg-raised/50 p-4 wrap-anywhere'>
+          <li key={a.id} className='bg-raised/50 p-4 wrap-anywhere'>
             <h3 className='text-lg font-bold text-fg'>{a.name}</h3>
             <p className='text-fg'>Wants to manage {a.teamName}</p>
             <p className='text-sm text-muted'><a href={`mailto:${a.email}`} className='underline'>{a.email}</a>, {formatDay(a.createdAt)}</p>

@@ -149,7 +149,7 @@ export function SoloDetail({ id }: { id: string }) {
       <section>
         <SectionHead title='Players' />
         {players.length ? (
-          <ul className='grid gap-x-4 rounded-xl bg-panel p-2 sm:grid-cols-2 lg:grid-cols-3'>
+          <ul className='grid gap-x-4 bg-panel p-2 sm:grid-cols-2 lg:grid-cols-3'>
             {players.map(p => (
               <li key={p.id} className='flex min-w-0 items-center gap-3 p-3'>
                 <PlayerAvatar player={{ inGameName: p.inGameName, role: '' }} /><b className='min-w-0 flex-1 truncate'>{p.inGameName}</b><span className='truncate text-sm text-muted'>{p.country}</span>

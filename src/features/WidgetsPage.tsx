@@ -1,6 +1,6 @@
 import { Select, TextArea, type Option } from '../components/controls';
 import { useEffect, useState } from 'react';
-import { field, formatDay, formatTime, Heading, isFinished, isLive, Logo, panel, primaryButton, statusLabel, useLoad, Waiting } from './ui';
+import { formatDay, formatTime, Heading, isFinished, isLive, Logo, panel, primaryButton, statusLabel, useLoad, Waiting } from './ui';
 import { siteUrl, withBase } from '../lib/site';
 import type { PublicMatch } from './types';
 
@@ -42,9 +42,8 @@ export function WidgetsPage() {
   const [copied, setCopied] = useState('');
   const query = new URLSearchParams({ ...(tournament && { tournament }), theme });
   const src = `${siteUrl('/embed/matches')}?${query}`;
-  const code = `<iframe src="${src.replace(/&/g, '&amp;')}" title="Gamersify scores" width="100%" height="520" loading="lazy" style="border:0;border-radius:12px;max-width:420px"></iframe>`;
+  const code = `<iframe src="${src.replace(/&/g, '&amp;')}" title="Gamersify scores" width="100%" height="520" loading="lazy" style="border:0;max-width:420px"></iframe>`;
   const copy = () => navigator.clipboard.writeText(code).then(() => setCopied('Copied.'), () => setCopied('Select the code and copy it.'));
-  const label = 'block text-sm font-semibold text-fg';
   return (
     <div>
       <Heading title='Score widgets'>Show live Gamersify scores on your own site. Pick a tournament, copy the code and paste it into your page.</Heading>
@@ -56,7 +55,7 @@ export function WidgetsPage() {
           <button type='button' onClick={copy} className={primaryButton}>Copy code</button>{copied && <span role='status' className='ms-3 text-muted'>{copied}</span>}
           <p className='text-muted'>The widget updates itself every 30 seconds.</p>
         </div>
-        <iframe key={src} src={src} title='Widget preview' className='h-[520px] w-full max-w-[420px] rounded-xl border border-line' />
+        <iframe key={src} src={src} title='Widget preview' className='h-[520px] w-full max-w-[420px] border border-line' />
       </div>
     </div>
   );
