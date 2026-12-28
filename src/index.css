@@ -218,6 +218,8 @@ html:is([lang='fr'], [lang='pt']) main h1.font-display { line-height: 1.15; }
   .site-menu .menu-link { gap: .5rem; padding-inline: .5rem; font-size: .875rem; }
 }
 @media (max-width: 640px) {
+  /* Some translated buttons are too long for one line on a phone. */
+  main .button, main .button-quiet { white-space: normal; text-align: center; }
   /* Smaller text makes iPhones zoom in when a field is tapped. */
   input, select, textarea { font-size: 16px !important; }
 }
