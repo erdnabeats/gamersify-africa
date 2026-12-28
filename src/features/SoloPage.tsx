@@ -74,7 +74,7 @@ function Entry({ tournament: t, entered, onChange }: { tournament: SoloTournamen
         <div className='grid gap-4 sm:grid-cols-2'>
           <Input label='In-game name' required maxLength={30} autoComplete='off' {...field('inGameName')} />
           <Input label='CODM player UID (optional)' maxLength={40} autoComplete='off' {...field('uid')} />
-          <Input label='WhatsApp or Discord' required maxLength={80} hint='Only the host sees this' {...field('contact')} />
+          <Input label='WhatsApp or Discord' required maxLength={80} hint={t.organiserName ? `Only ${t.organiserName} and Gamersify see this` : 'Only the host sees this'} {...field('contact')} />
           <Input label='Country (optional)' maxLength={40} autoComplete='country-name' {...field('country')} />
         </div>
         {problem}
@@ -109,6 +109,7 @@ export function SoloDetail({ id }: { id: string }) {
   const opponent = next && (next.playerAId === myPlayerId ? next.playerBName : next.playerAName);
   const facts: [string, string][] = [['Starts', formatDateTime(t.date)], ['Players', t.status === 'registration' ? `${players.length} of ${t.maxPlayers}` : String(players.length)], ['Format', '1v1 knockout'], ['Each match', matchLength(t.maps.every)]];
   if (t.prizePool) facts.push(['Prize', t.prizePool]);
+  if (t.organiserName) facts.push(['Organiser', t.organiserName]);
   const played = new Map(matches.map(m => [m.id, m.results?.map(r => `${r.map} ${r.scoreA}–${r.scoreB}`).join(', ')]));
   return (
     <div className='space-y-14'>
@@ -116,6 +117,7 @@ export function SoloDetail({ id }: { id: string }) {
         {back}
         <div><Status status={t.status} /></div>
         <h1 className='mt-3 font-display text-4xl font-bold wrap-anywhere sm:text-5xl lg:text-6xl'>{t.name}</h1>
+        {t.organiserName && <p className='mt-4 max-w-[70ch] text-muted'>This tournament is run by {t.organiserName}, not by Gamersify.</p>}
         {champion && <p className='mt-4 text-xl text-fg'>Champion: <b>{champion.inGameName}</b></p>}
         {t.status === 'registration' && t.date && <div className='on-brand mt-8 max-w-lg'><Countdown to={t.date} /></div>}
         <div className='mt-8'><Facts items={facts} /></div>

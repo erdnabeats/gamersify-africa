@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import type { Prisma, SoloMatch, SoloPlayer, SoloTournament } from '@prisma/client';
 import { error, json, type AuthUser, type RouteContext } from '../lib/http';
 import { prisma } from '../lib/prisma-db';
-import { OWNER_ROLE } from '../lib/staff';
+import { canRun, ORGANISER_ROLE, OWNER_ROLE } from '../lib/staff';
 import { currentFan, type RateLimit } from './fan-auth';
 import { buildBracket, mapsForRound, MAX_PLAYERS, readMaps, readResult, roundName, roundsFor, type SoloMaps } from './solo-rules';
 
@@ -14,12 +14,14 @@ type Options = {
 type Reply = ReturnType<typeof error>;
 
 const NOT_FOUND = 'Tournament not found.';
+// Tournaments one organiser can have unfinished at a time.
+const OPEN_LIMIT = 3;
 const FULL = 'Every place is taken.';
 const text = (value: unknown, max: number) => String(value ?? '').trim().slice(0, max);
 const isOpen = (t: SoloTournament) => ['draft', 'registration'].includes(t.status);
 
 // Who may run a solo tournament, once staffOnly() has let their role in.
-const canRunSolo = (user: AuthUser | null, _tournament: SoloTournament) => Boolean(user);
+const canRunSolo = (user: AuthUser | null, tournament: SoloTournament) => canRun(user, { organiserId: tournament.hostId });
 
 function readPlayer(body: any): { inGameName: string; nameKey: string; uid: string; contact: string; country: string } | string {
   const inGameName = text(body.inGameName, 30).replace(/\s+/g, ' ');
@@ -90,13 +92,13 @@ async function addPlayer(tx: Prisma.TransactionClient, tournament: SoloTournamen
 }
 
 export function soloRoutes({ staffOnly, audit, rateLimit }: Options): Record<string, any[]> {
-  const hosts = staffOnly('Tournament Admin');
+  const hosts = staffOnly('Tournament Admin', ORGANISER_ROLE);
 
   // Locks the tournament, checks the person runs it, makes the change and records it.
   const change = (action: string, run: (context: RouteContext & { tx: Prisma.TransactionClient; tournament: SoloTournament }) => Promise<Reply | string | undefined>) =>
     [...hosts, async (context: RouteContext) => {
       const failed = await withLock(context.params.id, async (tx, tournament) => {
-        if (!canRunSolo(context.user, tournament)) return error('This tournament belongs to another host.', 403);
+        if (!canRunSolo(context.user, tournament)) return error(NOT_FOUND, 404);
         const result = await run({ ...context, tx, tournament });
         return typeof result === 'string' || !result ? { note: result || tournament.name } : result;
       });
@@ -157,24 +159,28 @@ export function soloRoutes({ staffOnly, audit, rateLimit }: Options): Record<str
       });
     }],
 
-    'GET /api/admin/solo': [...hosts, async () => json({ tournaments: await list({}) })],
+    'GET /api/admin/solo': [...hosts, async ({ user }: RouteContext) => json({ tournaments: await list(user?.role === ORGANISER_ROLE ? { hostId: user.userId } : {}) })],
 
     'GET /api/admin/solo/:id': [...hosts, async ({ user, params }: RouteContext) => {
       const data = await load(params.id);
       if (!data) return error(NOT_FOUND, 404);
-      if (!canRunSolo(user, data.tournament)) return error('This tournament belongs to another host.', 403);
+      if (!canRunSolo(user, data.tournament)) return error(NOT_FOUND, 404);
       return json({
         tournament: summary(data.tournament, data.players.length),
         players: data.players.map(({ fanId, nameKey, ...p }) => p),
         matches: data.matches,
-        canDelete: user?.role === OWNER_ROLE || data.tournament.hostId === user?.userId,
+        canDelete: user?.role === OWNER_ROLE || (data.tournament.hostId === user?.userId && (user?.role !== ORGANISER_ROLE || isOpen(data.tournament))),
       });
     }],
 
     'POST /api/admin/solo': [...hosts, async ({ user, body }: RouteContext) => {
       const data = readTournament(body);
       if (typeof data === 'string') return error(data, 400);
-      const { id } = await prisma.soloTournament.create({ data: { ...data, hostId: user?.userId } });
+      const organiser = user?.role === ORGANISER_ROLE;
+      if (organiser && await prisma.soloTournament.count({ where: { hostId: user.userId, status: { not: 'completed' } } }) >= OPEN_LIMIT) {
+        return error(`You can have ${OPEN_LIMIT} unfinished solo tournaments at a time. Finish or delete one first.`, 409);
+      }
+      const { id } = await prisma.soloTournament.create({ data: { ...data, hostId: user?.userId, ...(organiser && { organiserName: user.name || 'Community organiser' }) } });
       await audit(user, 'CREATE', 'solo_tournament', id, data.name);
       return json({ id }, 201);
     }],
@@ -194,6 +200,7 @@ export function soloRoutes({ staffOnly, audit, rateLimit }: Options): Record<str
 
     'DELETE /api/admin/solo/:id': change('DELETE', async ({ tx, tournament, user }) => {
       if (user?.role !== OWNER_ROLE && tournament.hostId !== user?.userId) return error('Only an owner or the person who created this tournament can delete it.', 403);
+      if (user?.role === ORGANISER_ROLE && !isOpen(tournament)) return error('Play has started. Ask Gamersify to delete this tournament.', 409);
       await tx.soloTournament.delete({ where: { id: tournament.id } });
       return tournament.name;
     }),

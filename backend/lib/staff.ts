@@ -25,7 +25,7 @@ export const STAFF_ROLES: Record<string, { summary: string; sections: string[] }
 // Someone from outside Gamersify who runs their own tournaments. This is not a staff
 // role: each route that lets organisers in must also check canRun().
 export const ORGANISER_ROLE = 'Organiser';
-const ORGANISER_SECTIONS = ['overview', 'tournaments', 'royale', 'matches', 'disputes'];
+const ORGANISER_SECTIONS = ['overview', 'tournaments', 'solo', 'royale', 'matches', 'disputes'];
 
 export const canRun = (user: { userId?: string; role?: string } | null | undefined, tournament: { organiserId?: string | null } | null | undefined) =>
   user?.role !== ORGANISER_ROLE || Boolean(tournament && user.userId && tournament.organiserId === user.userId);

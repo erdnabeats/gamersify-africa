@@ -6,8 +6,8 @@ import { parseSender } from '../../backend/lib/email';
 import { buildStats, headToHead, teamRecord, toPublicMatches } from '../../backend/features/match-stats';
 import { fantasyPoints, playerTotals, rankSquads, squadProblem } from '../../backend/features/player-rules';
 import { isOpen, leaderboard, pointsFor, possibleScores } from '../../backend/features/prediction-rules';
+import { buildVeto, DEFAULT_POOLS, playVeto, readPools } from '../../backend/features/pick-ban-rules';
 import { buildBracket, mapsForRound, readMaps, readResult, roundName } from '../../backend/features/solo-rules';
-import { buildVeto, DEFAULT_POOLS, playVeto } from '../../src/features/veto';
 
 const teams = [{ id: 'a', name: 'Alpha' }, { id: 'b', name: 'Bravo' }];
 const tournaments = [{ id: 't', name: 'Lagos Cup', date: '2027-01-01T18:00:00Z', status: 'ongoing', format: 'Single', maxTeams: 4 }];
@@ -68,6 +68,12 @@ test('every veto format ends with the right number of different maps', () => {
 test('teams ban the same number of maps', () => {
   const bans = buildVeto(5, DEFAULT_POOLS).filter(s => s.action === 'ban');
   assert.equal(bans.filter(s => s.team === 0).length, bans.filter(s => s.team === 1).length);
+});
+
+test('a map pool drops repeats and must have enough maps for a best of 5', () => {
+  assert.deepEqual(readPools({ ...DEFAULT_POOLS, Control: [' Raid ', 'raid', ''] }), { ...DEFAULT_POOLS, Control: ['Raid'] });
+  assert.equal(readPools({ ...DEFAULT_POOLS, Hardpoint: ['Summit'] }), 'Hardpoint needs at least 2 different maps.');
+  assert.equal(typeof readPools(null), 'string');
 });
 
 test('possible scores cover every way a series can end', () => {
