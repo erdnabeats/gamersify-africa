@@ -15,7 +15,8 @@ jobs:
   set-admin:
     runs-on: ubuntu-latest
     env:
-      DATABASE_URL: ${{ secrets.SUPABASE_DATABASE_URL }}?uselibpqcompat=true&sslmode=require
+      PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
+      DB_HOST: aws-1-eu-west-2.pooler.supabase.com
       ADMIN_EMAIL: ${{ inputs.email }}
       ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
     steps:
@@ -27,5 +28,9 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      - name: Prepare the database login
+        env:
+          DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+        run: node scripts/database-login.mjs
       - run: npx prisma generate
-      - run: npx tsx backend/set-admin.ts
+      - run: DATABASE_URL="$DATABASE_URL?uselibpqcompat=true&sslmode=require" npx tsx backend/set-admin.ts

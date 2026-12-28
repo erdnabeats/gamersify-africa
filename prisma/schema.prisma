@@ -603,3 +603,16 @@ model OrganiserApplication {
 
   @@map("codm_organiser_applications")
 }
+
+// Waiting for an owner to answer. Accepting one turns it into an AdminUser.
+model AdminApplication {
+  id        String   @id @default(cuid())
+  name      String
+  email     String   @unique
+  phone     String   @default("")
+  role      String
+  about     String
+  createdAt DateTime @default(now())
+
+  @@map("codm_admin_applications")
+}

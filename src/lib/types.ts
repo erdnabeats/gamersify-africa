@@ -46,6 +46,6 @@ export type Match = {
   status: string;
 };
 export type Tier = { id: string; name: string; maxTeams: number; active: boolean };
-export type AdminSection = 'overview' | 'teams' | 'tournaments' | 'matches' | 'transfers' | 'seasons' | 'settings' | 'managers' | 'disputes' | 'commercial' | 'integrity' | 'audit';
+export type AdminSection = 'overview' | 'teams' | 'tournaments' | 'matches' | 'transfers' | 'seasons' | 'settings' | 'managers' | 'admins' | 'disputes' | 'commercial' | 'integrity' | 'audit';
 export type TransferNews = { id: string; title: string; slug: string; summary: string; body: string; category: string; status: string; playerName: string; fromTeam: string; toTeam: string; publishedAt: string; createdAt: string; };
 export type Dashboard = { counts: { teams: number; tournaments: number; matches: number; openMatches: number }; upcomingTournaments: Tournament[]; recentActivity: any[] };

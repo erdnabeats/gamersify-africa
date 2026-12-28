@@ -26,6 +26,7 @@ export const TABLES = {
   awards: 'codm_awards',
   awardVotes: 'codm_award_votes',
   organiserApplications: 'codm_organiser_applications',
+  adminApplications: 'codm_admin_applications',
 } as const;
 
 export const DEFAULT_SETTINGS = {

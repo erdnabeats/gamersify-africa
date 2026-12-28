@@ -10,21 +10,21 @@
 
 ## Set up once
 
-1. Create a Supabase project.
+1. Create a Supabase project. If its **Session pooler** host differs from `DB_HOST` in the two workflow files, change it there.
 2. In GitHub, open Settings > Pages and set the source to **GitHub Actions**.
 3. In Settings > Secrets and variables > Actions, add:
 
    | Kind | Name | Value |
    | --- | --- | --- |
    | Secret | `SUPABASE_ACCESS_TOKEN` | A token from supabase.com/dashboard/account/tokens |
-   | Secret | `SUPABASE_DATABASE_URL` | The **Session pooler** address from the project's Connect button, with the password filled in and nothing after `/postgres` |
+   | Secret | `SUPABASE_DB_PASSWORD` | The database password on its own, from the project's Database settings |
    | Secret | `MAILGUN_API_KEY` | Needed for password reset emails |
    | Variable | `MAILGUN_DOMAIN` | Needed for password reset emails |
    | Variable | `MAILGUN_REGION` | `eu` if the Mailgun account is in Europe |
    | Variable | `SUPABASE_PROJECT_REF` | The project's id. Add this last, because it turns deploys on |
 
 4. Run the **Deploy** workflow.
-5. Add an `ADMIN_PASSWORD` secret (a new password, 12 characters or more), run **Set admin password** with the admin's email, then delete the secret. Only the addresses in `ADMIN_EMAILS` in `backend/index.ts` can use the admin pages.
+5. Add an `ADMIN_PASSWORD` secret (a new password, 12 characters or more), run **Set admin password** with the admin's email, then delete the secret. This is for the owners, whose addresses are in `ADMIN_EMAILS` in `backend/index.ts`. Owners add other admins, and choose what each can do, under **Admins** in the admin area. The roles are in `backend/lib/staff.ts`.
 
 ## Good to know
 

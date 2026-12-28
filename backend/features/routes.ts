@@ -5,10 +5,13 @@ import { fanAuthRoutes, type RateLimit, type SendReset } from './fan-auth';
 import { fanRoutes } from './fan-routes';
 import { buildCalendar } from './ics';
 import { organiserRoutes } from './organiser-routes';
+import { staffRoutes } from './staff-routes';
 import { buildStats, headToHead, teamRecord, toPublicMatches } from './match-stats';
 
 type Options = {
   adminOnly: any[];
+  staffOnly: (...roles: string[]) => any[];
+  owners: string[];
   audit: (user: any, action: string, entity: string, entityId: string, reason?: string) => Promise<void>;
   rateLimit: RateLimit;
   sendReset: SendReset;
@@ -28,10 +31,11 @@ async function loadMatches() {
 
 const publicPlayer = (p: any) => ({ id: p.id, inGameName: p.inGameName, role: p.role, country: p.country || '', teamId: p.teamId });
 
-export function featureRoutes({ adminOnly, audit, rateLimit, sendReset }: Options): Record<string, any[]> {
+export function featureRoutes({ adminOnly, staffOnly, owners, audit, rateLimit, sendReset }: Options): Record<string, any[]> {
   return {
     ...fanAuthRoutes(rateLimit, sendReset),
-    ...fanRoutes({ adminOnly, audit, publicMatches: async () => (await loadMatches()).matches }),
+    ...staffRoutes({ adminOnly, audit, rateLimit, owners }),
+    ...fanRoutes({ adminOnly: staffOnly('Tournament Admin', 'News Editor'), audit, publicMatches: async () => (await loadMatches()).matches }),
 
     ...organiserRoutes({ adminOnly, audit, rateLimit }),
 
@@ -105,7 +109,7 @@ export function featureRoutes({ adminOnly, audit, rateLimit, sendReset }: Option
       res.set('Cache-Control', 'public, max-age=300').type('text/calendar').send(buildCalendar(chosen, chosenTournaments));
     }],
 
-    'PUT /api/admin/matches/:id/schedule': [...adminOnly, async ({ user, params, body }: RouteContext) => {
+    'PUT /api/admin/matches/:id/schedule': [...staffOnly('Tournament Admin', 'Match Admin'), async ({ user, params, body }: RouteContext) => {
       const match = await prisma.match.findFirst({ where: { id: params.id, deletedAt: null } });
       if (!match) return error('Match not found.', 404);
       const scheduledAt = body?.scheduledAt ? new Date(body.scheduledAt) : null;
