@@ -3,6 +3,7 @@ import { ArrowRightIcon, PageIcon } from '../components/icons';
 import { InfinityField } from '../components/InfinityField';
 import { LogoA } from '../components/Logo';
 import { markPath } from '../components/logo-paths';
+import { Scene } from '../components/production-scenes';
 import { Podium, TournamentPoster, Versus } from '../components/match-night';
 import { Empty, Loading, MatchCard, SectionHead, TeamAvatar } from '../components/ui';
 import { api } from '../lib/api';
@@ -124,6 +125,15 @@ export function Home({ tournaments, teams, news, matches, loading }: { tournamen
           <SectionHead title='Tournaments' to='/tournaments' action='All tournaments' />
           {events.length ? <ul className='grid gap-4 md:grid-cols-2 xl:grid-cols-3'>{events.map(t => <li key={t.id} className='grid'><TournamentPoster tournament={t} /></li>)}</ul>
             : loading ? <Loading text='Loading tournaments' /> : !next && <Empty text='New tournaments are listed here when they are announced.' />}
+        </section>
+
+        <section className='on-brand grid overflow-hidden rounded-3xl bg-panel text-fg lg:grid-cols-[1.3fr_1fr]'>
+          <div className='aspect-video lg:aspect-auto lg:min-h-[28rem]'><Scene name='stage' /></div>
+          <div className='flex flex-col items-start justify-center p-6 sm:p-10'>
+            <h2 className='font-display text-2xl font-extrabold sm:text-4xl'>We run events and stream them live</h2>
+            <p className='mt-4 max-w-[44ch] text-lg text-muted'>Planning a gaming event? Gamersify can produce it, put it on stream and keep the crowd busy.</p>
+            <Link to='/event-production' className='button-quiet mt-7'>See event production<ArrowRightIcon size={18} aria-hidden='true' /></Link>
+          </div>
         </section>
 
         {lead && (
