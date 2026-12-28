@@ -199,6 +199,7 @@ main h2.font-display, main h3.font-display { letter-spacing: -.02em; }
 html[lang='ar'] { --font-display: 'Unbounded Variable', 'Alexandria Variable', sans-serif; --font-sans: 'Onest Variable', 'Alexandria Variable', sans-serif; }
 html[lang='ar'] body * { letter-spacing: 0 !important; }
 html[lang='ar'] main .font-display:is(h1, h2, h3) { line-height: 1.5; }
+html[lang='ar'] main h1.font-display { padding-bottom: .2em; }
 /* Room for the accents on French and Portuguese capitals. */
 html:is([lang='fr'], [lang='pt']) main h1.font-display { line-height: 1.15; }
 
