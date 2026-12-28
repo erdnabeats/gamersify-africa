@@ -110,7 +110,7 @@ function Slots({ taken, size }: { taken: number; size: number }) {
 }
 
 // Every tournament gets its own poster, coloured from its name.
-export function TournamentPoster({ tournament: t, feature = false }: { tournament: Tournament; feature?: boolean }) {
+export function TournamentPoster({ tournament: t, feature = false, to = `/tournaments/${t.id}` }: { tournament: Tournament; feature?: boolean; to?: string }) {
   const date = t.date ? new Date(t.date) : null;
   const dated = date && !Number.isNaN(date.getTime()) ? date : null;
   const art = (
@@ -154,7 +154,7 @@ export function TournamentPoster({ tournament: t, feature = false }: { tournamen
     );
   }
   return (
-    <Link to={`/tournaments/${t.id}`} style={style} className='poster on-brand flex min-h-80 flex-col justify-between gap-8 p-6'>
+    <Link to={to} style={style} className='poster on-brand flex min-h-80 flex-col justify-between gap-8 p-6'>
       {art}
       <span className='relative block'>{heading}</span>
       <span className='relative block'>

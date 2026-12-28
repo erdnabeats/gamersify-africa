@@ -50,7 +50,7 @@ export function Choices({ label, value, options, onChange }: { label: string; va
 }
 
 const statusNames: Record<string, string> = {
-  draft: 'Not open yet', registration: 'Registration open', 'check-in': 'Check-in open', ongoing: 'In progress',
+  draft: 'Not open yet', upcoming: 'Coming up', registration: 'Registration open', 'check-in': 'Check-in open', ongoing: 'In progress',
   live: 'Live', ready: 'Ready', 'pending-result': 'Awaiting result',
 };
 

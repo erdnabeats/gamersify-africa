@@ -9,8 +9,8 @@ COPY prisma.config.ts ./
 RUN npm ci
 
 COPY src ./src
-# The prediction, fantasy and stats pages share their rules with the server.
-COPY backend/features/prediction-rules.ts backend/features/player-rules.ts ./backend/features/
+# The prediction, fantasy, stats and battle royale pages share their rules with the server.
+COPY backend/features/prediction-rules.ts backend/features/player-rules.ts backend/features/royale-rules.ts ./backend/features/
 COPY public ./public
 COPY index.html ./
 COPY vite.config.ts ./
