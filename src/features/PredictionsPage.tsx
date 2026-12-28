@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { api } from '../lib/api';
+import { splitColors, versusColors } from '../lib/team-colors';
 import { POINTS, possibleScores, type Score, type Standing } from '../../backend/features/prediction-rules';
 import { FanForm, useFan } from './fan';
 import { formatDay, formatTime, Heading, Logo, Nothing, panel, plainButton, useLoad, Waiting } from './ui';
@@ -17,16 +18,16 @@ function OpenMatch({ item, onPick }: { item: Open; onPick: (score: Score) => voi
   const scores = possibleScores(m.bestOf);
   const row = (name: string, logo: string, options: Score[]) => (
     <div className='flex flex-wrap items-center gap-x-4 gap-y-2'>
-      <span className='flex min-w-0 flex-1 basis-40 items-center gap-3'><Logo name={name} url={logo} size='h-10 w-10' /><strong className='min-w-0 truncate text-fg'>{name}</strong></span>
+      <span className='flex min-w-0 flex-1 basis-40 items-center gap-3'><Logo name={name} url={logo} size='h-12 w-12 text-sm' /><strong className='min-w-0 truncate text-lg text-fg'>{name}</strong></span>
       <span className='flex gap-2'>{options.map(s => {
         const label = `${Math.max(s.scoreA, s.scoreB)}-${Math.min(s.scoreA, s.scoreB)}`;
         const on = same(pick, s);
-        return <button key={label} type='button' aria-pressed={on} aria-label={`${name} to win ${label}`} onClick={() => onPick(s)} className={`min-h-11 min-w-14 rounded-lg px-3 font-bold tabular-nums ${on ? 'bg-brand text-white' : 'bg-raised text-fg hover:outline-2 hover:outline-line'}`}>{label}</button>;
+        return <button key={label} type='button' aria-pressed={on} aria-label={`${name} to win ${label}`} onClick={() => onPick(s)} className={`min-h-12 min-w-16 rounded-xl px-3 font-display font-bold tabular-nums ${on ? 'bg-brand text-white' : 'bg-raised text-fg hover:outline-2 hover:outline-line'}`}>{label}</button>;
       })}</span>
     </div>
   );
   return (
-    <article className={`${panel} p-4 sm:p-5`}>
+    <article style={versusColors(m.teamAName, m.teamBName)} className='match-card p-4 sm:p-6'>
       <p className='mb-4 text-sm text-muted'>{m.tournamentName}, {m.roundName}. {m.scheduledAt ? `Closes ${formatDay(m.scheduledAt)}, ${formatTime(m.scheduledAt)}` : 'Closes when the match starts'}</p>
       <div className='space-y-3'>
         {row(m.teamAName, m.teamALogo, scores.filter(s => s.scoreA > s.scoreB))}
@@ -47,7 +48,8 @@ function Leaderboard({ fanId }: { fanId?: string }) {
   return <>
     <div role='group' aria-label='Period' className='mb-4 flex flex-wrap gap-2'>{([['month', 'This month'], ['all', 'All time']] as const).map(([k, v]) => <button key={k} type='button' aria-pressed={period === k} onClick={() => setPeriod(k)} className='choice'>{v}</button>)}</div>
     {!data ? <Waiting failed={failed} onRetry={reload} /> : !data.top.length ? <Nothing>No points yet. The table fills in after the next result.</Nothing> : <>
-      <ol className={`${panel} divide-y divide-line overflow-hidden`}>{data.top.map(line)}</ol>
+      {data.top.length > 2 && <ol aria-label='Top three' className='podium mx-auto mb-4 max-w-3xl'>{data.top.slice(0, 3).map((r, i) => <li key={r.fanId} className={`podium-${i + 1}`}><b className='mb-3 block px-1 text-center text-sm text-fg wrap-anywhere sm:text-xl'>{r.name}{r.fanId === fanId && ' (you)'}</b><span className='podium-step' style={{ background: splitColors(r.name, 160, 62) }}><b className='font-display text-4xl leading-none font-black sm:text-8xl'><span className='sr-only'>Rank </span>{r.rank}</b><span className='text-center text-sm font-semibold sm:text-base'><b className='block font-display text-sm whitespace-nowrap tabular-nums sm:text-2xl'>{r.points} {r.points === 1 ? 'pt' : 'pts'}</b><span className='sr-only sm:not-sr-only'>{r.exact} exact of {r.played}</span></span></span></li>)}</ol>}
+      {data.top.length !== 3 && <ol className={`${panel} divide-y divide-line overflow-hidden`}>{data.top.slice(data.top.length > 2 ? 3 : 0).map(line)}</ol>}
       {data.me && !data.top.some(r => r.fanId === data.me!.fanId) && <ol className={`${panel} mt-3 overflow-hidden`}>{line(data.me)}</ol>}
     </>}
   </>;

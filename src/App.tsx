@@ -6,7 +6,9 @@ import { pageTitle } from './lib/navigation';
 import { navigate, usePath } from './lib/router';
 import type { AdminSection, Dashboard, Match, Person, Team, Tier, Tournament, TransferNews } from './lib/types';
 import { SiteFooter, SiteHeader } from './components/SiteHeader';
-import { Empty, Input, Loading, SafeImage, Select, TeamAvatar } from './components/ui';
+import { BannerArt } from './components/Logo';
+import { ScoreStrip } from './components/match-night';
+import { Empty, Input, Loading, SafeImage, Select, TeamAvatar, TeamsContext } from './components/ui';
 import { FeaturePage, isFeaturePath, SiteSearch } from './features';
 import { Home } from './pages/Home';
 import { About, Contact, NotFound } from './pages/Info';
@@ -304,9 +306,12 @@ function App() {
   };
 
   return (
+    <TeamsContext value={teams}>
     <div className='site flex min-h-screen flex-col bg-ink text-fg'>
       <a href='#main' className='skip-link'>Skip to content</a>
       <SiteHeader path={path} dark={darkMode} onToggleTheme={() => setDarkMode(v => !v)} account={account} search={<SiteSearch onNavigate={navigate} />} />
+
+      {!['admin', 'manager', 'referee'].includes(section) && <ScoreStrip matches={liveMatches} />}
 
       <main id='main' tabIndex={-1} className='flex-1 outline-none'>
         {loadFailed && (
@@ -317,7 +322,7 @@ function App() {
             </div>
           </div>
         )}
-        {section ? <div className='container py-8 lg:py-14'>{page()}</div>
+        {section ? <div className='relative isolate'><div className='page-stage'><BannerArt /></div><div className='container py-10 lg:py-16'>{page()}</div></div>
           : <Home tournaments={tournaments} teams={rankedTeams} news={transferNews} matches={liveMatches} loading={publicLoading} />}
       </main>
 
@@ -393,6 +398,7 @@ function App() {
         </div>
       )}
     </div>
+    </TeamsContext>
   );
 }
 

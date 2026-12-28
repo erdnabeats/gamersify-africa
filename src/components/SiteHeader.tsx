@@ -108,8 +108,7 @@ export function SiteFooter({ onAdmin, adminLabel }: { onAdmin: () => void; admin
     <footer className='on-brand bg-ink text-fg'>
       <div className='container grid gap-10 py-12 md:grid-cols-[1.2fr_2fr]'>
         <div>
-          <Logo className='h-20 w-auto' />
-          <p className='mt-5 max-w-[36ch] text-muted'>Call of Duty: Mobile tournaments, teams and rankings from across Africa.</p>
+          <p className='max-w-[36ch] text-muted'>Call of Duty: Mobile tournaments, teams and rankings from across Africa.</p>
         </div>
         <nav aria-label='Footer' className='grid grid-cols-2 gap-x-6 gap-y-8 sm:grid-cols-3'>
           {[{ title: 'Compete', items: primaryNav }, ...moreNav].map(group => (
@@ -125,6 +124,7 @@ export function SiteFooter({ onAdmin, adminLabel }: { onAdmin: () => void; admin
           </div>
         </nav>
       </div>
+      <Logo className='mx-auto block w-full max-w-[84rem] px-4 pb-8 opacity-15 sm:px-10' />
     </footer>
   );
 }

@@ -11,7 +11,7 @@ function githubPages(): Plugin {
   return {
     name: 'github-pages',
     closeBundle() {
-      for (const path of [...paths, '/account', '/admin', '/manager', '/embed/matches']) {
+      for (const path of [...paths, '/admin', '/manager', '/embed/matches']) {
         const file = `dist${path}/index.html`;
         mkdirSync(dirname(file), { recursive: true });
         cpSync('dist/index.html', file);

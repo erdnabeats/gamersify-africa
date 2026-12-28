@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Empty, Loading, MatchCard, PageHead } from '../components/ui';
+import { Versus } from '../components/match-night';
 import { api } from '../lib/api';
 import { inPlayOrder } from '../lib/format';
 import { Link } from '../lib/router';
@@ -41,8 +42,8 @@ export function Live() {
             return list.length > 0 && (
               <section key={title}>
                 <h2 className='mb-4 font-display text-2xl font-bold'>{title}</h2>
-                <div className='grid gap-4 md:grid-cols-2 xl:grid-cols-3'>
-                  {list.map(m => (
+                <div className={title === 'Playing now' ? 'space-y-4' : 'grid gap-4 md:grid-cols-2 xl:grid-cols-3'}>
+                  {list.map(m => title === 'Playing now' && !m.technicalPause ? <Versus key={m.id} match={m} /> : (
                     <Link key={m.id} to={`/tournaments/${m.tournamentId}`} className='block rounded-xl'>
                       <MatchCard match={m}>
                         {m.teamAId && m.teamBId && m.status !== 'live' && <p className='mt-4 text-sm text-muted'>{m.teamAReady && m.teamBReady ? 'Both teams are ready' : m.teamAReady ? `${m.teamAName} are ready` : m.teamBReady ? `${m.teamBName} are ready` : 'Waiting for both teams'}</p>}

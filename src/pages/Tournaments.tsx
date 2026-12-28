@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { BackLink, Bracket, Choices, Empty, Loading, MatchCard, PageHead, SectionHead, Status, TeamAvatar } from '../components/ui';
+import { BackLink, Bracket, Choices, Empty, Loading, PageHead, SectionHead, Status, TeamAvatar } from '../components/ui';
+import { Countdown, TournamentPoster, Versus } from '../components/match-night';
 import { Facts } from '../components/page-parts';
 import { api } from '../lib/api';
 import { formatDateTime, inPlayOrder, withTeamNames, withTier } from '../lib/format';
@@ -31,13 +32,8 @@ export function Tournaments({ tournaments, teams, loading }: { tournaments: Tour
       {visible.length ? (
         <ul className='grid gap-4 md:grid-cols-2 xl:grid-cols-3'>
           {visible.map(t => (
-            <li key={t.id}>
-              <Link to={`/tournaments/${t.id}`} className='card-link flex h-full flex-col'>
-                <span className='mb-3'><Status status={t.status} /></span>
-                <b className='font-display text-2xl leading-tight'>{t.name}</b>
-                <span className='mt-2 text-muted'>{formatDateTime(t.date)}</span>
-                <span className='mt-6 text-sm text-muted'>{t.participants?.length || 0} of {t.bracketSize} teams, {t.format.toLowerCase()}, {t.type === 'General' ? 'open to all tiers' : t.type}</span>
-              </Link>
+            <li key={t.id} className='grid'>
+              <TournamentPoster tournament={t} />
             </li>
           ))}
         </ul>
@@ -89,13 +85,14 @@ export function TournamentDetail({ id }: { id: string }) {
           </div>
           {tournament.status === 'registration' && <Link to='/manager' className='button'>Enter your team</Link>}
         </div>
+        {['registration', 'check-in'].includes(tournament.status) && <div className='mt-8 max-w-lg'><Countdown to={tournament.date} /></div>}
         <div className='mt-8'><Facts items={facts} /></div>
       </div>
 
       {shown.length > 0 && (
         <section>
           <SectionHead title={live.length ? 'Playing now' : 'Next matches'} />
-          <div className='grid gap-4 md:grid-cols-2 xl:grid-cols-3'>{shown.map(m => <MatchCard key={m.id} match={m} />)}</div>
+          <div className='space-y-4'>{shown.map(m => <Versus key={m.id} match={m} />)}</div>
         </section>
       )}
 
