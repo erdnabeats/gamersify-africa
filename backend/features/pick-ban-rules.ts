@@ -1,4 +1,4 @@
-// Rules for the pick and ban tool, kept apart from the screen so they can be tested.
+// Rules for picking and banning maps, shared by the server and the pages.
 
 export type Mode = 'Hardpoint' | 'Search and Destroy' | 'Control';
 export type Pools = Record<Mode, string[]>;
@@ -10,6 +10,8 @@ export const DEFAULT_POOLS: Pools = {
   'Search and Destroy': ['Coastal', 'Tunisia', 'Slums', 'Firing Range', 'Meltdown'],
   Control: ['Raid', 'Crossroads Strike', 'Standoff'],
 };
+
+export const MODES = Object.keys(DEFAULT_POOLS) as Mode[];
 
 export const MODE_ORDER: Record<number, Mode[]> = {
   1: ['Search and Destroy'],
@@ -47,6 +49,32 @@ export function buildVeto(bestOf: number, pools: Pools): Step[] {
   }
   return steps;
 }
+
+// Reads the maps an admin typed. Gives back a sentence when they cannot be used.
+export function readPools(value: any): Pools | string {
+  const pools = {} as Pools;
+  for (const mode of MODES) {
+    const maps = Array.isArray(value?.[mode]) ? value[mode].map((map: unknown) => String(map).trim()).filter(Boolean) : [];
+    pools[mode] = maps.filter((map: string, i: number) => maps.findIndex((other: string) => other.toLowerCase() === map.toLowerCase()) === i);
+    const needed = Math.max(...Object.keys(MODE_ORDER).map(bestOf => gamesPerMode(Number(bestOf), mode)));
+    if (pools[mode].length < needed) return `${mode} needs at least ${needed} ${needed === 1 ? 'map' : 'different maps'}.`;
+    if (pools[mode].length > 12 || pools[mode].some(map => map.length > 40)) return `${mode} can have up to 12 maps, with names of up to 40 letters.`;
+  }
+  return pools;
+}
+
+// What the pages get. `teams` is in the order they take turns.
+export type PickBan = {
+  id: string;
+  matchId: string;
+  teams: { id: string; name: string }[];
+  bestOf: number;
+  pools: Pools;
+  choices: string[];
+  done: boolean;
+};
+
+export const stateOf = ({ bestOf, pools, choices }: Pick<PickBan, 'bestOf' | 'pools' | 'choices'>) => playVeto(buildVeto(bestOf, pools), pools, choices);
 
 // Replays the choices made so far. When one map is left, it is played without anyone picking it.
 export function playVeto(steps: Step[], pools: Pools, choices: string[]) {

@@ -4,12 +4,14 @@ import { api } from '../lib/api';
 import { versusColors } from '../lib/team-colors';
 import { dayKey, field, FollowButton, formatDay, formatTime, isFinished, Logo, MatchRow, panel, plainButton, primaryButton, statusLabel, useLoad, Waiting } from './ui';
 import { MatchPlayerStats, PlayerStatsForm, type MatchStat } from './MatchPlayerStats';
+import { SetMaps } from './PickBanPage';
 import { share } from './share';
 import { siteUrl } from '../lib/site';
+import type { PickBan } from '../../backend/features/pick-ban-rules';
 import type { PageProps, PublicMatch, TeamRecord } from './types';
 
 type Side = { record: TeamRecord; players: { id: string; inGameName: string; role: string; country: string }[] } | null;
-type MatchData = { match: PublicMatch; teamA: Side; teamB: Side; headToHead: { meetings: PublicMatch[]; winsA: number; winsB: number } | null; playerStats: MatchStat[] };
+type MatchData = { match: PublicMatch; teamA: Side; teamB: Side; headToHead: { meetings: PublicMatch[]; winsA: number; winsB: number } | null; playerStats: MatchStat[]; pickBan: PickBan | null };
 
 export function Form({ results }: { results: ('W' | 'L')[] }) {
   if (!results.length) return <span className='text-muted'>No matches yet</span>;
@@ -45,7 +47,7 @@ export function MatchPage({ matchId, isAdmin, onNavigate }: PageProps & { matchI
   const [shared, setShared] = useState('');
   const back = <button type='button' onClick={() => onNavigate('/matches')} className={`${plainButton} mb-5`}>All matches</button>;
   if (!data) return <>{back}<Waiting failed={failed} onRetry={reload} /></>;
-  const { match: m, teamA, teamB, headToHead, playerStats } = data;
+  const { match: m, teamA, teamB, headToHead, playerStats, pickBan } = data;
   const maps = m.mapResults.filter(r => r.teamAWins || r.teamBWins);
   const started = isFinished(m) || ['live', 'pending-result'].includes(m.status);
 
@@ -93,6 +95,7 @@ export function MatchPage({ matchId, isAdmin, onNavigate }: PageProps & { matchI
       </section>
       {isAdmin && <ScheduleForm match={m} onSaved={reload} />}
       {isAdmin && (teamA || teamB) && <PlayerStatsForm match={m} rosters={[...(teamA?.players ?? []), ...(teamB?.players ?? [])]} stats={playerStats} onSaved={reload} />}
+      {pickBan && <section className='mb-6'><h2 className='mb-2 text-lg font-display font-bold text-fg'>Maps for this match</h2><div className={`${panel} px-4`}><SetMaps pickBan={pickBan} /></div></section>}
       <MatchPlayerStats match={m} stats={playerStats} />
       {maps.length > 0 && <section className='mb-6'><h2 className='mb-2 text-lg font-display font-bold text-fg'>Maps won by mode</h2><ul className={`${panel} divide-y divide-line`}>{maps.map(r => <li key={r.mode} className='flex items-center justify-between gap-3 px-4 py-3 text-fg'><strong className='w-8 tabular-nums'>{r.teamAWins}</strong><span className='text-muted'>{r.mode}</span><strong className='w-8 text-end tabular-nums'>{r.teamBWins}</strong></li>)}</ul></section>}
       <div className='mb-6 flex flex-col gap-4 md:flex-row'><div className='min-w-0 flex-1'>{details(m.teamAName, teamA)}</div><div className='min-w-0 flex-1'>{details(m.teamBName, teamB)}</div></div>

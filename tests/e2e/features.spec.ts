@@ -84,13 +84,11 @@ test('the home page leads to event production', async ({ page }) => {
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });
 
-test('a full pick and ban ends with every game set', async ({ page }) => {
+test('visitors cannot pick and ban, and are asked to sign in', async ({ page }) => {
   await page.goto('/pick-and-ban');
-  await page.getByRole('button', { name: 'Best of 3' }).click();
-  await page.getByRole('button', { name: 'Start', exact: true }).click();
-  const finished = page.getByRole('heading', { name: 'Maps are set' });
-  for (let i = 0; i < 40 && !(await finished.isVisible()); i++) await page.locator('main section').first().getByRole('button').first().click();
-  await expect(page.locator('main')).toContainText('Game 3');
+  await expect(page.getByRole('button', { name: 'Start', exact: true })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Team manager sign-in' }).click();
+  await expect(page.getByRole('dialog', { name: 'Sign in' })).toBeVisible();
 });
 
 test('a pick made before signing in is saved after signing up', async ({ page }) => {
