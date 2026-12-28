@@ -1,7 +1,11 @@
-import { useState, type ReactNode } from 'react';
+import { createContext, useContext, useState, type ReactNode } from 'react';
 import { bracketOrder } from '../lib/format';
 import { Link } from '../lib/router';
+import { initials, splitColors, versusColors } from '../lib/team-colors';
 import type { Match, Person, Player, Team } from '../lib/types';
+
+// Match records carry ids and names only; this finds the uploaded logo.
+export const TeamsContext = createContext<Team[]>([]);
 
 export function PageHead({ title, subtitle, children }: { title: string; subtitle?: string; children?: ReactNode }) {
   return (
@@ -17,8 +21,8 @@ export function PageHead({ title, subtitle, children }: { title: string; subtitl
 
 export function SectionHead({ title, to, action }: { title: string; to?: string; action?: string }) {
   return (
-    <div className='mb-4 flex items-baseline justify-between gap-4'>
-      <h2 className='font-display text-2xl font-bold sm:text-3xl'>{title}</h2>
+    <div className='mb-6 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1'>
+      <h2 className='font-display text-2xl font-bold sm:text-4xl'>{title}</h2>
       {to && <Link to={to} className='text-link shrink-0'>{action}</Link>}
     </div>
   );
@@ -55,7 +59,7 @@ export function statusName(status: string) {
 
 export function Status({ status }: { status: string }) {
   const tone = status === 'live' ? 'bg-brand text-white' : ['registration', 'check-in', 'ongoing', 'ready'].includes(status) ? 'bg-raised text-ok' : 'bg-raised text-muted';
-  return <span className={`inline-block whitespace-nowrap rounded-md px-2 py-0.5 text-sm font-semibold ${tone}`}>{statusName(status)}</span>;
+  return <span className={`inline-block shrink-0 whitespace-nowrap rounded-full px-3 py-1 text-sm font-semibold ${tone}`}>{statusName(status)}</span>;
 }
 
 // Both sides of a match as scoreboard lines. The winner stays bright.
@@ -65,19 +69,19 @@ export function MatchCard({ match, compact = false, children }: { match: Match; 
     const lost = match.status === 'completed' && Boolean(match.winnerId) && match.winnerId !== id;
     return (
       <div className={`flex items-center gap-3 ${lost ? 'text-muted' : 'text-fg'}`}>
-        {!compact && <TeamAvatar team={{ name: name || '?' } as Team} />}
+        <TeamAvatar team={{ id: id || '', name: name || 'TBD' } as Team} size={compact ? 'h-7 w-7 text-[.6rem]' : undefined} />
         <span className='min-w-0 flex-1 truncate font-semibold'>{name || 'TBD'}</span>
         <b className={`font-display tabular-nums ${compact ? 'text-lg' : 'text-2xl'}`}>{played ? score ?? 0 : '–'}</b>
       </div>
     );
   };
   return (
-    <article className={`rounded-xl bg-panel ${compact ? 'p-3' : 'p-4 sm:p-5'}`}>
+    <article style={versusColors(match.teamAName, match.teamBName)} className={`match-card ${compact ? 'p-3' : 'p-4 sm:p-5'}`}>
       <div className='mb-3 flex items-center justify-between gap-3 text-sm text-muted'>
         <span className='truncate'>{compact ? `Match ${match.matchNumber || `${match.round}-${match.slot + 1}`}` : [match.tournamentName, match.roundName].filter(Boolean).join(', ') || 'Match'}</span>
         <Status status={match.status} />
       </div>
-      <div className={compact ? 'space-y-1' : 'space-y-3'}>
+      <div className={compact ? 'space-y-1.5' : 'space-y-3'}>
         {side(match.teamAId, match.teamAName, match.scoreA)}
         {side(match.teamBId, match.teamBName, match.scoreB)}
       </div>
@@ -100,12 +104,17 @@ export function SafeImage({ src, alt, className, fallback }: { src?: string; alt
   return src && src !== failedSrc ? <img src={src} alt={alt} className={className} onError={() => setFailedSrc(src)} /> : <>{fallback}</>;
 }
 
-export function TeamAvatar({ team, large = false }: { team: Team; large?: boolean }) {
-  return <SafeImage src={team.logoUrl} alt='' className={`shrink-0 rounded-lg object-cover ${large ? 'h-14 w-14' : 'h-10 w-10'}`} fallback={<div className={`grid shrink-0 place-items-center rounded-lg bg-violet font-display font-bold text-white ${large ? 'h-14 w-14 text-xl' : 'h-10 w-10'}`}>{team.name.slice(0, 1).toUpperCase()}</div>} />;
+// The uploaded logo, or a crest in the team's own colours.
+export function TeamAvatar({ team, large = false, size }: { team: Team; large?: boolean; size?: string }) {
+  const teams = useContext(TeamsContext);
+  const box = size || (large ? 'h-16 w-16 text-xl' : 'h-11 w-11 text-sm');
+  const logo = team.logoUrl || (team.id && teams.find(t => t.id === team.id)?.logoUrl) || undefined;
+  if (team.name === 'TBD') return <span aria-hidden='true' className={`crest bg-raised text-muted ${box}`}>?</span>;
+  return <SafeImage src={logo} alt='' className={`shrink-0 rounded-xl object-cover ${box}`} fallback={<span aria-hidden='true' style={{ background: splitColors(team.name) }} className={`crest text-white ${box}`}>{initials(team.name)}</span>} />;
 }
 
 export function PlayerAvatar({ player, size = 'h-10 w-10' }: { player: Person | Player; size?: string }) {
-  return <SafeImage src={player.photoUrl} alt={`${player.inGameName} profile`} className={`${size} shrink-0 rounded-full border border-line object-cover`} fallback={<div className={`${size} grid shrink-0 place-items-center rounded-full bg-raised text-fg text-sm font-bold`}>{player.inGameName.slice(0,1).toUpperCase()}</div>} />;
+  return <SafeImage src={player.photoUrl} alt={`${player.inGameName} profile`} className={`${size} shrink-0 rounded-full border border-line object-cover`} fallback={<div className={`${size} grid shrink-0 place-items-center rounded-full font-display text-sm font-bold text-white`} style={{ background: splitColors(player.inGameName) }}>{player.inGameName.slice(0,1).toUpperCase()}</div>} />;
 }
 
 export function Bracket({ matches }: { matches: Match[] }) {
@@ -130,17 +139,18 @@ export function Bracket({ matches }: { matches: Match[] }) {
         <div className='mb-3 flex items-center justify-between gap-2'><p className='truncate text-sm font-bold text-fg'>{active.name}</p>{multiple && <span className='shrink-0 text-xs capitalize text-muted'>{active.bracket}</span>}</div>
         <div className='space-y-3'>{matches.filter(m => (m.bracket || 'winners') === active.bracket && m.round === active.round).map(m => <MatchCard key={m.id} match={m} compact />)}</div>
       </div>
-      <div className='hidden gap-4 overflow-x-auto pb-2 sm:flex'>
-        {groups.map(group => {
-          const groupMatches = matches.filter(m => (m.bracket || 'winners') === group.bracket && m.round === group.round);
+      <div className='hidden overflow-x-auto pb-2 sm:flex'>
+        {groups.map((group, index) => {
+          const inGroup = (g?: typeof group) => g ? matches.filter(m => (m.bracket || 'winners') === g.bracket && m.round === g.round) : [];
+          const list = inGroup(group);
+          const next = groups[index + 1];
+          // Draw lines only where two matches really feed the next one.
+          const feeds = next?.bracket === group.bracket && list.length === inGroup(next).length * 2;
           return (
-            <div key={`${group.bracket}-${group.round}`} className='flex w-[260px] shrink-0 flex-col'>
-              <div className='mb-2 flex items-center justify-between gap-2'>
-                <p className='truncate text-sm font-bold text-fg'>{group.name}</p>
-                {multiple && <span className='shrink-0 text-xs capitalize text-muted'>{group.bracket}</span>}
-              </div>
-              <div className='flex flex-1 flex-col justify-around gap-3'>
-                {groupMatches.map(m => <MatchCard key={m.id} match={m} compact />)}
+            <div key={`${group.bracket}-${group.round}`} className='flex w-[300px] shrink-0 flex-col'>
+              <p className='mb-3 truncate pr-8 font-display text-sm font-bold text-fg'>{group.name}{multiple && <span className='ml-2 font-sans font-normal capitalize text-muted'>{group.bracket}</span>}</p>
+              <div className='flex flex-1 flex-col'>
+                {list.map(m => <div key={m.id} className={`bracket-slot ${feeds ? 'bracket-feeds' : ''}`}><div className='w-full'><MatchCard match={m} compact /></div></div>)}
               </div>
             </div>
           );

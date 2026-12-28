@@ -31,3 +31,5 @@ export function pageTitle(path: string) {
   const item = items.find(entry => isCurrent(path, entry.path));
   return item ? `${item.label} | Gamersify` : 'Gamersify | CODM Esports Tournament Arena';
 }
+
+export const findPage = (path: string) => [...primaryNav, ...moreNav.flatMap(group => group.items)].find(item => item.path === path);

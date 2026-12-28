@@ -1,118 +1,161 @@
+import { useEffect, useState } from 'react';
 import { ArrowRight } from 'lucide-react';
-import { BannerArt, LogoA } from '../components/Logo';
-import { Empty, Loading, MatchCard, SectionHead, Status, TeamAvatar } from '../components/ui';
-import { formatDateTime, formatNewsDate } from '../lib/format';
+import { InfinityField } from '../components/InfinityField';
+import { LogoA } from '../components/Logo';
+import { markPath } from '../components/logo-paths';
+import { Podium, TournamentPoster, Versus } from '../components/match-night';
+import { Empty, Loading, MatchCard, SectionHead, TeamAvatar } from '../components/ui';
+import { api } from '../lib/api';
+import { formatNewsDate, inPlayOrder, withTeamNames } from '../lib/format';
+import { findPage } from '../lib/navigation';
 import { Link } from '../lib/router';
 import type { Match, Team, Tournament, TransferNews } from '../lib/types';
 
 const eventOrder = ['ongoing', 'check-in', 'registration', 'draft', 'completed', 'cancelled'];
 
+function Mark({ className }: { className: string }) {
+  return <svg viewBox='224 0 250 104' aria-hidden='true' className={className}><path d={markPath} fill='currentColor' fillRule='evenodd' /></svg>;
+}
+
 export function Home({ tournaments, teams, news, matches, loading }: { tournaments: Tournament[]; teams: Team[]; news: TransferNews[]; matches: Match[]; loading: boolean }) {
   const live = matches.filter(m => ['live', 'ready', 'pending-result'].includes(m.status)).sort((a, b) => Number(b.status === 'live') - Number(a.status === 'live'));
   // A fixture with no teams yet tells a visitor nothing.
   const upcoming = matches.filter(m => m.status === 'scheduled' && m.teamAId && m.teamBId);
-  const [featured, ...others] = [...live, ...upcoming];
-  const events = [...tournaments].sort((a, b) => eventOrder.indexOf(a.status) - eventOrder.indexOf(b.status)).slice(0, 4);
-  const open = tournaments.find(t => t.status === 'registration');
+
+  // The newest results, so the page has scores on days without a match.
+  const [results, setResults] = useState<Match[]>([]);
+  const source = tournaments.find(t => t.status === 'ongoing')
+    || [...tournaments].filter(t => t.status === 'completed').sort((a, b) => Date.parse(b.date) - Date.parse(a.date))[0];
+  const sourceId = source?.id;
+  useEffect(() => {
+    if (!sourceId) return;
+    let active = true;
+    api.get(`/api/public/tournaments/${sourceId}/bracket`)
+      .then(r => { if (active) setResults(inPlayOrder(r.data.matches || []).filter(m => m.status === 'completed' && m.teamAId && m.teamBId).reverse()); })
+      .catch(() => { if (active) setResults([]); });
+    return () => { active = false; };
+  }, [sourceId]);
+  const finished = withTeamNames(results, teams).map(m => ({ ...m, tournamentName: m.tournamentName || source?.name }));
+
+  const [featured, ...others] = [...live, ...upcoming, ...finished];
+  const heading = live.length ? 'Playing now' : upcoming.length ? 'Next match' : 'Last result';
+  const next = tournaments.filter(t => ['registration', 'check-in'].includes(t.status) && Date.parse(t.date) > Date.now()).sort((a, b) => Date.parse(a.date) - Date.parse(b.date))[0];
+  const events = tournaments.filter(t => t.id !== next?.id && t.status !== 'cancelled').sort((a, b) => eventOrder.indexOf(a.status) - eventOrder.indexOf(b.status)).slice(0, 3);
+  const podium = teams.length > 2 ? 3 : 0;
   const [lead, ...stories] = news.slice(0, 4);
+  const fanPages = ([
+    ['/predictions', 'Call the winners', 'Predict matches and climb the leaderboard.'],
+    ['/awards', 'Vote in the awards', 'Pick the players and teams who earned it.'],
+  ] as const).filter(([path]) => findPage(path));
 
   return (
     <>
       <section className='on-brand relative isolate overflow-hidden bg-ink text-fg'>
-        <BannerArt />
-        <div className='container relative grid items-center gap-10 py-14 sm:py-20 lg:min-h-[34rem] lg:grid-cols-[1.3fr_1fr] lg:gap-16'>
-          <div>
-            <h1 className='font-display text-[2.75rem] font-bold leading-none sm:text-6xl xl:text-7xl'>
+        <InfinityField className='absolute inset-x-0 top-0 -z-10 h-[36svh] w-full sm:h-[70%] lg:left-[26%] lg:h-[88%] lg:w-[84%]' />
+        <div className='container flex min-h-[calc(100svh-8.5rem)] flex-col justify-between gap-12 pt-[31svh] pb-8 sm:pt-28 lg:min-h-[min(58rem,calc(100svh-9rem))] lg:pt-20 lg:pb-12'>
+          <div className='arrive'>
+            <h1 className='hero-title font-display font-black'>
               <span className='sr-only'>Africa’s home of competition</span>
-              <span aria-hidden='true'><LogoA />frica’s home of competition</span>
+              <span aria-hidden='true'><LogoA />frica’s<br />home of<br />competition</span>
             </h1>
-            <p className='mt-6 max-w-[46ch] text-lg'>Matches, rankings, teams and tournament history for the African Call of Duty: Mobile scene.</p>
-            <div className='mt-8 flex flex-wrap gap-3'>
+            <p className='mt-6 max-w-[44ch] text-lg sm:text-xl'>Matches, rankings, teams and tournament history for the African Call of Duty: Mobile scene.</p>
+            <div className='mt-7 flex flex-wrap gap-3'>
               <Link to='/tournaments' className='button'>Find a tournament</Link>
-              <Link to='/rankings' className='button-quiet bg-ink'>See the rankings</Link>
+              <Link to='/rankings' className='button-quiet bg-ink/60'>See the rankings</Link>
             </div>
           </div>
-          {featured && (
-            <Link to={`/tournaments/${featured.tournamentId}`} className='block rounded-xl'>
-              <h2 className='mb-3 font-display text-xl font-bold'>{featured.status === 'live' ? 'On now' : 'Next up'}</h2>
-              <MatchCard match={featured} />
-            </Link>
-          )}
+          {featured && <div className='arrive' style={{ animationDelay: '.15s' }}><Versus match={featured} title={heading} /></div>}
         </div>
       </section>
 
-      <div className='container space-y-16 py-12 lg:space-y-24 lg:py-20'>
+      <div className='container space-y-20 py-16 lg:space-y-32 lg:py-28'>
+        {next && <section aria-label='Next tournament'><TournamentPoster tournament={next} feature /></section>}
+
         {others.length > 0 && (
           <section>
-            <SectionHead title='More matches' to='/live' action='All live matches' />
-            <div className='grid gap-4 md:grid-cols-2 xl:grid-cols-3'>
-              {others.slice(0, 3).map(m => <Link key={m.id} to={`/tournaments/${m.tournamentId}`} className='block rounded-xl'><MatchCard match={m} /></Link>)}
+            <SectionHead title='Around the matches' to='/live' action='All live matches' />
+            <div className='swipe-row'>
+              {others.slice(0, 8).map(m => <Link key={m.id} to={`/tournaments/${m.tournamentId}`} className='block rounded-2xl'><MatchCard match={m} /></Link>)}
             </div>
           </section>
         )}
 
-        <div className='grid gap-16 lg:grid-cols-[1.3fr_1fr] lg:gap-12'>
-          <section>
-            <SectionHead title='Africa rankings' to='/rankings' action='Full rankings' />
-            {teams.length ? (
-              <ol className='rounded-xl bg-panel p-2'>
-                {teams.slice(0, 5).map((t, i) => (
-                  <li key={t.id}>
-                    <Link to={`/teams/${t.id}`} className='row-link grid-cols-[1.75rem_auto_minmax(0,1fr)_auto]'>
-                      <span className={`font-display text-xl font-bold tabular-nums ${i === 0 ? 'text-accent' : 'text-muted'}`}>{i + 1}</span>
-                      <TeamAvatar team={t} />
-                      <span className='min-w-0'><b className='block truncate'>{t.name}</b><span className='block truncate text-sm text-muted'>{t.region || 'Africa'}, {t.tier}</span></span>
-                      <span className='text-right'><b className='font-display text-xl tabular-nums'>{t.points}</b><span className='block text-sm text-muted'>points</span></span>
-                    </Link>
-                  </li>
-                ))}
-              </ol>
-            ) : loading ? <Loading text='Loading rankings' /> : <Empty text='Teams appear here once they are registered.' />}
-          </section>
+        <section>
+          <SectionHead title='Who runs Africa' to='/rankings' action='Full rankings' />
+          {teams.length ? (
+            <div className={podium ? 'grid items-end gap-6 lg:grid-cols-[1.5fr_1fr] lg:gap-10' : ''}>
+              {podium > 0 && <Podium teams={teams} />}
+              {teams.length > podium && (
+                <ol start={podium + 1} className='rounded-2xl bg-panel p-2'>
+                  {teams.slice(podium, podium + 5).map((t, i) => (
+                    <li key={t.id}>
+                      <Link to={`/teams/${t.id}`} className='row-link grid-cols-[1.75rem_auto_minmax(0,1fr)_auto]'>
+                        <span className='font-display text-lg font-bold tabular-nums text-muted'>{podium + i + 1}</span>
+                        <TeamAvatar team={t} />
+                        <span className='min-w-0'><b className='block truncate'>{t.name}</b><span className='block truncate text-sm text-muted'>{[t.region || 'Africa', t.tier].filter(Boolean).join(', ')}</span></span>
+                        <b className='font-display text-lg tabular-nums'>{t.points}</b>
+                      </Link>
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </div>
+          ) : loading ? <Loading text='Loading rankings' /> : <Empty text='No teams are ranked yet.' />}
+        </section>
 
-          <section>
-            <SectionHead title='Tournaments' to='/tournaments' action='All tournaments' />
-            {events.length ? (
-              <ul className='space-y-3'>
-                {events.map(t => (
-                  <li key={t.id}>
-                    <Link to={`/tournaments/${t.id}`} className='card-link'>
-                      <span className='flex items-start justify-between gap-3'><b className='text-lg leading-snug'>{t.name}</b><Status status={t.status} /></span>
-                      <span className='mt-1 block text-sm text-muted'>{formatDateTime(t.date)}, {t.participants?.length || 0} of {t.bracketSize} teams</span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            ) : loading ? <Loading text='Loading tournaments' /> : <Empty text='New tournaments are listed here when they are announced.' />}
+        {fanPages.length > 0 && (
+          <section aria-label='For fans' className='grid gap-4 md:grid-cols-2'>
+            {fanPages.map(([path, title, text], i) => (
+              <Link key={path} to={path} style={{ background: i ? '#b0186a' : '#5636d6' }} className='poster p-7 sm:p-10'>
+                <h2 className='font-display text-2xl font-extrabold sm:text-4xl'>{title}</h2>
+                <p className='mt-3 flex items-center justify-between gap-4 text-lg'>{text}<ArrowRight aria-hidden='true' className='shrink-0' /></p>
+              </Link>
+            ))}
           </section>
-        </div>
+        )}
+
+        <section>
+          <SectionHead title='Tournaments' to='/tournaments' action='All tournaments' />
+          {events.length ? <ul className='grid gap-4 md:grid-cols-2 xl:grid-cols-3'>{events.map(t => <li key={t.id} className='grid'><TournamentPoster tournament={t} /></li>)}</ul>
+            : loading ? <Loading text='Loading tournaments' /> : !next && <Empty text='New tournaments are listed here when they are announced.' />}
+        </section>
 
         {lead && (
           <section>
             <SectionHead title='Transfer news' to='/news' action='All news' />
-            <div className='grid gap-x-12 gap-y-8 lg:grid-cols-[1.3fr_1fr]'>
-              <article className='rounded-xl bg-panel p-6 sm:p-8'>
-                <p className='text-sm text-muted'>{formatNewsDate(lead.publishedAt)}</p>
-                <h3 className='mt-2 font-display text-2xl font-bold sm:text-3xl'>{lead.title}</h3>
-                <p className='mt-3 max-w-[60ch] text-muted'>{lead.summary}</p>
-              </article>
+            <div className='grid gap-4 lg:grid-cols-[1.4fr_1fr]'>
+              <Link to='/news' className='card-link flex flex-col justify-between gap-10 p-6 sm:p-10'>
+                {(lead.fromTeam || lead.toTeam) && (
+                  <span className='flex items-center gap-4'>
+                    {lead.fromTeam && <TeamAvatar team={{ name: lead.fromTeam } as Team} size='h-16 w-16 text-xl sm:h-20 sm:w-20 sm:text-2xl' />}
+                    {lead.fromTeam && lead.toTeam && <ArrowRight size={36} aria-hidden='true' className='text-accent' />}
+                    {lead.toTeam && <TeamAvatar team={{ name: lead.toTeam } as Team} size='h-16 w-16 text-xl sm:h-20 sm:w-20 sm:text-2xl' />}
+                  </span>
+                )}
+                <span>
+                  <span className='text-sm text-muted'>{formatNewsDate(lead.publishedAt)}</span>
+                  <h3 className='mt-2 font-display text-2xl font-bold wrap-anywhere sm:text-4xl'>{lead.title}</h3>
+                  <span className='mt-4 block max-w-[60ch] text-muted'>{lead.summary}</span>
+                </span>
+              </Link>
               {stories.length > 0 && (
-                <ul className='space-y-6 self-center'>
-                  {stories.map(item => <li key={item.id}><p className='text-sm text-muted'>{formatNewsDate(item.publishedAt)}</p><h3 className='mt-1 text-lg font-semibold'>{item.title}</h3></li>)}
+                <ul className='grid gap-4'>
+                  {stories.map(item => <li key={item.id} className='grid'><Link to='/news' className='card-link'><span className='text-sm text-muted'>{formatNewsDate(item.publishedAt)}</span><h3 className='mt-1 text-lg font-bold'>{item.title}</h3></Link></li>)}
                 </ul>
               )}
             </div>
           </section>
         )}
-
-        <section className='flex flex-wrap items-center justify-between gap-6 rounded-xl bg-raised p-6 sm:p-10'>
-          <div>
-            <h2 className='font-display text-2xl font-bold sm:text-3xl'>Do you run a team?</h2>
-            <p className='mt-2 max-w-[56ch] text-muted'>{open ? `Registration is open for ${open.name}. ` : ''}Apply for a manager account to enter tournaments, update your roster and report results.</p>
-          </div>
-          <Link to='/manager' className='button'>Go to team portal<ArrowRight size={18} aria-hidden='true' /></Link>
-        </section>
       </div>
+
+      <section className='relative isolate overflow-hidden bg-brand text-white'>
+        <Mark className='absolute top-1/2 -right-[12%] -z-10 w-[70rem] max-w-none -translate-y-1/2 text-[#b51d27]' />
+        <div className='container py-16 lg:py-28'>
+          <h2 className='max-w-[16ch] font-display text-4xl leading-none font-black uppercase sm:text-6xl lg:text-7xl'>Bring your team</h2>
+          <p className='mt-5 max-w-[48ch] text-lg'>Apply for a manager account to enter tournaments, update your roster and report results.</p>
+          <Link to='/manager' className='button button-light mt-8'>Go to team portal<ArrowRight size={18} aria-hidden='true' /></Link>
+        </div>
+      </section>
     </>
   );
 }
