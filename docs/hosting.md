@@ -24,7 +24,7 @@
    | Variable | `SUPABASE_PROJECT_REF` | The project's id. Add this last, because it turns deploys on |
 
 4. Run the **Deploy** workflow.
-5. Add an `ADMIN_PASSWORD` secret (a new password, 12 characters or more), run **Set admin password** with the admin's email, then delete the secret. Only the addresses in `ADMIN_EMAILS` in `backend/index.ts` can use the admin pages.
+5. Add an `ADMIN_PASSWORD` secret (a new password, 12 characters or more), run **Set admin password** with the admin's email, then delete the secret. This is for the owners, whose addresses are in `ADMIN_EMAILS` in `backend/index.ts`. Owners add other admins, and choose what each can do, under **Admins** in the admin area. The roles are in `backend/lib/staff.ts`.
 
 ## Good to know
 
