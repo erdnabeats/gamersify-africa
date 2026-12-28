@@ -32,6 +32,7 @@ export const TABLES = {
   adminApplications: 'codm_admin_applications',
   emailSubscribers: 'codm_email_subscribers',
   emailNotices: 'codm_email_notices',
+  pickBans: 'codm_pick_bans',
 } as const;
 
 export const DEFAULT_SETTINGS = {

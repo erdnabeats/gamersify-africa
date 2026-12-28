@@ -51,6 +51,7 @@ const MODEL_MAP: Record<string, string> = {
   codm_admin_applications: 'adminApplication',
   codm_email_subscribers: 'emailSubscriber',
   codm_email_notices: 'emailNotice',
+  codm_pick_bans: 'pickBan',
 };
 
 function model(table: string): any {

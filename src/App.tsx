@@ -11,7 +11,7 @@ import { ScoreStrip } from './components/match-night';
 import { Empty, Input, Loading, Select, TeamsContext } from './components/ui';
 import { AdminArea, AdminSignIn } from './admin/AdminArea';
 import type { Staff } from './admin/kit';
-import { FeaturePage, isFeaturePath, SiteSearch } from './features';
+import { FeaturePage, isFeaturePath, PickBanNotice, SiteSearch } from './features';
 import { Home } from './pages/Home';
 import { About, Contact, NotFound } from './pages/Info';
 import { Production } from './pages/Production';
@@ -133,7 +133,8 @@ function App() {
 
         setManagerSignedIn(true);
         setStaff(null);
-        navigate('/manager');
+        // An emailed pick and ban link opens that page, so stay on it.
+        if (path !== '/pick-and-ban') navigate('/manager');
       }
 
       setLoginOpen(false);
@@ -236,7 +237,7 @@ function App() {
 
   const [section, id] = path.split('/').filter(Boolean).map(decodeURIComponent);
   const page = () => {
-    if (isFeaturePath(path)) return <FeaturePage path={path} isAdmin={isOwner} sections={staff?.sections ?? []} onNavigate={navigate} />;
+    if (isFeaturePath(path)) return <FeaturePage path={path} isAdmin={isOwner} sections={staff?.sections ?? []} manager={authReady ? managerSignedIn : null} onSignIn={signIn} onNavigate={navigate} />;
     switch (section) {
       case 'live': return <Live />;
       case 'rankings': return <Rankings />;
@@ -263,6 +264,7 @@ function App() {
       {!['admin', 'manager', 'referee'].includes(section) && <ScoreStrip matches={liveMatches} />}
 
       <main id='main' tabIndex={-1} className='flex-1 outline-none'>
+        {managerSignedIn && path !== '/pick-and-ban' && <PickBanNotice />}
         {loadFailed && (
           <div className='container pt-6'>
             <div role='alert' className='flex flex-wrap items-center justify-between gap-3 rounded-xl bg-raised px-5 py-4 text-warn'>

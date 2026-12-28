@@ -7,6 +7,7 @@ import { formatDateTime, inPlayOrder, toDateTimeInput, withTeamNames } from '../
 import { adminPath } from '../lib/navigation';
 import { Link, navigate } from '../lib/router';
 import type { Match } from '../lib/types';
+import { MatchPickBan, type PickBans } from './PickBan';
 import { Block, Button, columns, useAdmin, useForm } from './kit';
 
 const modes = ['Hardpoint', 'Search and Destroy', 'Control'];
@@ -78,7 +79,7 @@ function ScheduleForm({ match: m, onSaved }: { match: Match; onSaved: () => void
   );
 }
 
-function MatchItem({ match: m, onSaved }: { match: Match; onSaved: () => void }) {
+function MatchItem({ match: m, pickBans, onPickBan, onSaved }: { match: Match; pickBans: PickBans | null; onPickBan: () => void; onSaved: () => void }) {
   const { isOwner, run } = useAdmin();
   const [open, setOpen] = useState(false);
   const ready = Boolean(m.teamAId && m.teamBId);
@@ -103,6 +104,7 @@ function MatchItem({ match: m, onSaved }: { match: Match; onSaved: () => void })
         <div className='space-y-8 p-3 pt-2 sm:p-5'>
           <ResultForm key={`result${m.updatedAt}`} match={m} onSaved={() => { setOpen(false); onSaved(); }} />
           <ScheduleForm key={`time${m.updatedAt}`} match={m} onSaved={onSaved} />
+          {pickBans && <MatchPickBan match={m} state={pickBans} onChange={onPickBan} />}
           <div className='flex flex-wrap gap-2'><Link to={`/matches/${m.id}`} className={plainButton}>Public page</Link>{isOwner && <Button danger onClick={remove}>Delete match</Button>}</div>
         </div>
       )}
@@ -113,6 +115,7 @@ function MatchItem({ match: m, onSaved }: { match: Match; onSaved: () => void })
 function BracketMatches({ tournamentId }: { tournamentId: string }) {
   const { teams, refresh } = useAdmin();
   const { data, failed, reload } = useLoad<{ matches: Match[] }>(`/api/public/tournaments/${tournamentId}/bracket`);
+  const pickBans = useLoad<PickBans>(`/api/admin/tournaments/${tournamentId}/pick-bans`, 15000);
   if (!data) return <Waiting failed={failed} onRetry={reload} />;
   const matches = withTeamNames(inPlayOrder(data.matches), teams);
   if (!matches.length) return <Nothing>The bracket has not been drawn yet. Draw it from the Tournaments section.</Nothing>;
@@ -120,7 +123,7 @@ function BracketMatches({ tournamentId }: { tournamentId: string }) {
   const rounds = [...new Set(matches.map(m => `${m.bracket || 'winners'}:${m.round}`))];
   return <>{rounds.map(key => {
     const inRound = matches.filter(m => `${m.bracket || 'winners'}:${m.round}` === key);
-    return <Block key={key} title={inRound[0].roundName}><ul className='space-y-2'>{inRound.map(m => <MatchItem key={m.id} match={m} onSaved={saved} />)}</ul></Block>;
+    return <Block key={key} title={inRound[0].roundName}><ul className='space-y-2'>{inRound.map(m => <MatchItem key={m.id} match={m} pickBans={pickBans.data} onPickBan={pickBans.reload} onSaved={saved} />)}</ul></Block>;
   })}</>;
 }
 
