@@ -6,6 +6,7 @@ const services = [
   ['Talent representation', 'Comprehensive representation for African gamers, helping them showcase their skills, negotiate contracts and secure opportunities with teams, sponsors and brands.'],
   ['Career development', 'Personalized guidance, coaching and skill-development support designed to turn competitive talent into sustainable esports careers.'],
   ['Brand partnerships', 'Strategic connections between talent, brands, sponsors and organizations, creating partnerships that are authentic, valuable and mutually beneficial.'],
+  ['Event production and streaming', 'We plan and run gaming events, and broadcast them live for the people who cannot be there.'],
   ['Content creation support', 'Support for creators building engaging content, growing their personal brands and connecting with fans across the gaming ecosystem.'],
 ];
 

@@ -14,6 +14,7 @@ import type { Staff } from './admin/kit';
 import { FeaturePage, isFeaturePath, SiteSearch } from './features';
 import { Home } from './pages/Home';
 import { About, Contact, NotFound } from './pages/Info';
+import { Production } from './pages/Production';
 import { Live } from './pages/Live';
 import { News } from './pages/News';
 import { PlayerDetail, Players } from './pages/Players';
@@ -243,6 +244,7 @@ function App() {
       case 'teams': return id ? <TeamDetail id={id} /> : <Teams teams={rankedTeams} loading={publicLoading} />;
       case 'players': return id ? <PlayerDetail id={id} teams={teams} /> : <Players />;
       case 'news': return <News news={transferNews} loading={publicLoading} />;
+      case 'event-production': return <Production />;
       case 'about': return <About />;
       case 'contact': return <Contact />;
       case 'referee': return <RefereePortal signedIn={refereeSignedIn} onSignIn={signInReferee} onSignOut={signOut} />;
