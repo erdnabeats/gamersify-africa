@@ -2,7 +2,7 @@ import { SearchIcon } from './icons';
 import type { ReactNode } from 'react';
 import { Link } from '../lib/router';
 
-const kinds = [['/tournaments', 'Teams'], ['/battle-royale', 'Battle royale']];
+const kinds = [['/tournaments', 'Teams'], ['/solo', 'Solo 1v1'], ['/battle-royale', 'Battle royale']];
 
 // Switches between the kinds of tournament, each on its own page.
 export function TournamentKinds({ current }: { current: string }) {
