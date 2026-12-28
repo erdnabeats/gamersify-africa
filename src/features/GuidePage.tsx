@@ -9,7 +9,7 @@ const GUIDES: { title: string; steps: string[]; to: string; action: string }[] =
   { title: 'Find a team or a practice match', steps: ['Create a free fan account.', 'Post what you are looking for with your Discord username.', 'Message the people whose posts fit you.'], to: '/find-a-team', action: 'Open the board' },
   { title: 'Predict matches', steps: ['Pick the final score before a match starts.', `Get ${POINTS.exact} points for the exact score, or ${POINTS.winner} for the right winner.`, 'Climb the monthly table.'], to: '/predictions', action: 'Make a prediction' },
   { title: 'Play fantasy', steps: [`Pick five players before the first match, with at most ${MAX_PER_TEAM} from one team.`, `Each kill scores ${FANTASY_POINTS.kill}, each assist ${FANTASY_POINTS.assist}, and each death takes away ${-FANTASY_POINTS.death}.`, 'Share your squad and follow the table.'], to: '/fantasy', action: 'Pick a squad' },
-  { title: 'Run your own tournament', steps: ['Tell us the name, size and dates.', 'We read it and reply by email.'], to: '/run-a-tournament', action: 'Apply' },
+  { title: 'Run your own tournament', steps: ['Tell us the name, size and dates.', 'We read it and reply by email.', 'If we accept it, sign in to register teams, draw the bracket and enter results.'], to: '/run-a-tournament', action: 'Apply' },
 ];
 
 export function GuidePage() {

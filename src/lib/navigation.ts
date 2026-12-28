@@ -61,6 +61,7 @@ export const adminNav: { title: string; items: { id: AdminSection; label: string
   { title: 'Teams and people', items: [
     { id: 'teams', label: 'Teams', about: 'Team profiles, rosters and tiers.' },
     { id: 'managers', label: 'Team managers', about: 'Accounts that let a manager look after their own team.' },
+    { id: 'organisers', label: 'Organisers', about: 'People from outside Gamersify who run their own tournaments here.' },
     { id: 'admins', label: 'Admins', about: 'Who can work in this admin area, and what they can do.' },
   ] },
   { title: 'News and partners', items: [

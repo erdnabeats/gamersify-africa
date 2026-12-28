@@ -4,7 +4,7 @@ import { Link } from '../lib/router';
 import { DISCORD_URL, isCurrent, moreNav, primaryNav } from '../lib/navigation';
 import { Logo } from './Logo';
 
-type Account = { label: 'Admin' | 'My team' | 'Sign in'; open: () => void };
+type Account = { label: 'Admin' | 'My events' | 'My team' | 'Sign in'; open: () => void };
 
 const tabs = [
   { path: '/', label: 'Home', icon: HomeIcon },
@@ -21,7 +21,7 @@ export function SiteHeader({ path, dark, onToggleTheme, account, search }: {
   const [moreOpen, setMoreOpen] = useState(false);
   const more = useRef<HTMLDivElement>(null);
   const menu = useRef<HTMLDialogElement>(null);
-  const AccountIcon = account.label === 'Admin' ? SettingsIcon : account.label === 'My team' ? TeamsIcon : PlayerIcon;
+  const AccountIcon = account.label === 'Admin' ? SettingsIcon : account.label === 'My events' ? TrophyIcon : account.label === 'My team' ? TeamsIcon : PlayerIcon;
   const themeLabel = dark ? 'Switch to light mode' : 'Switch to dark mode';
 
   useEffect(() => { setMoreOpen(false); menu.current?.close(); }, [path]);
