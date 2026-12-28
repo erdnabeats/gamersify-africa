@@ -57,6 +57,7 @@ export const MarkIcon = icon(<path d={markPath} fillRule='evenodd' stroke='curre
 // Hollow until the red is let in: set `--icon-accent` to transparent for "off".
 export const StarIcon = icon(<path d='m12 2.6 2.9 6 6.6.9-4.8 4.6 1.2 6.5-5.9-3.2-5.9 3.2 1.2-6.5L2.5 9.5l6.6-.9Z' fill={RED} stroke='currentColor' strokeWidth='2.6' strokeLinejoin='round' />);
 export const CopyIcon = icon(<><path d='M4 1.8h9A2.2 2.2 0 0 1 15.2 4v1.7H9A3.3 3.3 0 0 0 5.7 9v6.2H4A2.2 2.2 0 0 1 1.8 13V4A2.2 2.2 0 0 1 4 1.8Z' fill={RED} /><rect x='7.8' y='7.8' width='14.4' height='14.4' rx='2.2' /></>);
+export const PlayIcon = icon(<><path {...line} strokeWidth='2.8' d='M5 3.4h14a2.2 2.2 0 0 1 2.2 2.2v12.8a2.2 2.2 0 0 1-2.2 2.2H5a2.2 2.2 0 0 1-2.2-2.2V5.6A2.2 2.2 0 0 1 5 3.4Z' /><path d='M9.6 8.2c0-.8.8-1.2 1.4-.8l5.4 3.7c.6.4.6 1.3 0 1.7L11 16.5c-.6.4-1.4 0-1.4-.8Z' fill={RED} /></>);
 
 // Arrows and signs stay in one colour: they point at things, they do not name them.
 export const ArrowRightIcon = icon(<path {...line} strokeWidth='3.2' d='M3 12h17M13.5 5.5 20 12l-6.5 6.5' />);
@@ -70,7 +71,8 @@ const pages: Record<string, Icon> = {
   '/': HomeIcon, '/live': LiveIcon, '/tournaments': TrophyIcon, '/rankings': RankingsIcon, '/teams': TeamsIcon, '/players': PlayerIcon,
   '/news': NewsIcon, '/about': MarkIcon, '/contact': MailIcon, '/email-updates': MailIcon,
   '/predictions': TargetIcon, '/awards': MedalIcon, '/account': PlayerIcon, '/matches': MatchIcon, '/calendar': CalendarIcon, '/stats': StatsIcon,
-  '/compare': CompareIcon, '/how-rankings-work': InfoIcon, '/pick-and-ban': BanIcon, '/widgets': WidgetIcon, '/become-an-admin': ShieldIcon,
+  '/compare': CompareIcon, '/how-rankings-work': InfoIcon, '/pick-and-ban': BanIcon, '/widgets': WidgetIcon, '/run-a-tournament': ClipboardIcon, '/become-an-admin': ShieldIcon,
+  '/fantasy': StarIcon, '/find-a-team': TeamsIcon, '/watch': PlayIcon, '/player-stats': RankingsIcon, '/guide': LayersIcon,
 };
 
 export function PageIcon({ path, ...props }: IconProps & { path: string }) {

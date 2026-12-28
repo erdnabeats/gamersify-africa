@@ -5,7 +5,10 @@ import { emailRoutes } from './email-routes';
 import { fanAuthRoutes, type RateLimit, type SendReset } from './fan-auth';
 import { fanRoutes } from './fan-routes';
 import { buildCalendar } from './ics';
+import { boardRoutes } from './board-routes';
+import { organiserRoutes } from './organiser-routes';
 import { staffRoutes } from './staff-routes';
+import { playerRoutes } from './player-routes';
 import { buildStats, headToHead, teamRecord, toPublicMatches } from './match-stats';
 
 type Options = {
@@ -38,6 +41,10 @@ export function featureRoutes({ adminOnly, staffOnly, owners, audit, rateLimit, 
     ...staffRoutes({ adminOnly, audit, rateLimit, owners }),
     ...fanRoutes({ adminOnly: staffOnly('Tournament Admin', 'News Editor'), audit, publicMatches: async () => (await loadMatches()).matches }),
 
+    ...organiserRoutes({ adminOnly: staffOnly('Tournament Admin'), audit, rateLimit }),
+    ...boardRoutes({ staffOnly, audit, rateLimit }),
+    ...playerRoutes({ staffOnly, audit, loadMatches }),
+
     'GET /api/public/matches': [async () => {
       const { matches } = await loadMatches();
       return json({ matches });
@@ -54,8 +61,9 @@ export function featureRoutes({ adminOnly, staffOnly, owners, audit, rateLimit, 
         return { record: teamRecord(team, matches), players: players.map(publicPlayer) };
       };
       const [teamA, teamB] = await Promise.all([side(match.teamAId), side(match.teamBId)]);
+      const playerStats = await prisma.playerMatchStat.findMany({ where: { matchId: match.id }, include: { player: { select: { inGameName: true } } }, orderBy: { kills: 'desc' } });
       const past = match.teamAId && match.teamBId ? headToHead(matches.filter(m => m.id !== match.id), match.teamAId, match.teamBId) : null;
-      return json({ match, teamA, teamB, headToHead: past });
+      return json({ match, teamA, teamB, headToHead: past, playerStats: playerStats.map(({ player, ...s }) => ({ ...s, name: player.inGameName })) });
     }],
 
     'GET /api/public/stats': [async () => {

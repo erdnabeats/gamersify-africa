@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ArrowRightIcon } from '../components/icons';
+import { ArrowRightIcon, PageIcon } from '../components/icons';
 import { InfinityField } from '../components/InfinityField';
 import { LogoA } from '../components/Logo';
 import { markPath } from '../components/logo-paths';
@@ -12,6 +12,8 @@ import { Link } from '../lib/router';
 import type { Match, Team, Tournament, TransferNews } from '../lib/types';
 
 const eventOrder = ['ongoing', 'check-in', 'registration', 'draft', 'completed', 'cancelled'];
+
+const fanColors = ['#5636d6', '#b0186a', '#0a7f65', '#1170cc', '#8a1fc0', '#cf2630'];
 
 function Mark({ className }: { className: string }) {
   return <svg viewBox='224 0 250 104' aria-hidden='true' className={className}><path d={markPath} fill='currentColor' fillRule='evenodd' /></svg>;
@@ -45,6 +47,10 @@ export function Home({ tournaments, teams, news, matches, loading }: { tournamen
   const [lead, ...stories] = news.slice(0, 4);
   const fanPages = ([
     ['/predictions', 'Call the winners', 'Predict matches and climb the leaderboard.'],
+    ['/fantasy', 'Pick a fantasy squad', 'Five real players score for you.'],
+    ['/find-a-team', 'Find a team', 'Meet players, teams and practice opponents.'],
+    ['/player-stats', 'Compare players', 'Kills, deaths and K/D by map mode.'],
+    ['/watch', 'Watch matches', 'Live streams and full replays.'],
     ['/awards', 'Vote in the awards', 'Pick the players and teams who earned it.'],
   ] as const).filter(([path]) => findPage(path));
 
@@ -80,6 +86,17 @@ export function Home({ tournaments, teams, news, matches, loading }: { tournamen
           </section>
         )}
 
+        {fanPages.length > 0 && (
+          <section aria-label='For fans' className='grid gap-4 sm:grid-cols-2 lg:grid-cols-3'>
+            {fanPages.map(([path, title, text], i) => (
+              <Link key={path} to={path} style={{ background: fanColors[i] }} className='poster flex flex-col justify-between gap-6 p-6 sm:min-h-56 sm:p-8'>
+                <span className='flex items-start justify-between gap-4'><h2 className='font-display text-2xl font-extrabold sm:text-3xl'>{title}</h2><PageIcon path={path} size={40} className='shrink-0 [--icon-accent:#fff]' /></span>
+                <p className='flex items-center justify-between gap-4 text-lg'>{text}<ArrowRightIcon aria-hidden='true' className='shrink-0' /></p>
+              </Link>
+            ))}
+          </section>
+        )}
+
         <section>
           <SectionHead title='Who runs Africa' to='/rankings' action='Full rankings' />
           {teams.length ? (
@@ -102,17 +119,6 @@ export function Home({ tournaments, teams, news, matches, loading }: { tournamen
             </div>
           ) : loading ? <Loading text='Loading rankings' /> : <Empty text='No teams are ranked yet.' />}
         </section>
-
-        {fanPages.length > 0 && (
-          <section aria-label='For fans' className='grid gap-4 md:grid-cols-2'>
-            {fanPages.map(([path, title, text], i) => (
-              <Link key={path} to={path} style={{ background: i ? '#b0186a' : '#5636d6' }} className='poster p-7 sm:p-10'>
-                <h2 className='font-display text-2xl font-extrabold sm:text-4xl'>{title}</h2>
-                <p className='mt-3 flex items-center justify-between gap-4 text-lg'>{text}<ArrowRightIcon aria-hidden='true' className='shrink-0' /></p>
-              </Link>
-            ))}
-          </section>
-        )}
 
         <section>
           <SectionHead title='Tournaments' to='/tournaments' action='All tournaments' />

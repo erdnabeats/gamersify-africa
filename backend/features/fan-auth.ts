@@ -15,7 +15,7 @@ export type SendReset = (email: string, resetUrl: string, account: string) => Pr
 const hash = (token: string) => crypto.createHash('sha256').update(token).digest('hex');
 const cookieOptions = { httpOnly: true, sameSite: 'lax' as const, secure: process.env.NODE_ENV === 'production', path: '/' };
 // nginx sets this header to the visitor's own address.
-const address = (req: Request) => String(req.headers['x-real-ip'] || req.socket.remoteAddress || '');
+export const address = (req: Request) => String(req.headers['x-real-ip'] || req.socket.remoteAddress || '');
 const publicFan = (fan: { id: string; displayName: string; email: string }) => ({ id: fan.id, displayName: fan.displayName, email: fan.email });
 
 export async function currentFan(req: Request) {
@@ -32,7 +32,8 @@ async function startSession(res: Response, fanId: string) {
   res.cookie(COOKIE, token, { ...cookieOptions, maxAge: SESSION_MS });
 }
 
-const cleanEmail = (value: unknown) => String(value || '').trim().toLowerCase();
+export const cleanEmail = (value: unknown) => String(value || '').trim().toLowerCase();
+export const isEmail = (email: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) && email.length <= 200;
 const badPassword = (value: unknown) => typeof value !== 'string' || value.length < 8 || value.length > 200;
 const TOO_MANY = 'Too many tries. Wait a few minutes and try again.';
 
@@ -46,7 +47,7 @@ export function fanAuthRoutes(rateLimit: RateLimit, sendReset: SendReset): Recor
     'POST /api/fan/signup': [async ({ req, res, body }: RouteContext) => {
       const email = cleanEmail(body.email);
       const displayName = String(body.displayName || '').trim().replace(/\s+/g, ' ');
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 200) return error('Enter a valid email address.', 400);
+      if (!isEmail(email)) return error('Enter a valid email address.', 400);
       if (!/^[\p{L}\p{N} ._-]{3,24}$/u.test(displayName)) return error('Choose a name of 3 to 24 letters or numbers.', 400);
       if (badPassword(body.password)) return error('Use a password of at least 8 characters.', 400);
       // Many fans can share one address on mobile networks, so this only stops bulk sign-ups.

@@ -3,10 +3,13 @@ import { Countdown } from '../components/match-night';
 import { api } from '../lib/api';
 import { versusColors } from '../lib/team-colors';
 import { dayKey, field, FollowButton, formatDay, formatTime, isFinished, Logo, MatchRow, panel, plainButton, primaryButton, statusLabel, useLoad, Waiting } from './ui';
+import { MatchPlayerStats, PlayerStatsForm, type MatchStat } from './MatchPlayerStats';
+import { share } from './share';
+import { siteUrl } from '../lib/site';
 import type { PageProps, PublicMatch, TeamRecord } from './types';
 
 type Side = { record: TeamRecord; players: { id: string; inGameName: string; role: string; country: string }[] } | null;
-type MatchData = { match: PublicMatch; teamA: Side; teamB: Side; headToHead: { meetings: PublicMatch[]; winsA: number; winsB: number } | null };
+type MatchData = { match: PublicMatch; teamA: Side; teamB: Side; headToHead: { meetings: PublicMatch[]; winsA: number; winsB: number } | null; playerStats: MatchStat[] };
 
 export function Form({ results }: { results: ('W' | 'L')[] }) {
   if (!results.length) return <span className='text-muted'>No matches yet</span>;
@@ -39,9 +42,10 @@ function ScheduleForm({ match, onSaved }: { match: PublicMatch; onSaved: () => v
 
 export function MatchPage({ matchId, isAdmin, onNavigate }: PageProps & { matchId: string; isAdmin: boolean }) {
   const { data, failed, reload } = useLoad<MatchData>(`/api/public/matches/${encodeURIComponent(matchId)}`, 15000);
+  const [shared, setShared] = useState('');
   const back = <button type='button' onClick={() => onNavigate('/matches')} className={`${plainButton} mb-5`}>All matches</button>;
   if (!data) return <>{back}<Waiting failed={failed} onRetry={reload} /></>;
-  const { match: m, teamA, teamB, headToHead } = data;
+  const { match: m, teamA, teamB, headToHead, playerStats } = data;
   const maps = m.mapResults.filter(r => r.teamAWins || r.teamBWins);
   const started = isFinished(m) || ['live', 'pending-result'].includes(m.status);
 
@@ -83,9 +87,13 @@ export function MatchPage({ matchId, isAdmin, onNavigate }: PageProps & { matchI
         <div className='mt-5 flex flex-wrap justify-center gap-3'>
           {m.streamUrl && <a href={m.streamUrl} target='_blank' rel='noopener noreferrer' className='button button-light'>{isFinished(m) ? 'Watch the replay' : 'Watch live'}</a>}
           {m.status === 'scheduled' && m.teamAId && m.teamBId && <button type='button' onClick={() => onNavigate('/predictions')} className={plainButton}>Predict the score</button>}
+          <button type='button' onClick={() => share(`${m.teamAName} ${started ? `${m.scoreA}-${m.scoreB}` : 'vs'} ${m.teamBName}`, siteUrl(`/matches/${m.id}`)).then(setShared)} className={plainButton}>Share</button>
         </div>
+        {shared && <p role='status' className='mt-3 text-center text-sm'>{shared}</p>}
       </section>
       {isAdmin && <ScheduleForm match={m} onSaved={reload} />}
+      {isAdmin && (teamA || teamB) && <PlayerStatsForm match={m} rosters={[...(teamA?.players ?? []), ...(teamB?.players ?? [])]} stats={playerStats} onSaved={reload} />}
+      <MatchPlayerStats match={m} stats={playerStats} />
       {maps.length > 0 && <section className='mb-6'><h2 className='mb-2 text-lg font-display font-bold text-fg'>Maps won by mode</h2><ul className={`${panel} divide-y divide-line`}>{maps.map(r => <li key={r.mode} className='flex items-center justify-between gap-3 px-4 py-3 text-fg'><strong className='w-8 tabular-nums'>{r.teamAWins}</strong><span className='text-muted'>{r.mode}</span><strong className='w-8 text-right tabular-nums'>{r.teamBWins}</strong></li>)}</ul></section>}
       <div className='mb-6 flex flex-col gap-4 md:flex-row'><div className='min-w-0 flex-1'>{details(m.teamAName, teamA)}</div><div className='min-w-0 flex-1'>{details(m.teamBName, teamB)}</div></div>
       {headToHead && <section><h2 className='mb-2 text-lg font-display font-bold text-fg'>Past meetings</h2>
