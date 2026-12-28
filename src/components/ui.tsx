@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, type ComponentProps, type ReactNode } from 'react';
+import { createContext, useContext, useState, type ReactNode } from 'react';
 import { bracketOrder } from '../lib/format';
 import { Link } from '../lib/router';
 import { splitColors, versusColors } from '../lib/team-colors';
@@ -43,7 +43,7 @@ export function Loading({ text = 'Loading' }: { text?: string }) {
 
 export function Choices({ label, value, options, onChange }: { label: string; value: string; options: [string, string][]; onChange: (value: string) => void }) {
   return (
-    <div role='group' aria-label={label} className='flex gap-2 overflow-x-auto p-0.5'>
+    <div role='group' aria-label={label} className='choices max-w-full'>
       {options.map(([id, text]) => <button key={id} type='button' aria-pressed={value === id} onClick={() => onChange(id)} className='choice shrink-0'>{text}</button>)}
     </div>
   );
@@ -60,7 +60,7 @@ export function statusName(status: string) {
 
 export function Status({ status }: { status: string }) {
   const tone = status === 'live' ? 'bg-brand text-white' : ['registration', 'check-in', 'ongoing', 'ready'].includes(status) ? 'bg-raised text-ok' : 'bg-raised text-muted';
-  return <span className={`inline-block shrink-0 whitespace-nowrap rounded-full px-3 py-1 text-sm font-semibold ${tone}`}>{statusName(status)}</span>;
+  return <span className={`tag ${tone}`}>{statusName(status)}</span>;
 }
 
 // Both sides of a match as scoreboard lines. The winner stays bright.
@@ -91,24 +91,7 @@ export function MatchCard({ match, compact = false, children }: { match: Match; 
   );
 }
 
-const control = 'w-full min-h-11 rounded-lg border border-field bg-ink px-3 py-2.5 text-fg';
-type FieldProps = { label: string; hint?: string; value: string; onChange: (v: string) => void };
-
-function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
-  return <label className='block text-sm'><span className='mb-1.5 block font-semibold text-fg'>{label}</span>{children}{hint && <span className='mt-1.5 block text-muted'>{hint}</span>}</label>;
-}
-
-export function Input({ label, hint, value, onChange, ...rest }: FieldProps & Omit<ComponentProps<'input'>, 'value' | 'onChange'>) {
-  return <Field label={label} hint={hint}><input {...rest} value={value} onChange={e => onChange(e.target.value)} className={control} /></Field>;
-}
-
-export function TextArea({ label, hint, value, onChange, ...rest }: FieldProps & Omit<ComponentProps<'textarea'>, 'value' | 'onChange'>) {
-  return <Field label={label} hint={hint}><textarea rows={5} {...rest} value={value} onChange={e => onChange(e.target.value)} className={control} /></Field>;
-}
-
-export function Select({ label, hint, value, onChange, options, ...rest }: FieldProps & { options: [string, string][] } & Omit<ComponentProps<'select'>, 'value' | 'onChange'>) {
-  return <Field label={label} hint={hint}><select {...rest} value={value} onChange={e => onChange(e.target.value)} className={control}>{options.map(([v, optionLabel]) => <option key={v} value={v}>{optionLabel}</option>)}</select></Field>;
-}
+export { Check, Input, Select, TextArea } from './controls';
 
 // Falls back to the placeholder when an image is missing or cannot be decoded.
 export function SafeImage({ src, alt, className, fallback }: { src?: string; alt: string; className: string; fallback: ReactNode }) {

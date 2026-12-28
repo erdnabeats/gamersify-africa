@@ -56,7 +56,7 @@ function Menu({ staff, section, attention, onChoose }: { staff: Staff; section: 
             return (
               <Link key={id} to={adminPath(id)} onClick={onChoose} aria-current={section === id ? 'page' : undefined} className='menu-link'>
                 <Shape size={20} className='shrink-0' /><span className='flex-1'>{label}</span>
-                {waiting > 0 && <span className='rounded-full bg-brand px-2 py-0.5 text-xs font-bold tabular-nums text-white'>{waiting}<span className='sr-only'> waiting</span></span>}
+                {waiting > 0 && <span className='bg-brand px-2 py-0.5 text-xs font-bold tabular-nums text-white'>{waiting}<span className='sr-only'> waiting</span></span>}
               </Link>
             );
           })}
@@ -139,7 +139,7 @@ export function AdminArea({ staff, path, teams, tournaments: allTournaments, loa
           </div>
           <button type='button' aria-expanded={menuOpen} aria-controls='admin-menu' onClick={() => setMenuOpen(open => !open)} className={`${panel} flex w-full items-center gap-3 px-4 font-semibold text-fg lg:hidden`}>
             <span className='flex-1 text-left'>Admin menu: {label}</span>
-            {waiting > 0 && !menuOpen && <span className='rounded-full bg-brand px-2 py-0.5 text-xs font-bold text-white'>{waiting}<span className='sr-only'> waiting</span></span>}
+            {waiting > 0 && !menuOpen && <span className='bg-brand px-2 py-0.5 text-xs font-bold text-white'>{waiting}<span className='sr-only'> waiting</span></span>}
             <ChevronDownIcon size={16} className={`transition-transform ${menuOpen ? 'rotate-180' : ''}`} />
           </button>
           <div id='admin-menu' className={`${panel} mt-2 p-2 lg:mt-0 lg:block lg:py-4 ${menuOpen ? '' : 'hidden'}`}>{menu}</div>

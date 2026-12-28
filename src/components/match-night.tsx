@@ -37,13 +37,13 @@ export function ScoreStrip({ matches }: { matches: Match[] }) {
   if (!shown.length) return null;
   return (
     <nav aria-label='Scores' className='score-strip chrome'>
-      <div className='container flex gap-2 overflow-x-auto py-2'>
+      <div className='container flex overflow-x-auto'>
         {shown.map(m => (
           <Link key={m.id} to={`/tournaments/${m.tournamentId}`} className='score-chip'>
-            {m.status === 'live' ? <span className='rounded-full bg-brand px-2 py-0.5 text-xs font-bold text-white'>Live</span> : <span className='text-xs text-muted'>Next</span>}
-            <span className='font-semibold'>{m.teamAName}</span>
-            <b className='font-display text-sm tabular-nums'>{m.status === 'scheduled' ? 'v' : `${m.scoreA ?? 0}–${m.scoreB ?? 0}`}</b>
-            <span className='font-semibold'>{m.teamBName}</span>
+            {m.status === 'live' ? <span className='label text-accent'>Live</span> : <span className='label text-muted'>Next</span>}
+            {([[m.teamAName, m.scoreA], [m.teamBName, m.scoreB]] as const).map(([name, score], i) => (
+              <span key={i} className='flex min-w-0 items-center justify-between gap-3'><span className='min-w-0 truncate font-semibold'>{name}</span>{m.status !== 'scheduled' && <b className='text-base tabular-nums'>{score ?? 0}</b>}</span>
+            ))}
           </Link>
         ))}
       </div>
@@ -105,7 +105,7 @@ function Slots({ taken, size, unit }: { taken: number; size: number; unit: strin
   return (
     <span className='block'>
       <span className='flex justify-between gap-3 text-sm font-semibold'><span>{taken} of {size} {unit} in</span>{left > 0 && <span>{left} {left === 1 ? 'place' : 'places'} left</span>}</span>
-      <span className='mt-2 block h-2 overflow-hidden rounded-full bg-black/35'><span className='block h-full rounded-full bg-white' style={{ width: `${Math.min(100, (taken / size) * 100)}%` }} /></span>
+      <span className='mt-2 block h-2 overflow-hidden bg-black/35'><span className='block h-full bg-white' style={{ width: `${Math.min(100, (taken / size) * 100)}%` }} /></span>
     </span>
   );
 }

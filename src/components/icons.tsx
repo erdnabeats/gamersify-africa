@@ -65,6 +65,9 @@ export const ArrowRightIcon = icon(<path {...line} strokeWidth='3.2' d='M3 12h17
 export const ChevronRightIcon = icon(<path {...line} strokeWidth='3.6' d='m9 5 7 7-7 7' />);
 export const ChevronDownIcon = icon(<path {...line} strokeWidth='3.6' d='m5 9 7 7 7-7' />);
 export const PlusIcon = icon(<path {...line} strokeWidth='3.6' d='M12 4v16M4 12h16' />);
+export const MinusIcon = icon(<path {...line} strokeWidth='3.6' d='M4 12h16' />);
+export const CheckIcon = icon(<path {...line} strokeWidth='3.8' d='m4 12.5 5.5 5.5L20.5 6.5' />);
+export const WarningIcon = icon(<path fillRule='evenodd' d='M12 1.8 23.2 21.5H.8ZM10.6 8.6l.4 6.4h2l.4-6.4Zm1.4 7.8a1.4 1.4 0 1 0 0 2.8 1.4 1.4 0 0 0 0-2.8Z' />);
 export const CloseIcon = icon(<path {...line} strokeWidth='3.4' d='m5 5 14 14M19 5 5 19' />);
 
 // One icon per page, wherever the page is listed.

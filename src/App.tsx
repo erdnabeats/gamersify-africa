@@ -22,6 +22,7 @@ import { PlayerDetail, Players } from './pages/Players';
 import { Rankings } from './pages/Rankings';
 import { TeamDetail, Teams } from './pages/Teams';
 import { TournamentDetail, Tournaments } from './pages/Tournaments';
+import { ConfirmDialog } from './components/confirm';
 import { CloseIcon, MatchIcon, SignOutIcon, TeamsIcon } from './components/icons';
 
 function App() {
@@ -241,7 +242,7 @@ function App() {
     if (isFeaturePath(path)) return <FeaturePage path={path} isAdmin={isOwner} sections={staff?.sections ?? []} manager={authReady ? managerSignedIn : null} onSignIn={signIn} onNavigate={navigate} />;
     switch (section) {
       case 'live': return <Live />;
-      case 'rankings': return <Rankings />;
+      case 'rankings': return <Rankings tournaments={tournaments} />;
       case 'tournaments': return id ? <TournamentDetail id={id} /> : <Tournaments tournaments={tournaments} teams={teams} loading={publicLoading} />;
       case 'teams': return id ? <TeamDetail id={id} /> : <Teams teams={rankedTeams} loading={publicLoading} />;
       case 'players': return id ? <PlayerDetail id={id} teams={teams} /> : <Players />;
@@ -280,6 +281,7 @@ function App() {
 
       <SiteFooter onAdmin={openAdmin} adminLabel={signedIn ? account.label : 'Admin sign-in'} />
 
+      <ConfirmDialog />
       {managerSignupOpen && <TeamManagerSignup onClose={() => setManagerSignupOpen(false)} />}
       {loginOpen && (
         <div className='overlay' onKeyDown={e => { if (e.key === 'Escape') closeLogin(); }}>
@@ -307,20 +309,20 @@ function App() {
             {passwordResetMode === 'reset' ? (
               <div className='space-y-4'>
                 <p className='text-sm leading-6 text-muted'>Set a new password for your Gamersify account.</p>
-                <label className='block text-sm font-medium'>Email<input type='email' value={passwordResetEmail} onChange={e=>setPasswordResetEmail(e.target.value)} className='mt-2 w-full rounded-xl border border-field bg-ink px-4 py-3 text-fg' /></label>
-                <label className='block text-sm font-medium'>New password ({passwordMin}+ characters)<input type='password' value={passwordResetNew} onChange={e=>setPasswordResetNew(e.target.value)} autoComplete='new-password' className='mt-2 w-full rounded-xl border border-field bg-ink px-4 py-3 text-fg' /></label>
-                <label className='block text-sm font-medium'>Confirm new password<input type='password' value={passwordResetConfirm} onChange={e=>setPasswordResetConfirm(e.target.value)} autoComplete='new-password' className='mt-2 w-full rounded-xl border border-field bg-ink px-4 py-3 text-fg' /></label>
+                <Input label='Email' type='email' value={passwordResetEmail} onChange={setPasswordResetEmail} />
+                <Input label={`New password (${passwordMin}+ characters)`} type='password' value={passwordResetNew} onChange={setPasswordResetNew} autoComplete='new-password' />
+                <Input label='Confirm new password' type='password' value={passwordResetConfirm} onChange={setPasswordResetConfirm} autoComplete='new-password' />
                 {adminMessage && <div className='rounded-xl border border-accent/50 bg-raised px-4 py-3 text-sm text-accent'>{adminMessage}</div>}
-                <button type='button' onClick={submitManagerPasswordReset} disabled={loginLoading} className='w-full rounded-xl bg-brand px-4 py-3 font-semibold text-white disabled:opacity-50'>{loginLoading?'Resetting...':'Set new password'}</button>
-                <button type='button' onClick={()=>{setPasswordResetMode('login');setAdminMessage('');}} className='w-full rounded-xl border border-line px-4 py-3 text-sm font-semibold text-fg'>Back to sign in</button>
+                <button type='button' onClick={submitManagerPasswordReset} disabled={loginLoading} aria-busy={loginLoading} className='button w-full'>{loginLoading?'Resetting...':'Set new password'}</button>
+                <button type='button' onClick={()=>{setPasswordResetMode('login');setAdminMessage('');}} className='button-quiet w-full'>Back to sign in</button>
               </div>
             ) : passwordResetMode === 'forgot' ? (
               <div className='space-y-4'>
                 <p className='text-sm leading-6 text-muted'>Team managers and organisers: enter your email and we’ll send a password reset link. Admins: ask a Gamersify owner for a new password link.</p>
-                <label className='block text-sm font-medium'>Email<input type='email' value={loginEmail} onChange={e=>setLoginEmail(e.target.value)} placeholder='you@example.com' autoComplete='email' className='mt-2 w-full rounded-xl border border-field bg-ink px-4 py-3 text-fg' /></label>
+                <Input label='Email' type='email' value={loginEmail} onChange={setLoginEmail} placeholder='you@example.com' autoComplete='email' />
                 {adminMessage && <div className='rounded-xl border border-accent/50 bg-raised px-4 py-3 text-sm text-accent'>{adminMessage}</div>}
-                <button type='button' onClick={requestManagerPasswordReset} disabled={loginLoading} className='w-full rounded-xl bg-brand px-4 py-3 font-semibold text-white disabled:opacity-50'>{loginLoading?'Sending...':'Send reset link'}</button>
-                <button type='button' onClick={()=>{setPasswordResetMode('login');setAdminMessage('');}} className='w-full rounded-xl border border-line px-4 py-3 text-sm font-semibold text-fg'>Back to sign in</button>
+                <button type='button' onClick={requestManagerPasswordReset} disabled={loginLoading} aria-busy={loginLoading} className='button w-full'>{loginLoading?'Sending...':'Send reset link'}</button>
+                <button type='button' onClick={()=>{setPasswordResetMode('login');setAdminMessage('');}} className='button-quiet w-full'>Back to sign in</button>
               </div>
             ) : (
             <form
@@ -331,18 +333,14 @@ function App() {
               className='space-y-4'
             >
               <div>
-                <label className='block text-sm font-medium text-fg'>Email
-                  <input type='email' value={loginEmail} onChange={(e) => setLoginEmail(e.target.value)} placeholder='you@example.com' autoComplete='email' autoFocus className='mt-2 w-full rounded-xl border border-field bg-ink px-4 py-3 text-fg' />
-                </label>
+                <Input label='Email' type='email' value={loginEmail} onChange={setLoginEmail} placeholder='you@example.com' autoComplete='email' autoFocus />
               </div>
               <div>
-                <label className='block text-sm font-medium text-fg'>Password
-                  <input type='password' value={loginPassword} onChange={(e) => setLoginPassword(e.target.value)} placeholder='Enter your password' autoComplete='current-password' className='mt-2 w-full rounded-xl border border-field bg-ink px-4 py-3 text-fg' />
-                </label>
+                <Input label='Password' type='password' value={loginPassword} onChange={setLoginPassword} placeholder='Enter your password' autoComplete='current-password' />
               </div>
               {adminMessage && <div className='rounded-xl border border-accent/50 bg-raised px-4 py-3 text-sm text-accent'>{adminMessage}</div>}
-              <button type='submit' disabled={loginLoading} className='w-full rounded-xl bg-brand px-4 py-3 font-semibold text-white transition hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-50'>{loginLoading ? 'Signing in...' : 'Sign in'}</button>
-              <button type='button' onClick={()=>{setPasswordResetMode('forgot');setAdminMessage('');}} className='w-full text-center text-sm font-semibold text-accent hover:text-fg'>Forgot password?</button>
+              <button type='submit' disabled={loginLoading} aria-busy={loginLoading} className='button w-full'>{loginLoading ? 'Signing in...' : 'Sign in'}</button>
+              <button type='button' onClick={()=>{setPasswordResetMode('forgot');setAdminMessage('');}} className='text-link'>Forgot password?</button>
               <div className='border-t border-line pt-4 text-sm text-muted'>
                 <p>No account yet?</p>
                 <div className='flex flex-wrap gap-x-5'>

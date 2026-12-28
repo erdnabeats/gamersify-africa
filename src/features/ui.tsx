@@ -8,9 +8,9 @@ import { useFollowedTeams } from './follow';
 import type { Navigate, PublicMatch } from './types';
 
 export const panel = 'rounded-2xl bg-panel';
-export const primaryButton = 'button disabled:opacity-50';
-export const plainButton = 'button-quiet disabled:opacity-40';
-export const field = 'min-h-11 w-full min-w-0 rounded-lg border border-field bg-panel px-3 text-base text-fg';
+export const primaryButton = 'button';
+export const plainButton = 'button-quiet';
+export const field = 'control';
 
 export function useLoad<T>(url: string | null, refreshMs = 0) {
   const [data, setData] = useState<T | null>(null);

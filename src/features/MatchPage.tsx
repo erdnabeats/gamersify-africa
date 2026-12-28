@@ -15,7 +15,7 @@ type MatchData = { match: PublicMatch; teamA: Side; teamB: Side; headToHead: { m
 
 export function Form({ results }: { results: ('W' | 'L')[] }) {
   if (!results.length) return <span className='text-muted'>No matches yet</span>;
-  return <span className='inline-flex flex-wrap justify-center gap-1'>{results.map((r, i) => <span key={i} title={r === 'W' ? 'Won' : 'Lost'} className={`grid h-7 w-7 place-items-center rounded-md text-xs font-bold ${r === 'W' ? 'bg-ok text-ink' : 'bg-raised text-muted'}`}>{r}</span>)}</span>;
+  return <span className='inline-flex justify-center gap-0.5'>{results.map((r, i) => <span key={i} title={r === 'W' ? 'Won' : 'Lost'} className={`grid h-7 w-6 place-items-center text-xs font-bold ${r === 'W' ? 'bg-ok text-ink' : 'bg-raised text-muted'}`}>{r}</span>)}</span>;
 }
 
 function ScheduleForm({ match, onSaved }: { match: PublicMatch; onSaved: () => void }) {

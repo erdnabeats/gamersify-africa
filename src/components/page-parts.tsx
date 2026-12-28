@@ -1,4 +1,4 @@
-import { SearchIcon } from './icons';
+import { Input } from './controls';
 import type { ReactNode } from 'react';
 import { Link } from '../lib/router';
 
@@ -7,7 +7,7 @@ const kinds = [['/tournaments', 'Teams'], ['/solo', 'Solo 1v1'], ['/battle-royal
 // Switches between the kinds of tournament, each on its own page.
 export function TournamentKinds({ current }: { current: string }) {
   return (
-    <nav aria-label='Kind of tournament' className='mb-6 flex gap-2 overflow-x-auto p-0.5'>
+    <nav aria-label='Kind of tournament' className='choices mb-8'>
       {kinds.map(([path, label]) => <Link key={path} to={path} aria-current={path === current ? 'page' : undefined} className='choice inline-flex shrink-0 items-center'>{label}</Link>)}
     </nav>
   );
@@ -29,9 +29,6 @@ export function Facts({ items }: { items: [string, ReactNode][] }) {
 
 export function SearchField({ label, placeholder, value, onChange }: { label: string; placeholder: string; value: string; onChange: (value: string) => void }) {
   return (
-    <div className='relative w-full max-w-md'>
-      <SearchIcon size={18} aria-hidden='true' className='pointer-events-none absolute start-4 top-1/2 -translate-y-1/2 text-muted' />
-      <input type='search' aria-label={label} placeholder={placeholder} value={value} onChange={e => onChange(e.target.value)} className='min-h-12 w-full rounded-lg border border-field bg-panel ps-11 pe-4 text-fg' />
-    </div>
+    <Input type='search' label={label} hideLabel placeholder={placeholder} value={value} onChange={onChange} className='w-full max-w-md' />
   );
 }

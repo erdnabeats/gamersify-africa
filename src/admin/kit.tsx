@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { BackLink } from '../components/ui';
+import { BackLink, Input } from '../components/ui';
 import { panel, plainButton, primaryButton } from '../features/ui';
 import type { AdminSection, Team, Tournament } from '../lib/types';
 
@@ -60,7 +60,7 @@ export function FormBlock({ title, text, back, submit, onSubmit, children }: { t
       <Block title={title} text={text}>
         <form onSubmit={send} className='space-y-5'>
           {children}
-          <button disabled={busy} className={`${primaryButton} w-full sm:w-auto`}>{busy ? 'Saving…' : submit}</button>
+          <button disabled={busy} aria-busy={busy} className={`${primaryButton} w-full sm:w-auto`}>{busy ? 'Saving…' : submit}</button>
         </form>
       </Block>
     </div>
@@ -70,13 +70,13 @@ export function FormBlock({ title, text, back, submit, onSubmit, children }: { t
 export const columns = 'grid gap-4 sm:grid-cols-2';
 
 export function Rows({ children }: { children: ReactNode }) {
-  return <ul className='space-y-2'>{children}</ul>;
+  return <ul className='divide-y divide-line border-y border-line'>{children}</ul>;
 }
 
 // One record: what it is on the left, what you can do with it on the right.
 export function Row({ lead, title, detail, children }: { lead?: ReactNode; title: ReactNode; detail?: ReactNode; children?: ReactNode }) {
   return (
-    <li className='flex flex-wrap items-center gap-3 rounded-xl bg-raised/50 p-3'>
+    <li className='flex flex-wrap items-center gap-3 px-1 py-3 transition-colors hover:bg-raised/50 sm:px-3'>
       {lead}
       <div className='min-w-0 flex-1 basis-44 wrap-anywhere'><b className='block text-fg'>{title}</b>{detail && <div className='text-sm text-muted'>{detail}</div>}</div>
       {children && <div className='flex flex-wrap items-center gap-2'>{children}</div>}
@@ -86,7 +86,7 @@ export function Row({ lead, title, detail, children }: { lead?: ReactNode; title
 
 export function Button({ children, danger = false, ...rest }: { children: ReactNode; danger?: boolean; disabled?: boolean; onClick: () => void; 'aria-label'?: string }) {
   const { busy } = useAdmin();
-  return <button type='button' {...rest} disabled={busy || rest.disabled} className={`${plainButton} ${danger ? 'text-accent' : ''}`}>{children}</button>;
+  return <button type='button' {...rest} disabled={busy || rest.disabled} className={`${plainButton} ${danger ? 'danger' : ''}`}>{children}</button>;
 }
 
 export type Invite = { link: string; name: string; days: number; emailed?: boolean };
@@ -104,14 +104,14 @@ export function InviteLink({ invite }: { invite: Invite }) {
     <section ref={box} role='status' className={`${panel} border border-accent p-5`}>
       <h2 className='mb-3 font-display text-xl font-extrabold text-fg'>{invite.emailed ? `We emailed this link to ${invite.name}` : `Send this link to ${invite.name}`}</h2>
       <p className='text-muted'>They open it to choose a password, then sign in with their email. It works once, for {invite.days} days. Anyone who has it can use it, so {invite.emailed ? 'if the email does not arrive, send it to them yourself, and to nobody else' : 'send it only to them'}.</p>
-      <input readOnly aria-label='Private sign-in link' value={invite.link} onFocus={e => e.target.select()} className='mt-4 min-h-11 w-full rounded-lg border border-field bg-ink px-3 text-fg' />
+      <input readOnly aria-label='Private sign-in link' value={invite.link} onFocus={e => e.target.select()} className='control mt-4' />
       <div className='mt-3'><CopyLink key={invite.link} link={invite.link} /></div>
     </section>
   );
 }
 
 export function Search({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) {
-  return <input type='search' aria-label={label} placeholder={label} value={value} onChange={e => onChange(e.target.value)} className='mb-4 min-h-11 w-full rounded-lg border border-field bg-ink px-3 text-fg sm:max-w-sm' />;
+  return <Input type='search' label={label} hideLabel placeholder={label} value={value} onChange={onChange} className='mb-4 sm:max-w-sm' />;
 }
 
 export const includes = (text: string, search: string) => text.toLowerCase().includes(search.trim().toLowerCase());
