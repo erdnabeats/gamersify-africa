@@ -28,7 +28,7 @@ export function StatsPage({ onNavigate }: PageProps) {
     <div>
       <Heading title='Stats and records'>Who is on top across every Gamersify tournament so far.</Heading>
       <dl className={`${panel} mb-6 flex flex-wrap gap-x-10 gap-y-4 p-5`}>
-        {([['Matches played', totals.matchesPlayed], ['Tournaments finished', totals.tournamentsFinished], ['Teams with results', totals.teamsWithResults], ['Players', totals.players]] as const).map(([label, value]) => <div key={label} className='flex flex-col-reverse'><dt className='text-sm text-muted'>{label}</dt><dd className='font-display text-3xl font-bold text-fg'>{value}</dd></div>)}
+        {([['Matches played', totals.matchesPlayed], ['Tournaments finished', totals.tournamentsFinished], ['Teams with results', totals.teamsWithResults], ['Players', totals.players]] as const).map(([label, value]) => <div key={label} className='flex flex-col-reverse'><dt className='text-sm text-muted'>{label}</dt><dd className='font-display text-4xl font-black text-fg sm:text-5xl'>{value}</dd></div>)}
       </dl>
       {!totals.matchesPlayed && <div className='mb-6'><Nothing>Records will fill in as match results are saved.</Nothing></div>}
       <div className='gap-4 space-y-4 md:grid md:grid-cols-2 md:space-y-0'>

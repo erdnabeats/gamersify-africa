@@ -1,6 +1,8 @@
 import { useState, type FormEvent } from 'react';
+import { Countdown } from '../components/match-night';
 import { api } from '../lib/api';
-import { dayKey, field, FollowButton, formatDay, formatTime, isFinished, isLive, Logo, MatchRow, panel, plainButton, primaryButton, statusLabel, useLoad, Waiting } from './ui';
+import { versusColors } from '../lib/team-colors';
+import { dayKey, field, FollowButton, formatDay, formatTime, isFinished, Logo, MatchRow, panel, plainButton, primaryButton, statusLabel, useLoad, Waiting } from './ui';
 import type { PageProps, PublicMatch, TeamRecord } from './types';
 
 type Side = { record: TeamRecord; players: { id: string; inGameName: string; role: string; country: string }[] } | null;
@@ -45,8 +47,8 @@ export function MatchPage({ matchId, isAdmin, onNavigate }: PageProps & { matchI
 
   const team = (name: string, logo: string, id: string | null) => (
     <div className='flex min-w-0 flex-col items-center gap-3 text-center'>
-      <Logo name={name} url={logo} size='h-16 w-16 sm:h-20 sm:w-20' />
-      <h2 className='w-full break-words text-lg font-bold text-fg sm:text-2xl'>{name}</h2>
+      <Logo name={name} url={logo} size='h-20 w-20 text-2xl sm:h-28 sm:w-28 sm:text-4xl' />
+      <h2 className='line-clamp-3 w-full font-display text-sm font-bold text-fg wrap-anywhere sm:text-2xl'>{name}</h2>
       {id && <FollowButton teamId={id} name={name} />}
     </div>
   );
@@ -65,20 +67,21 @@ export function MatchPage({ matchId, isAdmin, onNavigate }: PageProps & { matchI
   return (
     <div>
       {back}
-      <section className={`${panel} mb-6 p-5 sm:p-8`}>
+      <section style={versusColors(m.teamAName, m.teamBName)} className='versus on-brand mb-6 p-5 text-fg sm:p-8'>
         <h1 className='sr-only'>{m.teamAName} against {m.teamBName}</h1>
-        <p className='mb-6 text-center text-muted'><button type='button' onClick={() => onNavigate(`/tournaments/${m.tournamentId}`)} className='min-h-11 font-semibold text-fg underline underline-offset-4'>{m.tournamentName}</button><br />{m.roundName}, best of {m.bestOf}</p>
+        <p className='mb-6 text-center text-fg'><button type='button' onClick={() => onNavigate(`/tournaments/${m.tournamentId}`)} className='min-h-11 font-semibold text-fg underline underline-offset-4'>{m.tournamentName}</button><br />{m.roundName}, best of {m.bestOf}</p>
         <div className='flex items-start justify-between gap-3'>
           <div className='min-w-0 flex-1'>{team(m.teamAName, m.teamALogo, m.teamAId)}</div>
           <div className='shrink-0 pt-4 text-center'>
-            <p className='font-display text-3xl font-bold tabular-nums text-fg sm:text-5xl'>{started ? `${m.scoreA} : ${m.scoreB}` : 'vs'}</p>
-            <p className={`mt-2 text-sm font-semibold ${isLive(m) ? 'text-accent' : 'text-muted'}`}>{statusLabel(m.status)}</p>
+            <p className='font-display text-3xl font-extrabold tabular-nums text-fg uppercase sm:text-6xl'>{started ? `${m.scoreA} : ${m.scoreB}` : 'vs'}</p>
+            <p className={`mt-3 text-sm font-bold text-fg`}>{statusLabel(m.status)}</p>
           </div>
           <div className='min-w-0 flex-1'>{team(m.teamBName, m.teamBLogo, m.teamBId)}</div>
         </div>
         <p className='mt-6 text-center text-fg'>{m.timeConfirmed && m.date ? `${formatDay(m.date)}, ${formatTime(m.date)}` : 'Time to be set'}</p>
-        <div className='mt-4 flex flex-wrap justify-center gap-3'>
-          {m.streamUrl && <a href={m.streamUrl} target='_blank' rel='noopener noreferrer' className={primaryButton}>{isFinished(m) ? 'Watch the replay' : 'Watch live'}</a>}
+        {m.status === 'scheduled' && m.scheduledAt && <div className='mx-auto mt-5 max-w-lg'><Countdown to={m.scheduledAt} /></div>}
+        <div className='mt-5 flex flex-wrap justify-center gap-3'>
+          {m.streamUrl && <a href={m.streamUrl} target='_blank' rel='noopener noreferrer' className='button button-light'>{isFinished(m) ? 'Watch the replay' : 'Watch live'}</a>}
           {m.status === 'scheduled' && m.teamAId && m.teamBId && <button type='button' onClick={() => onNavigate('/predictions')} className={plainButton}>Predict the score</button>}
         </div>
       </section>

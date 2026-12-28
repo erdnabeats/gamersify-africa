@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { api } from '../lib/api';
+import { splitColors } from '../lib/team-colors';
 import { FanForm, useFan } from './fan';
 import { field, Heading, Nothing, panel, plainButton, primaryButton, useLoad, Waiting } from './ui';
 
@@ -57,14 +58,14 @@ export function AwardsPage({ isAdmin }: { isAdmin: boolean }) {
         const nominees = closed ? [...a.nominees].sort((x, y) => (y.votes ?? 0) - (x.votes ?? 0)) : a.nominees;
         const picked = waiting?.awardId === a.id ? waiting.nomineeId : a.myVote;
         return <section key={a.id} className={`${panel} p-5 sm:p-6`}>
-          <div className='flex flex-wrap items-baseline justify-between gap-x-4'><h2 className='font-display text-2xl font-bold text-fg'>{a.title}</h2><span className='text-sm font-semibold text-muted'>{closed ? `Voting closed, ${total} ${total === 1 ? 'vote' : 'votes'}` : 'Voting open'}</span></div>
+          <div className='flex flex-wrap items-baseline justify-between gap-x-4'><h2 className='font-display text-xl font-extrabold text-fg wrap-anywhere sm:text-3xl'>{a.title}</h2><span className='text-sm font-semibold text-muted'>{closed ? `Voting closed, ${total} ${total === 1 ? 'vote' : 'votes'}` : 'Voting open'}</span></div>
           {a.description && <p className='mt-1 text-muted'>{a.description}</p>}
           <div className='mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3'>{nominees.map(n => {
             const winner = closed && best > 0 && n.votes === best;
-            const text = <><strong className='block break-words'>{n.name}</strong>{n.detail && <span className='block text-sm opacity-80'>{n.detail}</span>}</>;
+            const text = <><strong className='block font-display text-lg leading-tight wrap-anywhere sm:text-xl'>{n.name}</strong>{n.detail && <span className='mt-1 block text-sm font-semibold'>{n.detail}</span>}</>;
             return closed
-              ? <div key={n.id} className={`rounded-lg p-4 ${winner ? 'bg-brand text-white' : 'bg-raised text-fg'}`}>{text}<span className='mt-1 block text-sm'>{winner ? 'Winner, ' : ''}{total ? Math.round(((n.votes ?? 0) / total) * 100) : 0}%</span></div>
-              : <button key={n.id} type='button' aria-pressed={picked === n.id} onClick={() => { const v = { awardId: a.id, nomineeId: n.id }; if (fan) save(v); else setWaiting(v); }} className={`rounded-lg p-4 text-left ${picked === n.id ? 'bg-brand text-white' : 'bg-raised text-fg hover:outline-2 hover:outline-line'}`}>{text}{a.myVote === n.id && <span className='mt-1 block text-sm'>Your vote</span>}</button>;
+              ? <div key={n.id} style={winner ? { background: splitColors(n.name) } : undefined} className={`flex flex-col justify-end rounded-2xl p-5 ${winner ? 'min-h-44 text-white sm:col-span-2 lg:col-span-3' : 'min-h-28 bg-raised text-fg'}`}>{text}<span className='mt-1 block text-sm'>{winner ? 'Winner, ' : ''}{total ? Math.round(((n.votes ?? 0) / total) * 100) : 0}%</span></div>
+              : <button key={n.id} type='button' aria-pressed={picked === n.id} onClick={() => { const v = { awardId: a.id, nomineeId: n.id }; if (fan) save(v); else setWaiting(v); }} style={{ background: splitColors(n.name) }} className={`flex min-h-36 flex-col justify-end rounded-2xl p-5 text-left text-white ${picked === n.id ? 'outline-4 -outline-offset-4 outline-white' : ''}`}>{text}{a.myVote === n.id && <span className='mt-3 self-start rounded-full bg-white px-3 py-1 text-sm font-bold text-[#b51d27]'>Your vote</span>}</button>;
           })}</div>
           {isAdmin && <div className='mt-5 flex flex-wrap gap-3'>
             <button type='button' onClick={() => run(api.put(`/api/admin/awards/${a.id}`, { status: closed ? 'open' : 'closed' }))} className={plainButton}>{closed ? 'Reopen voting' : 'Close voting and show the winner'}</button>
