@@ -955,6 +955,8 @@
  "CODM player UID (optional)": "UID de jogador CODM (opcional)",
  "WhatsApp or Discord": "WhatsApp ou Discord",
  "Only the host sees this": "Só o anfitrião vê isto",
+ "Only {1} and Gamersify see this": "Só {1} e a Gamersify veem isto",
+ "This tournament is run by {1}, not by Gamersify.": "Este torneio é organizado por {1}, não pela Gamersify.",
  "All solo tournaments": "Todos os torneios solo",
  "Each match": "Cada partida",
  "Champion:": "Campeão:",
