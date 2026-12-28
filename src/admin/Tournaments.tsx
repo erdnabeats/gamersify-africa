@@ -25,8 +25,8 @@ function useInfo(t: Tournament | null) {
 }
 
 function SetupForm({ tournament: t }: { tournament: Tournament | null }) {
-  const { run, refresh } = useAdmin();
-  const seasons = useLoad<{ seasons: { id: string; name: string }[] }>('/api/admin/seasons');
+  const { run, refresh, isOrganiser } = useAdmin();
+  const seasons = useLoad<{ seasons: { id: string; name: string }[] }>(isOrganiser ? null : '/api/admin/seasons');
   const info = useInfo(t);
   const { values, field } = useForm({
     name: t?.name ?? '', type: t?.type ?? 'General', format: t?.format ?? 'Single Elimination', bracketSize: String(t?.bracketSize ?? 8), date: toDateTimeInput(t?.date), status: t?.status ?? 'registration',
@@ -49,9 +49,9 @@ function SetupForm({ tournament: t }: { tournament: Tournament | null }) {
         <Select label='Bracket size' options={['4', '8', '16', '32', '64'].map(n => [n, `${n} teams`])} {...field('bracketSize')} />
         <Select label='Format' options={same(['Single Elimination', 'Double Elimination', ...(t?.format === 'Round Robin' ? ['Round Robin'] : [])])} {...field('format')} />
         <Select label='How teams are placed' options={[['random', 'Random draw'], ['ranking', 'By ranking points'], ...(['random', 'ranking'].includes(values.seeding) ? [] : [[values.seeding, 'In order of registration'] as [string, string]])]} {...field('seeding')} />
-        <Select label='Who can enter' options={[['General', 'Every tier'], ['Tier 1 Only', 'Tier 1 only'], ['Tier 2 Only', 'Tier 2 only'], ['Invitational', 'Invitational'], ['Custom', 'Custom']]} {...field('type')} />
-        <Input label='Ranking points multiplier' type='number' min='0' step='any' required={Boolean(t)} hint={t ? undefined : 'Leave empty to use the one for this type'} {...field('multiplier')} />
-        <Select label='Season' options={[['', 'No season'], ...(seasons.data?.seasons ?? []).map(s => [s.id, s.name] as [string, string])]} {...field('seasonId')} />
+        <Select label='Who can enter' options={[['General', 'Every tier'], ['Tier 1 Only', 'Tier 1 only'], ['Tier 2 Only', 'Tier 2 only'], ['Invitational', 'Invitational'], ...(isOrganiser ? [] : [['Custom', 'Custom'] as [string, string]])]} {...field('type')} />
+        {!isOrganiser && <Input label='Ranking points multiplier' type='number' min='0' step='any' required={Boolean(t)} hint={t ? undefined : 'Leave empty to use the one for this type'} {...field('multiplier')} />}
+        {!isOrganiser && <Select label='Season' options={[['', 'No season'], ...(seasons.data?.seasons ?? []).map(s => [s.id, s.name] as [string, string])]} {...field('seasonId')} />}
       </div>
       {info.fields}
     </FormBlock>
@@ -65,8 +65,26 @@ function InfoForm({ tournament }: { tournament: Tournament }) {
   return <FormBlock title='Tournament page' text='The name, format and dates are fixed once play has started. These can still change.' submit='Save page' onSubmit={save}>{info.fields}</FormBlock>;
 }
 
+// Only an owner decides whether an outside organiser's results change the rankings.
+function RankingChoice({ tournament: t }: { tournament: Tournament }) {
+  const { run, refresh } = useAdmin();
+  const on = t.ranked !== false;
+  const done = t.status === 'completed';
+  const change = async () => {
+    const question = on ? `Stop ${t.name} giving ranking points?${done ? ' The points it gave are taken away.' : ''}`
+      : `Let ${t.name} give ranking points?${done ? ' Its teams get their points now.' : ' Its teams get them after the final.'}`;
+    if (!confirm(question)) return;
+    if (await run(() => api.put(`/api/admin/tournaments/${t.id}/ranked`, { ranked: !on }), on ? 'This tournament gives no ranking points.' : 'This tournament gives ranking points.')) refresh();
+  };
+  return (
+    <Block title={on ? 'Gives ranking points' : 'Gives no ranking points'} text={`Run by ${t.organiserName}. ${on ? 'Its results count towards the official rankings.' : 'Its results do not change the official rankings unless you confirm that they should.'}`}>
+      <Button onClick={change}>{on ? 'Stop giving ranking points' : 'Give ranking points'}</Button>
+    </Block>
+  );
+}
+
 function Entrants({ tournament: t }: { tournament: Tournament }) {
-  const { teams, run, refresh } = useAdmin();
+  const { teams, run, refresh, isOrganiser } = useAdmin();
   const [chosen, setChosen] = useState('');
   const entered = t.participants ?? [];
   const tier = tierNeeded(t.type);
@@ -84,6 +102,7 @@ function Entrants({ tournament: t }: { tournament: Tournament }) {
         </form>
       )}
       {!open && !hasStarted(t) && <p className='mb-4 text-muted'>To register more teams, change the stage back to “Registration open”.</p>}
+      {open && isOrganiser && <p className='mb-4 max-w-[65ch] text-sm text-muted'>Team managers can also enter their own team from your tournament page. If a team is not listed, <Link to='/contact' className='text-link'>ask Gamersify to add it</Link>.</p>}
       {entered.length ? <Rows>{entered.map(id => (
         <Row key={id} lead={<TeamAvatar team={{ id, name: nameOf(id) } as any} />} title={nameOf(id)}>
           {!hasStarted(t) && <Button aria-label={`Remove ${nameOf(id)}`} onClick={() => { if (confirm(`Remove ${nameOf(id)} from ${t.name}?`)) act(() => api.delete(`/api/admin/tournaments/${t.id}/register/${id}`), `${nameOf(id)} removed.`); }}>Remove</Button>}
@@ -94,7 +113,8 @@ function Entrants({ tournament: t }: { tournament: Tournament }) {
 }
 
 function Manage({ tournament: t }: { tournament: Tournament }) {
-  const { isOwner, run, refresh, busy } = useAdmin();
+  const { isOwner, isOrganiser, run, refresh, busy } = useAdmin();
+  const ranked = t.ranked !== false;
   const count = t.participants?.length ?? 0;
   const act = async (question: string, action: () => Promise<unknown>, done: string, then?: string) => {
     if (!confirm(question)) return;
@@ -103,8 +123,8 @@ function Manage({ tournament: t }: { tournament: Tournament }) {
     refresh();
   };
   const matches = adminPath('matches', t.id);
-  const next = t.status === 'ongoing' ? { title: 'Play is under way', text: 'Enter each result and the winners move through the bracket on their own. The final awards the ranking points.' }
-    : t.status === 'completed' ? { title: 'This tournament is finished', text: 'Ranking points have been awarded.' }
+  const next = t.status === 'ongoing' ? { title: 'Play is under way', text: 'Enter each result and the winners move through the bracket on their own.' + (ranked ? ' The final awards the ranking points.' : '') }
+    : t.status === 'completed' ? { title: 'This tournament is finished', text: ranked ? 'Ranking points have been awarded.' : 'It gave no ranking points.' }
     : t.status === 'cancelled' ? { title: 'This tournament was cancelled', text: '' }
     : { title: count < 2 ? 'Register at least two teams' : 'Ready to draw the bracket', text: count < 2 ? 'You can draw the bracket after that.' : `${plural(count, 'team')} registered. Drawing the bracket closes registration and starts play.` };
   return (
@@ -112,7 +132,8 @@ function Manage({ tournament: t }: { tournament: Tournament }) {
       <div>
         <BackLink to={list}>All tournaments</BackLink>
         <div className='flex flex-wrap items-center gap-3'><h2 className='text-2xl font-bold text-fg wrap-anywhere'>{t.name}</h2><Status status={t.status} /></div>
-        <p className='mt-1 text-muted'>{formatDateTime(t.date)}, {t.format}</p>
+        <p className='mt-1 text-muted'>{formatDateTime(t.date)}, {t.format}{t.organiserName && !isOrganiser && `, run by ${t.organiserName}`}</p>
+        {isOrganiser && <p className='mt-1 text-muted'>{ranked ? 'Gamersify has confirmed that this tournament gives ranking points.' : 'This tournament gives no ranking points. Gamersify can change that.'}</p>}
       </div>
       <Block title={next.title} text={next.text}>
         <div className='flex flex-wrap gap-2'>
@@ -123,15 +144,16 @@ function Manage({ tournament: t }: { tournament: Tournament }) {
           {t.status === 'ongoing' && <Button danger onClick={() => act('Reset this bracket? Every match and result in it is deleted, and registration opens again. This cannot be undone.', () => api.post(`/api/admin/tournaments/${t.id}/reset-bracket`), 'Bracket reset. Registration is open again.')}>Reset bracket</Button>}
         </div>
       </Block>
+      {isOwner && t.organiserId && <RankingChoice tournament={t} />}
       <Entrants tournament={t} />
       {!hasStarted(t) ? <SetupForm key={t.status} tournament={t} /> : isOwner && <InfoForm tournament={t} />}
-      {isOwner && <Block title='Delete this tournament' text='It disappears from the site, with its bracket.'><Button danger onClick={() => act(`Delete ${t.name}?`, () => api.delete(`/api/admin/tournaments/${t.id}`), `${t.name} deleted.`, list)}>Delete tournament</Button></Block>}
+      {(isOwner || (isOrganiser && !hasStarted(t))) && <Block title='Delete this tournament' text='It disappears from the site, with its bracket.'><Button danger onClick={() => act(`Delete ${t.name}?`, () => api.delete(`/api/admin/tournaments/${t.id}`), `${t.name} deleted.`, list)}>Delete tournament</Button></Block>}
     </div>
   );
 }
 
 export function Tournaments({ id }: { id: string }) {
-  const { tournaments, loading } = useAdmin();
+  const { tournaments, loading, isOrganiser } = useAdmin();
   const [search, setSearch] = useState('');
   if (id === 'new') return <SetupForm tournament={null} />;
   if (loading) return <Waiting failed='' onRetry={() => {}} />;
@@ -139,11 +161,11 @@ export function Tournaments({ id }: { id: string }) {
   if (chosen) return <Manage key={id} tournament={chosen} />;
   const shown = tournaments.filter(t => includes(t.name, search));
   return (
-    <Block title='All tournaments' action={<Link to={adminPath('tournaments', 'new')} className='button'>New tournament</Link>}>
+    <Block title={isOrganiser ? 'Your tournaments' : 'All tournaments'} action={<Link to={adminPath('tournaments', 'new')} className='button'>New tournament</Link>}>
       {id && <p role='alert' className='mb-4 text-fg'>That tournament could not be found.</p>}
       {tournaments.length > 5 && <Search label='Search tournaments' value={search} onChange={setSearch} />}
       {shown.length ? <Rows>{shown.map(t => (
-        <Row key={t.id} title={t.name} detail={`${formatDateTime(t.date)}, ${t.format}, ${t.participants?.length || 0} of ${t.bracketSize} teams`}>
+        <Row key={t.id} title={t.name} detail={`${formatDateTime(t.date)}, ${t.format}, ${t.participants?.length || 0} of ${t.bracketSize} teams${t.organiserName && !isOrganiser ? `, run by ${t.organiserName}` : ''}`}>
           <Status status={t.status} />
           <Link to={adminPath('tournaments', t.id)} aria-label={`Manage ${t.name}`} className={plainButton}>Manage</Link>
         </Row>

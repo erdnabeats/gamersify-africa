@@ -13,6 +13,7 @@ const tasks: [AdminSection, (count: number) => string][] = [
   ['matches', n => `${plural(n, 'match', 'matches')} waiting for a decision on the result`],
   ['tournaments', n => `${plural(n, 'tournament')} past the start time with no bracket drawn`],
   ['managers', n => `${plural(n, 'team manager application')} to answer`],
+  ['organisers', n => `${plural(n, 'tournament application')} to answer`],
   ['admins', n => `${plural(n, 'admin application')} to answer`],
 ];
 
@@ -21,7 +22,7 @@ function Task({ to, children }: { to: string; children: string }) {
 }
 
 export function Overview({ dashboard, failed, onRetry }: { dashboard: Dashboard | null; failed: string; onRetry: () => void }) {
-  const { isOwner, sections } = useAdmin();
+  const { isOwner, isOrganiser, sections } = useAdmin();
   if (!dashboard) return <Waiting failed={failed} onRetry={onRetry} />;
   const { counts, attention, upcomingTournaments, recentActivity } = dashboard;
   const waiting = tasks.filter(([id]) => attention[id]);
@@ -30,16 +31,16 @@ export function Overview({ dashboard, failed, onRetry }: { dashboard: Dashboard 
     sections.includes('teams') && counts.tiers > 0 && !counts.teams && ['Add your first team', adminPath('teams', 'new')],
     sections.includes('tournaments') && !counts.tournaments && ['Create your first tournament', adminPath('tournaments', 'new')],
   ].filter(Boolean) as [string, string][];
-  const figures: [string, number, AdminSection][] = [['Teams', counts.teams, 'teams'], ['Tournaments', counts.tournaments, 'tournaments'], ['Matches ready to play', counts.openMatches, 'matches']];
+  const figures = ([['Teams', counts.teams, 'teams'], ['Tournaments', counts.tournaments, 'tournaments'], ['Matches ready to play', counts.openMatches, 'matches']] as [string, number, AdminSection][]).filter(([, , id]) => !isOrganiser || sections.includes(id));
 
   return (
     <div className='space-y-6'>
       <Block title='Waiting for you'>
         {waiting.length ? <ul className='space-y-2'>{waiting.map(([id, text]) => <Task key={id} to={adminPath(id)}>{text(attention[id]!)}</Task>)}</ul>
-          : <p className='text-muted'>Nothing right now. New applications, disputes and unsettled results show up here.</p>}
+          : <p className='text-muted'>Nothing right now. {isOrganiser ? 'Disputes' : 'New applications, disputes'} and unsettled results show up here.</p>}
       </Block>
-      {setup.length > 0 && <Block title='Set up the league'><ul className='space-y-2'>{setup.map(([text, to]) => <Task key={text} to={to}>{text}</Task>)}</ul></Block>}
-      <dl className='grid grid-cols-3 gap-3'>
+      {setup.length > 0 && <Block title={isOrganiser ? 'Start here' : 'Set up the league'}><ul className='space-y-2'>{setup.map(([text, to]) => <Task key={text} to={to}>{text}</Task>)}</ul></Block>}
+      <dl className={`grid gap-3 ${isOrganiser ? 'grid-cols-2' : 'grid-cols-3'}`}>
         {figures.map(([label, value, id]) => {
           const body = <><dt className='text-sm text-muted'>{label}</dt><dd className='mt-1 font-display text-2xl font-extrabold tabular-nums sm:text-4xl'>{value}</dd></>;
           const box = 'flex h-full flex-col justify-between rounded-2xl bg-panel p-4 text-fg';

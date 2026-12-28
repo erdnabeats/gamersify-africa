@@ -38,7 +38,7 @@ function when(date: Date, timezone: string) {
   try { return format(timezone); } catch { return format('Africa/Lagos'); }
 }
 
-type Tournament = { id: string; name: string; type: string; format: string; date: Date | null; timezone: string; registrationDeadline: Date | null; maxTeams: number; prizePool: string | null; status: string };
+type Tournament = { id: string; name: string; type: string; format: string; date: Date | null; timezone: string; registrationDeadline: Date | null; maxTeams: number; prizePool: string | null; status: string; organiserName?: string | null };
 
 export function tournamentContent(t: Tournament): Content {
   const facts: [string, string | null][] = [
@@ -47,6 +47,7 @@ export function tournamentContent(t: Tournament): Content {
     ['Format', t.format],
     ['Teams', String(t.maxTeams)],
     ['Prize pool', t.prizePool],
+    ['Organiser', t.organiserName ?? null],
   ];
   return {
     subject: `New tournament: ${t.name}`,

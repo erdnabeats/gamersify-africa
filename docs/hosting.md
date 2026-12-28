@@ -23,7 +23,7 @@
    | Variable | `SUPABASE_PROJECT_REF` | The project's id. Add this last, because it turns deploys on |
 
 4. Run the **Deploy** workflow.
-5. Add an `ADMIN_PASSWORD` secret (a new password, 12 characters or more), run **Set admin password** with the admin's email, then delete the secret. This is for the owners, whose addresses are in `ADMIN_EMAILS` in `backend/index.ts`. Owners add other admins, and choose what each can do, under **Admins** in the admin area. The roles are in `backend/lib/staff.ts`.
+5. Add an `ADMIN_PASSWORD` secret (a new password, 12 characters or more), run **Set admin password** with the admin's email, then delete the secret. This is for the owners, whose addresses are in `ADMIN_EMAILS` in `backend/index.ts`. Owners add other admins, and choose what each can do, under **Admins** in the admin area. The roles are in `backend/lib/staff.ts`. Outside organisers are accepted under **Organisers** and can only change their own tournaments.
 
 ## Emails
 
@@ -37,6 +37,8 @@ Nothing is emailed until `BREVO_API_KEY` is set.
 | Email | Who gets it | When |
 | --- | --- | --- |
 | Admin application | The owners (`ADMIN_EMAILS`) | At once |
+| Tournament application | The owners | At once |
+| Answer to a tournament application, with a sign-in link if accepted | The applicant | At once |
 | New tournament, transfer story | Subscribers who chose it | 10 to 20 minutes after it is published, so mistakes can be fixed first |
 | Rankings | Subscribers who chose it | Once a day after 18:00 Lagos, only if points changed |
 | Password reset, confirm address | The person who asked | At once |

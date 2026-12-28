@@ -17,11 +17,11 @@ export function RankingsGuidePage({ onNavigate }: PageProps) {
       <h2 className='mb-2 text-xl font-display font-bold text-fg'>1. Your finish earns points</h2>
       {table('Points for each finish', 'Finish', 'Points', placements)}
       <h2 className='mt-8 mb-2 text-xl font-display font-bold text-fg'>2. The tournament multiplies them</h2>
-      <p className='mb-3 text-muted'>These are the usual values. An organiser can set a different one for a tournament.</p>
+      <p className='mb-3 text-muted'>These are the usual values. Gamersify can set a different one for a tournament.</p>
       {table('Multiplier for each tournament type', 'Tournament type', 'Points are multiplied by', Object.entries(multipliers))}
       {bestPlace && bestType && <p className='mt-3 text-fg'>Example: finishing as {bestPlace} in a {bestType} tournament earns {bestPoints} × {bestMultiplier} = {Math.round(bestPoints * bestMultiplier * 100) / 100} points.</p>}
       <h2 className='mt-8 mb-2 text-xl font-display font-bold text-fg'>3. Your points add up</h2>
-      <p className='text-muted'>Points are added once a tournament is finished and its results are confirmed. The all-time ranking counts every tournament, and a season ranking counts only that season's. Teams on the same points are listed alphabetically.</p>
+      <p className='text-muted'>Points are added once a tournament is finished and its results are confirmed. Tournaments run by other organisers give no points unless Gamersify confirms that they do, and their pages say which. The all-time ranking counts every tournament that gives points, and a season ranking counts only that season's. Teams on the same points are listed alphabetically.</p>
       <button type='button' onClick={() => onNavigate('/rankings')} className={`${plainButton} mt-6`}>See the rankings</button>
     </div>
   );

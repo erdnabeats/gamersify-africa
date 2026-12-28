@@ -141,6 +141,11 @@ model Tournament {
   bracketVersion       Int                      @default(0)
   checkIns             Json?
   rosterLocks          Json?
+  // Set when an outside organiser runs it: their AdminUser id, and the name visitors see.
+  organiserId          String?
+  organiserName        String?
+  // Whether its results give ranking points. Only an owner can change it.
+  ranked               Boolean                  @default(true)
   createdAt            DateTime                 @default(now())
   updatedAt            DateTime                 @updatedAt
   deletedAt            DateTime?
@@ -157,6 +162,7 @@ model Tournament {
   @@index([status])
   @@index([type])
   @@index([date])
+  @@index([organiserId])
   @@map("codm_tournaments")
 }
 
@@ -594,17 +600,19 @@ model AwardVote {
 }
 
 model OrganiserApplication {
-  id        String   @id @default(cuid())
-  name      String
-  email     String
-  phone     String   @default("")
-  eventName String
-  startDate String   @default("")
-  teams     Int
-  details   String   @default("")
-  status    String   @default("new")
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id           String   @id @default(cuid())
+  name         String
+  // The name visitors see, if it is not their own.
+  organisation String   @default("")
+  email        String
+  phone        String   @default("")
+  eventName    String
+  startDate    String   @default("")
+  teams        Int
+  details      String   @default("")
+  status       String   @default("new")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
 
   @@map("codm_organiser_applications")
 }
