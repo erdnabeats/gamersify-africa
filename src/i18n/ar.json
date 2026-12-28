@@ -998,5 +998,7 @@
  "The bracket is drawn. Ask the host to take you out.": "أُجريت القرعة. اطلب من المضيف سحبك من البطولة.",
  "You have already entered.": "أنت مسجل بالفعل.",
  "That in-game name is already entered.": "هذا الاسم داخل اللعبة مسجل بالفعل.",
- "Enter the in-game name.": "أدخل الاسم داخل اللعبة."
+ "Enter the in-game name.": "أدخل الاسم داخل اللعبة.",
+ "This link no longer works. Enter your email address to get a new one.": "لم يعد هذا الرابط يعمل. أدخل بريدك الإلكتروني للحصول على رابط جديد.",
+ "Walkover": "فوز بالانسحاب"
 }

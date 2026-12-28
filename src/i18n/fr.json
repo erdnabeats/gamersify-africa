@@ -969,5 +969,7 @@
  "The bracket is drawn. Ask the host to take you out.": "Le tableau est tiré au sort. Demandez à l'organisateur de vous retirer.",
  "You have already entered.": "Vous êtes déjà inscrit.",
  "That in-game name is already entered.": "Ce pseudo est déjà inscrit.",
- "Enter the in-game name.": "Saisissez le pseudo en jeu."
+ "Enter the in-game name.": "Saisissez le pseudo en jeu.",
+ "This link no longer works. Enter your email address to get a new one.": "Ce lien ne fonctionne plus. Saisissez votre adresse e-mail pour en recevoir un nouveau.",
+ "Walkover": "Forfait"
 }
