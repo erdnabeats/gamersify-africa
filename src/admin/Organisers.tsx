@@ -1,3 +1,4 @@
+import { confirm } from '../components/confirm';
 import { useState } from 'react';
 import { Status } from '../components/ui';
 import { formatDay, Nothing, panel, plainButton, primaryButton, useLoad, Waiting } from '../features/ui';
@@ -56,8 +57,8 @@ export function Organisers() {
               <div className='mt-4 flex flex-wrap gap-3'>
                 <button type='button' disabled={busy} onClick={() => run(() => api.post(`${url}/accept`), '', accepted)} className={primaryButton}>Accept</button>
                 {a.status === 'declined'
-                  ? <button type='button' disabled={busy} onClick={() => { if (confirm(`Delete the application for ${a.eventName}?`)) run(() => api.delete(url), 'Application deleted.'); }} className={plainButton}>Delete</button>
-                  : <button type='button' disabled={busy} onClick={() => { if (confirm(`Decline ${a.eventName}? ${a.name} is told by email.`)) run(() => api.post(`${url}/decline`), '', declined); }} className={plainButton}>Decline</button>}
+                  ? <button type='button' disabled={busy} onClick={async () => { if (await confirm(`Delete the application for ${a.eventName}?`)) run(() => api.delete(url), 'Application deleted.'); }} className={plainButton}>Delete</button>
+                  : <button type='button' disabled={busy} onClick={async () => { if (await confirm(`Decline ${a.eventName}? ${a.name} is told by email.`)) run(() => api.post(`${url}/decline`), '', declined); }} className={plainButton}>Decline</button>}
               </div>
             </li>
           );
@@ -81,7 +82,7 @@ export function Organisers() {
               {o.notes && <details className='mt-3 text-sm text-muted'><summary className='min-h-8'>Their application</summary><p className='whitespace-pre-line'>{o.notes}</p></details>}
               <div className='mt-4 flex flex-wrap gap-3'>
                 <button type='button' disabled={busy} onClick={() => run(() => api.post(`${url}/link`), '', a => setInvite(a as Invite))} className={plainButton}>New password link</button>
-                <button type='button' disabled={busy} onClick={() => { if (confirm(`Remove ${name}? They can no longer sign in. Their tournaments stay on the site for you to finish or delete.`)) run(() => api.delete(url), `${name} is no longer an organiser.`); }} className={plainButton}>Remove</button>
+                <button type='button' disabled={busy} onClick={async () => { if (await confirm(`Remove ${name}? They can no longer sign in. Their tournaments stay on the site for you to finish or delete.`)) run(() => api.delete(url), `${name} is no longer an organiser.`); }} className={plainButton}>Remove</button>
               </div>
             </li>
           );

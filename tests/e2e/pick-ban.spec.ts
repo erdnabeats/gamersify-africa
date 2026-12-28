@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { choose as pick, sayYes } from './controls';
 import { stateOf } from '../../backend/features/pick-ban-rules';
 import { test, expect } from './fixtures';
 
@@ -8,7 +9,7 @@ const stamp = Date.now().toString(36);
 test('only the two team managers pick and ban, in turn, and the maps go public once set', async ({ adminPage: admin, browser }, info) => {
   const id = `${stamp}${info.project.name[0]}`;
   const names = [`Kano ${id}`, `Jos ${id}`, `Oyo ${id}`];
-  admin.on('dialog', dialog => dialog.accept());
+  await sayYes(admin);
   const send = async (method: string, path: string, data: object = {}) => {
     const response = await admin.request.fetch(path, { method, data });
     expect(response.ok(), `${method} ${path}: ${await response.text()}`).toBeTruthy();
@@ -34,7 +35,7 @@ test('only the two team managers pick and ban, in turn, and the maps go public o
   const match = (await send('POST', `/api/admin/tournaments/${cup.id}/generate-bracket`)).matches[0];
   await admin.goto(`/admin/matches/${cup.id}`);
   await admin.getByRole('button', { name: new RegExp(names[0]) }).click();
-  await admin.getByLabel('Who goes first').selectOption({ label: names[0] });
+  await pick(admin, 'Who goes first', { label: names[0] });
   await admin.getByRole('button', { name: 'Open pick and ban' }).click();
   await expect(admin.getByText(/We emailed the manager of/)).toContainText(names[1]);
 
@@ -44,7 +45,7 @@ test('only the two team managers pick and ban, in turn, and the maps go public o
     await page.getByRole('main').or(page.locator('header')).getByRole('button', { name: from === '/' ? 'Sign in' : 'Team manager sign-in', exact: true }).click();
     const dialog = page.getByRole('dialog', { name: 'Sign in' });
     await dialog.getByLabel('Email').fill(email(i));
-    await dialog.getByLabel('Password').fill(PASSWORD);
+    await dialog.getByLabel('Password', { exact: true }).fill(PASSWORD);
     await dialog.getByRole('button', { name: 'Sign in' }).click();
     await expect(dialog).toBeHidden();
     return page;

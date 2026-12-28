@@ -18,7 +18,7 @@ export function News({ news, loading }: { news: TransferNews[]; loading: boolean
       {visible.length ? (
         <div className='grid items-start gap-4 lg:grid-cols-2'>
           {visible.map(item => (
-            <article key={item.id} className='rounded-xl bg-panel p-6 sm:p-8'>
+            <article key={item.id} className='bg-panel p-6 sm:p-8'>
               <p className='text-sm text-muted'>{formatNewsDate(item.publishedAt)}</p>
               <h2 className='mt-2 font-display text-2xl font-bold'>{item.title}</h2>
               {(item.fromTeam || item.toTeam) && (

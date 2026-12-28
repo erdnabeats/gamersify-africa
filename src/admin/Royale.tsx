@@ -1,3 +1,4 @@
+import { confirm } from '../components/confirm';
 import { Fragment, useState } from 'react';
 import { BackLink, Input, Select, Status, TextArea } from '../components/ui';
 import { Nothing, plainButton, primaryButton, useLoad, Waiting } from '../features/ui';
@@ -35,7 +36,7 @@ function RoundsEditor({ teamCount, rounds, onChange }: { teamCount: number; roun
         const final = i === rounds.length - 1;
         const [largest, smallest] = [plan.sizes[0], plan.sizes[plan.sizes.length - 1]];
         return (
-          <fieldset key={final ? 'final' : i} className='rounded-xl bg-raised/50 p-4'>
+          <fieldset key={final ? 'final' : i} className='bg-raised/50 p-4'>
             <legend className='sr-only'>{roundName(i + 1, rounds.length)}</legend>
             <p aria-hidden='true' className='mb-3 text-lg font-bold text-fg'>{roundName(i + 1, rounds.length)}</p>
             <div className='grid gap-4 sm:grid-cols-3'>
@@ -142,7 +143,7 @@ function Entrants({ tournament: t, act }: { tournament: RoyaleTournament; act: A
         {free.length > 0 && <Select label='Or pick a Gamersify team' value='' onChange={name => { if (name) add([name]); }} options={[['', 'Choose a team'], ...free.map(team => [team.name, team.name] as [string, string])]} />}
       </div>}
       {t.teams.length ? <ol className='grid gap-2 sm:grid-cols-2'>{t.teams.map((team, i) => (
-        <li key={team.id} className='flex items-center gap-3 rounded-xl bg-raised/50 py-1 pr-1 pl-3'>
+        <li key={team.id} className='flex items-center gap-3 bg-raised/50 py-1 pr-1 pl-3'>
           <span className='w-7 text-sm tabular-nums text-muted'>{i + 1}</span><span className='min-w-0 flex-1 truncate font-semibold text-fg'>{team.name}</span>
           <Button aria-label={`Remove ${team.name}`} onClick={() => act('delete', `/teams/${team.id}`, undefined, `${team.name} removed.`, `Remove ${team.name}?`)}>Remove</Button>
         </li>
@@ -164,7 +165,7 @@ function LobbyForm({ tournament: t, lobby, teamIds, act, onDone }: { tournament:
     if (await act('put', `/lobbies/${lobby.id}`, { startsAt: isoDate(startsAt), results }, done, question)) onDone();
   };
   const entered = teamIds.filter(id => rows[id].place).map(id => ({ teamId: id, place: Number(rows[id].place), kills: Number(rows[id].kills) }));
-  const box = 'min-h-11 w-full rounded-lg border border-field bg-ink px-2 text-center text-fg';
+  const box = 'control min-w-16 px-2 text-center';
   return (
     <form onSubmit={e => { e.preventDefault(); save(entered, `Lobby ${lobby.number} saved.`); }} className='space-y-4'>
       <div className='sm:max-w-xs'><Input label='Lobby start, in your time zone' type='datetime-local' value={startsAt} onChange={setStartsAt} /></div>
@@ -204,7 +205,7 @@ function Lobbies({ tournament: t, act }: { tournament: RoyaleTournament; act: Ac
             detail={winner ? `Won by ${names.get(winner.teamId)}` : lobby.startsAt ? formatDateTime(lobby.startsAt) : 'No time set'}>
             {open !== lobby.id && <Button aria-label={`${winner ? 'Change' : 'Enter'} result of lobby ${lobby.number}`} onClick={() => setOpen(lobby.id)}>{winner ? 'Change' : 'Enter result'}</Button>}
           </Row>
-          {open === lobby.id && <li className='rounded-xl bg-raised/50 p-3 sm:p-4'><LobbyForm tournament={t} lobby={lobby} teamIds={group.teamIds} act={act} onDone={() => setOpen('')} /></li>}
+          {open === lobby.id && <li className='bg-raised/50 p-3 sm:p-4'><LobbyForm tournament={t} lobby={lobby} teamIds={group.teamIds} act={act} onDone={() => setOpen('')} /></li>}
           </Fragment>
         );
       })}</Rows>
@@ -219,7 +220,7 @@ function Manage({ id }: { id: string }) {
   const t = changed ?? data?.tournament;
   if (!t) return <><BackLink to={list}>All battle royale tournaments</BackLink><Waiting failed={failed} onRetry={reload} /></>;
   const act: Act = async (method, path, body, done, question) => {
-    if (question && !confirm(question)) return false;
+    if (question && !await confirm(question)) return false;
     const result = await run(() => (method === 'delete' ? api.delete(`${endpoint}/${id}${path}`) : api[method](`${endpoint}/${id}${path}`, body)), done);
     if (result) setChanged(result.data.tournament);
     return Boolean(result);
@@ -236,7 +237,7 @@ function Manage({ id }: { id: string }) {
     : { title: 'Ready to draw the groups', text: `${t.teams.length} of ${t.teamCount} teams have entered. Drawing the groups closes entry and starts round 1.`, button: 'Draw the groups' };
   const question = started ? '' : t.teams.length < t.teamCount ? `Only ${t.teams.length} of ${t.teamCount} teams have entered. Draw the groups anyway?` : '';
   const canUndo = started && (t.status === 'completed' || !lobbies.some(l => l.results.length));
-  const remove = async () => { if (confirm(`Delete ${t.name}?`) && await run(() => api.delete(`${endpoint}/${id}`), `${t.name} deleted.`)) navigate(list); };
+  const remove = async () => { if (await confirm(`Delete ${t.name}?`) && await run(() => api.delete(`${endpoint}/${id}`), `${t.name} deleted.`)) navigate(list); };
   return (
     <div className='space-y-6'>
       <div>

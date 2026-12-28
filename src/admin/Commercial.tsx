@@ -1,3 +1,4 @@
+import { confirm } from '../components/confirm';
 import { useState } from 'react';
 import { Choices, Input, Select, TextArea } from '../components/ui';
 import { Nothing, useLoad, Waiting } from '../features/ui';
@@ -49,9 +50,9 @@ function Payouts() {
     <Block title='Prize payouts' text={owed.size ? `Still to pay: ${[...owed].map(([currency, amount]) => money(amount, currency)).join(', ')}` : undefined} action={<Button onClick={() => setEditing(editing ? null : 'new')}>{editing ? 'Cancel' : 'New payout'}</Button>}>
       {data.payouts.length ? <Rows>{data.payouts.map(p => (
         <Row key={p.id} title={`${p.teamName}, ${money(p.amount, p.currency)}`} detail={`${[p.tournamentName, p.placement].filter(Boolean).join(', ')}. ${statuses.find(([id]) => id === p.status)?.[1] ?? p.status}${p.reference ? `, reference ${p.reference}` : ''}.`}>
-          {!['paid', 'cancelled'].includes(p.status) && <Button onClick={() => { if (confirm(`Mark ${money(p.amount, p.currency)} to ${p.teamName} as paid?`)) run(() => api.put(`/api/admin/payouts/${p.id}`, { status: 'paid' }), 'Marked as paid.').then(reload); }}>Mark as paid</Button>}
+          {!['paid', 'cancelled'].includes(p.status) && <Button onClick={async () => { if (await confirm(`Mark ${money(p.amount, p.currency)} to ${p.teamName} as paid?`)) run(() => api.put(`/api/admin/payouts/${p.id}`, { status: 'paid' }), 'Marked as paid.').then(reload); }}>Mark as paid</Button>}
           <Button aria-label={`Edit payout to ${p.teamName}`} onClick={() => { setEditing(p); window.scrollTo({ top: 0 }); }}>Edit</Button>
-          {isOwner && <Button danger aria-label={`Delete payout to ${p.teamName}`} onClick={() => { if (confirm('Delete this payout record?')) run(() => api.delete(`/api/admin/payouts/${p.id}`), 'Payout deleted.').then(reload); }}>Delete</Button>}
+          {isOwner && <Button danger aria-label={`Delete payout to ${p.teamName}`} onClick={async () => { if (await confirm('Delete this payout record?')) run(() => api.delete(`/api/admin/payouts/${p.id}`), 'Payout deleted.').then(reload); }}>Delete</Button>}
         </Row>
       ))}</Rows> : <Nothing>No payouts recorded yet.</Nothing>}
     </Block>
@@ -91,7 +92,7 @@ function Sponsors() {
       {data.sponsors.length ? <Rows>{data.sponsors.map(s => (
         <Row key={s.id} title={s.name} detail={[s.tier, s.active === false ? 'not active' : '', s.website].filter(Boolean).join(', ')}>
           <Button aria-label={`Edit ${s.name}`} onClick={() => { setEditing(s); window.scrollTo({ top: 0 }); }}>Edit</Button>
-          <Button danger aria-label={`Delete ${s.name}`} onClick={() => { if (confirm(`Delete ${s.name}?`)) run(() => api.delete(`/api/admin/sponsors/${s.id}`), `${s.name} deleted.`).then(reload); }}>Delete</Button>
+          <Button danger aria-label={`Delete ${s.name}`} onClick={async () => { if (await confirm(`Delete ${s.name}?`)) run(() => api.delete(`/api/admin/sponsors/${s.id}`), `${s.name} deleted.`).then(reload); }}>Delete</Button>
         </Row>
       ))}</Rows> : <Nothing>No sponsors yet.</Nothing>}
     </Block>

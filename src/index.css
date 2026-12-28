@@ -1,10 +1,12 @@
 @import "tailwindcss";
 
-/* Unbounded has the logo's wide letters and round corners. Onest is the quieter
-   text face, and stays clear at small sizes. */
+/* Unbounded has the logo's wide letters. Onest is the quieter text face, and stays
+   clear at small sizes. Saira Condensed is for what can be pressed and for scoreboards:
+   buttons, tabs, the menu and table headings, in capitals. */
 @theme {
   --font-display: 'Unbounded Variable', 'Onest Variable', system-ui, sans-serif;
   --font-sans: 'Onest Variable', system-ui, sans-serif;
+  --font-label: 'Saira Condensed', 'Onest Variable', system-ui, sans-serif;
 
   --color-ink: #0d0329;
   --color-panel: #1b0b4b;
@@ -19,6 +21,10 @@
   --color-violet: #5636d6;
   --color-ok: #6fe3b4;
   --color-warn: #ffd27a;
+
+  /* Corners are crisp. The shape that marks what can be pressed is the slant,
+     the same angle as the strokes of the logo and the split match cards. */
+  --radius-sm: 0; --radius-md: 0; --radius-lg: 0; --radius-xl: 0; --radius-2xl: 0; --radius-3xl: 0;
 }
 
 @utility container {
@@ -32,20 +38,22 @@
 
 html.light {
   color-scheme: light;
-  --color-ink: #f5f3fc;
+  --color-ink: #f1edfd;
   --color-panel: #ffffff;
-  --color-raised: #e8e3f7;
-  --color-line: #d3caee;
-  --color-field: #8172b5;
+  --color-raised: #e6defa;
+  --color-line: #cfc3f0;
+  --color-field: #7b6ab5;
   --color-fg: #180a40;
-  --color-muted: #574c7d;
+  --color-muted: #51457a;
   --color-accent: #b3141e;
   --color-ok: #0a6b47;
   --color-warn: #7d4f00;
 }
 
-/* The header, hero, menu and footer stay on the logo's indigo in both modes. */
-.on-brand {
+/* Two kinds of surface have their own colours.
+   `on-brand` is dark in both modes: team-coloured cards, posters and anything with white text.
+   `chrome` is the header, menus, hero and footer: indigo in dark mode, light in light mode. */
+.on-brand, .chrome {
   color-scheme: dark;
   --color-ink: #120538;
   --color-panel: #210f55;
@@ -59,7 +67,46 @@ html.light {
   --color-warn: #ffd27a;
 }
 
+html.light .chrome {
+  color-scheme: light;
+  --color-ink: #ffffff;
+  --color-panel: #f1edfd;
+  --color-raised: #e6defa;
+  --color-line: #ddd3f7;
+  --color-field: #7b6ab5;
+  --color-fg: #180a40;
+  --color-muted: #51457a;
+  --color-accent: #b3141e;
+  --color-ok: #0a6b47;
+  --color-warn: #7d4f00;
+}
+/* The hero, the footer and the event panels carry more colour than the bars. */
+html.light .chrome-deep { --color-ink: #dfd5fd; --color-panel: #ffffff; --color-raised: #cfc1fa; --color-line: #bfaef5; --color-field: #6a57a8; --color-muted: #473b70; }
+
+/* The banner shapes behind page titles, and the rim of a team crest. */
+:root {
+  --art-violet-1: #1b0a52; --art-violet-2: #3516a8; --art-glow-1: #33108a; --art-glow-2: #6d1577; --art-glow-3: #d42463;
+  --art-base: #16073f; --art-side: #2a1a5c; --art-line: #6a4bff; --crest-rim: #fff;
+}
+html.light {
+  --art-violet-1: #d5c7fd; --art-violet-2: #d5c7fd; --art-glow-1: #f6c3da; --art-glow-2: #f6c3da; --art-glow-3: #f6c3da;
+  --art-base: transparent; --art-side: #e0d5fd; --art-line: #8f74ee; --crest-rim: #180a40;
+}
+html.light .on-brand { --crest-rim: #fff; }
+
+@property --wedge { syntax: '<length>'; inherits: true; initial-value: 5rem; }
+@property --half { syntax: '<percentage>'; inherits: true; initial-value: 36%; }
+
 @layer base {
+  input:is([type='checkbox'], [type='radio']) {
+    appearance: none; display: grid; place-items: center; width: 1.375rem; height: 1.375rem; margin: 0; flex-shrink: 0; border: 1px solid var(--color-field); background: var(--color-ink); cursor: pointer; transition: background-color .15s ease, border-color .15s ease;
+    &::before { content: ''; width: .8rem; height: .8rem; background: #fff; clip-path: polygon(14% 44%, 0 60%, 38% 96%, 100% 22%, 84% 8%, 36% 64%); scale: 0; transition: scale .15s ease; }
+    &:hover { border-color: var(--color-fg); }
+    &:checked { background: var(--color-violet); border-color: var(--color-violet); }
+    &:checked::before { scale: 1; }
+  }
+  html.light input:is([type='checkbox'], [type='radio']):not(:checked) { background: #fff; }
+  input[type='radio'] { border-radius: 50%; &::before { width: .55rem; height: .55rem; border-radius: 50%; clip-path: none; } }
   html { scroll-behavior: smooth; scroll-padding-top: 6rem; -webkit-text-size-adjust: 100%; }
   body { margin: 0; min-width: 320px; background: var(--color-ink); color: var(--color-fg); font-family: var(--font-sans); line-height: 1.5; }
   h1, h2, h3 { text-wrap: balance; line-height: 1.15; }
@@ -79,43 +126,179 @@ html.light {
 }
 
 @layer components {
+  .label, .button, .button-quiet, .choice, .nav-link, .tab-link, .tag, thead th { font-family: var(--font-label); font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
   .button, .button-quiet {
-    display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 3rem;
-    padding: .75rem 1.5rem; border-radius: 99rem; font-weight: 700; line-height: 1.2; white-space: nowrap;
-    transition: background-color .15s ease, border-color .15s ease, transform .15s ease;
+    position: relative; isolation: isolate; display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 3rem;
+    padding: .625rem 1.5rem; font-size: 1.125rem; line-height: 1.2; white-space: nowrap;
+    transition: color .15s ease, border-color .15s ease, transform .1s ease;
   }
-  .button:active, .button-quiet:active { transform: scale(.97); }
-  .button.button-light { background: #fff; color: #180a40; }
-  .button.button-light:hover { background: #e8e3f7; }
-  .button { background: var(--color-brand); color: #fff; }
-  .button:hover, .button:active { background: var(--color-brand-hover); }
-  .button-quiet { border: 1px solid var(--color-field); color: var(--color-fg); padding-inline: 1rem; }
-  .button-quiet:hover, .button-quiet:active { background: var(--color-raised); }
-  .icon-button { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; flex-shrink: 0; border-radius: .5rem; color: var(--color-fg); }
+  .button:active, .button-quiet:active, .choice:active { transform: translateY(1px); }
+
+  /* The main action: one slanted end. The shape is its own layer, so the focus ring is not cut off.
+     On hover the darker colour slides in along the same slant. */
+  .button { --fill: var(--color-brand); --fill-hover: #a3141e; padding-inline-end: 2rem; color: #fff; }
+  .button.button-light { --fill: #fff; --fill-hover: #d9cffb; color: #180a40; }
+  .button::before, .button-quiet::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(108deg, var(--fill-hover) 50%, var(--fill) 50%) 100% 0 / 230% 100%; transition: background-position .25s cubic-bezier(.2, .7, .2, 1); }
+  .button::before { clip-path: polygon(0 0, 100% 0, calc(100% - .9rem) 100%, 0 100%); }
+  .button:hover::before, .button-quiet:hover::before, .button:active::before, .button-quiet:active::before { background-position: 0 0; }
+
+  .button-quiet { --fill: transparent; --fill-hover: var(--color-raised); border: 1px solid var(--color-field); color: var(--color-fg); padding-inline: 1.125rem; }
+  .button-quiet:hover { border-color: var(--color-fg); }
+  .button-quiet.danger { --fill-hover: var(--color-brand); color: var(--color-accent); }
+  .button-quiet.danger:hover { border-color: var(--color-brand); color: #fff; }
+
+  .button:disabled, .button-quiet:disabled { --fill: var(--color-raised); --fill-hover: var(--color-raised); color: var(--color-muted); transform: none; }
+  .button-quiet:disabled { --fill: transparent; --fill-hover: transparent; border-color: var(--color-line); }
+  /* Waiting for the server: the slant keeps moving along the button. */
+  :is(.button, .button-quiet)[aria-busy='true'] { cursor: progress; }
+  :is(.button, .button-quiet)[aria-busy='true']::before { background: repeating-linear-gradient(108deg, var(--color-raised) 0 1.25rem, var(--color-line) 1.25rem 2.5rem) 0 0 / 2.63rem 100%; animation: busy .7s linear infinite; }
+
+  .icon-button { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; flex-shrink: 0; color: var(--color-fg); transition: background-color .15s ease; }
   .icon-button:hover { background: var(--color-raised); }
+  .icon-button:active { background: var(--color-line); }
 
-  .choice { min-height: 2.75rem; padding: .5rem 1.125rem; border-radius: 99rem; background: var(--color-panel); color: var(--color-fg); font-weight: 600; font-size: .9375rem; white-space: nowrap; transition: background-color .15s ease; }
-  .choice:hover { background: var(--color-raised); }
-  .choice[aria-pressed='true'], .choice[aria-current='page'] { background: var(--color-fg); color: var(--color-ink); }
+  /* Tabs and filters stand on one line. The chosen one is filled, with the slant at its end. */
+  .choice { position: relative; isolation: isolate; min-height: 2.75rem; padding: .5rem 1.5rem; color: var(--color-fg); font-size: 1.0625rem; white-space: nowrap; transition: color .15s ease; }
+  .choice::before { content: ''; position: absolute; inset: 0; z-index: -1; background: transparent; clip-path: polygon(0 0, calc(100% - .8rem) 0, 100% 100%, 0 100%); transition: background-color .15s ease; }
+  .choices { display: flex; overflow-x: auto; scrollbar-width: none; border-bottom: 3px solid var(--color-violet); }
+  .choice:hover::before { background: var(--color-raised); }
+  .choice[aria-pressed='true'], .choice[aria-current='page'] { color: #fff; }
+  .choice[aria-pressed='true']::before, .choice[aria-current='page']::before { background: var(--color-violet); }
 
-  .text-link { display: inline-flex; align-items: center; min-height: 2.75rem; font-weight: 600; text-decoration: underline; text-decoration-color: var(--color-field); text-underline-offset: .25em; }
-  .text-link:hover { text-decoration-color: currentColor; }
+  /* Text boxes and dropdowns. */
+  .control-box { position: relative; }
+  .control {
+    display: block; width: 100%; min-width: 0; min-height: 3rem; padding: .625rem .875rem; border: 1px solid var(--color-field);
+    color: var(--color-fg); font-size: 1rem; font-weight: 500; text-align: start;
+    background: linear-gradient(var(--color-brand), var(--color-brand)) 0 100% / 0 3px no-repeat var(--color-ink); transition: border-color .15s ease, background-size .25s cubic-bezier(.2, .7, .2, 1);
+  }
+  html.light .control { background-color: #fff; }
+  .control:hover { border-color: var(--color-fg); }
+  .control:focus, .control[aria-expanded='true'] { outline: none; border-color: var(--color-fg); box-shadow: 0 0 0 1px var(--color-fg); background-size: 100% 3px; }
+  .control[aria-invalid='true'] { border-color: var(--color-accent); box-shadow: 0 0 0 1px var(--color-accent); }
+  .control:disabled { border-color: var(--color-line); background-color: var(--color-raised); color: var(--color-muted); cursor: not-allowed; }
+  .control:read-only:not(select, button) { border-style: dashed; }
+  .control-lead { position: absolute; inset-inline-start: .9rem; top: 50%; translate: 0 -50%; color: var(--color-muted); pointer-events: none; }
+  .control-end { position: absolute; inset-inline-end: .9rem; top: 50%; translate: 0 -50%; pointer-events: none; }
+  .control-action { position: absolute; inset-block: 1px; inset-inline-end: 1px; display: grid; place-items: center; width: 2.75rem; min-height: 0; color: var(--color-muted); }
+  .control-action:hover { color: var(--color-fg); background: var(--color-raised); }
+  .control-steps { position: absolute; inset-block: 1px; inset-inline-end: 1px; display: flex; }
+  .control-steps button { display: grid; place-items: center; width: 2.75rem; min-height: 0; border-inline-start: 1px solid var(--color-line); color: var(--color-fg); transition: background-color .15s ease; }
+  .control-steps button:hover { background: var(--color-raised); }
+  .control-steps button:active { background: var(--color-violet); color: #fff; }
+  .control[type='number'] { appearance: textfield; }
+  .control[type='number']::-webkit-inner-spin-button, .control[type='search']::-webkit-search-cancel-button { appearance: none; margin: 0; }
+  /* The browser's calendar button is still there, under our own icon. */
+  .control::-webkit-calendar-picker-indicator { position: absolute; inset-block: 0; inset-inline-end: 0; width: 3rem; height: 100%; opacity: 0; cursor: pointer; }
 
-  .card-link { display: block; border-radius: 1rem; background: var(--color-panel); padding: 1.25rem; transition: background-color .2s ease, transform .2s ease; }
-  .card-link:hover { background: var(--color-raised); }
-  .card-link:hover, a:hover > .match-card, a.poster:hover, a.versus:hover { transform: translateY(-4px); }
-  .row-link { display: grid; align-items: center; gap: .875rem; width: 100%; padding: .75rem; border-radius: .5rem; text-align: start; transition: background-color .15s ease; }
-  .row-link:hover { background: var(--color-raised); }
+  .select-trigger { display: flex; align-items: center; gap: .75rem; padding-inline-end: 3.5rem; overflow: hidden; cursor: pointer; }
+  .select-trigger[data-empty] { color: var(--color-muted); }
+  .select-arrow { position: absolute; inset-block: 0; inset-inline-end: 0; display: grid; place-items: center; width: 3rem; padding-inline-start: .375rem; background: var(--color-raised); color: var(--color-fg); clip-path: polygon(.9rem 0, 100% 0, 100% 100%, 0 100%); transition: background-color .15s ease, color .15s ease; }
+  .select-arrow svg { transition: rotate .2s ease; }
+  .select-trigger:is(:hover, [aria-expanded='true']):not(:disabled) .select-arrow { background: var(--color-violet); color: #fff; }
+  .select-trigger[aria-expanded='true'] .select-arrow svg { rotate: 180deg; }
+  .select-native { position: absolute; inset: auto 0 0; width: 100%; height: 1px; opacity: 0; pointer-events: none; }
+  .select-list, .select-sheet { position: fixed; z-index: 210; display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--color-fg); background: var(--color-panel); color: var(--color-fg); font-size: 1rem; box-shadow: 0 1.25rem 3rem rgb(8 2 26 / .45); }
+  .select-sheet { inset: auto 0 0; max-height: 75dvh; border-width: 1px 0 0; padding-bottom: env(safe-area-inset-bottom); }
+  .select-backdrop { position: fixed; inset: 0; z-index: 209; background: rgb(8 2 26 / .7); }
+  .select-option { position: relative; isolation: isolate; display: flex; align-items: center; gap: .75rem; min-height: 2.75rem; padding: .5rem 1rem; font-weight: 500; cursor: pointer; }
+  .select-sheet .select-option { min-height: 3.25rem; }
+  .select-option::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(108deg, var(--color-raised) 50%, transparent 50%) 100% 0 / 230% 100%; transition: background-position .18s ease-out; }
+  .select-option[data-active]::before { background-position: 0 0; }
+  .select-option[aria-selected='true'] { font-weight: 700; }
+  .select-option[aria-selected='true'] svg { color: var(--color-accent); }
+  .select-option[aria-disabled] { color: var(--color-muted); opacity: .6; cursor: not-allowed; }
 
-  .nav-link { position: relative; display: inline-flex; align-items: center; min-height: 2.75rem; padding-inline: .5rem; border-radius: .5rem; font-weight: 600; white-space: nowrap; }
+  /* Something that opens in place. */
+  .fold { background: var(--color-panel); }
+  .fold > summary { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 3.5rem; padding: .625rem 1.25rem; list-style: none; font-family: var(--font-label); font-size: 1.25rem; font-weight: 700; letter-spacing: .02em; text-transform: uppercase; transition: background-color .15s ease; }
+  .fold > summary::-webkit-details-marker { display: none; }
+  .fold > summary::after { content: ''; width: .7rem; height: .7rem; margin-inline-end: .25rem; flex-shrink: 0; border: solid currentColor; border-width: 0 3px 3px 0; rotate: 45deg; translate: 0 -.2rem; transition: rotate .2s ease, translate .2s ease; }
+  .fold[open] > summary::after { rotate: 225deg; translate: 0 .2rem; }
+  .fold > summary:hover { background: var(--color-raised); }
+
+  /* The rankings table. Rank and team stay in view when it scrolls sideways on a phone. */
+  .standings { width: 100%; border-collapse: collapse; text-align: center; font-variant-numeric: tabular-nums; }
+  .standings th, .standings td { padding: .5rem .75rem; }
+  .standings thead tr { background: var(--color-violet); color: #fff; }
+  .standings thead th { height: 2.75rem; white-space: nowrap; }
+  .standings tbody tr { --row: var(--color-panel); background: var(--row); }
+  .standings tbody tr:nth-child(even) { --row: color-mix(in srgb, var(--color-raised) 35%, var(--color-panel)); }
+  .standings tbody tr:hover { --row: var(--color-raised); }
+  .standings .stay { position: sticky; inset-inline-start: 0; z-index: 1; background: inherit; text-align: start; }
+
+  /* A team, as tall as a trading card, in its own colours. */
+  .team-card { position: relative; isolation: isolate; overflow: hidden; display: flex; flex-direction: column; color: #fff; }
+  .team-card > .ghost { position: absolute; z-index: -1; inset-inline-end: -28%; top: -8%; width: 100%; height: auto; opacity: .16; transition: transform .5s cubic-bezier(.2, .7, .2, 1); }
+  .team-card:hover > .ghost { transform: scale(1.12); }
+  .team-card .button-quiet { --fill: rgb(0 0 0 / .3); --fill-hover: #fff; border-color: #fff; color: #fff; }
+  .team-card .button-quiet:is(:hover, [aria-expanded='true']) { color: #180a40; }
+  .team-card .button-quiet[aria-expanded='true'] { --fill: #fff; }
+
+  .player-card { position: relative; isolation: isolate; overflow: hidden; display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); align-items: center; min-height: 6.5rem; background: var(--color-panel); color: var(--color-fg); }
+  .player-card .portrait { position: relative; align-self: stretch; overflow: hidden; }
+  .player-card .portrait > * { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: top; transition: transform .4s cubic-bezier(.2, .7, .2, 1); }
+  a.player-card:hover .portrait > * { transform: scale(1.06); }
+  .player-card .name { padding: .75rem 1rem; }
+  @media (min-width: 640px) {
+    .player-card { grid-template-columns: minmax(0, 1fr); align-items: stretch; align-content: start; }
+    .player-card .portrait { aspect-ratio: 4 / 4.4; }
+    .player-card .name { padding: 1rem 1rem 1.25rem; }
+  }
+  /* The stroke under a name grows when the card can be pressed. */
+  .player-card::after { content: ''; position: absolute; inset: auto 0 0; height: .25rem; background: #f0414b; transform: scaleX(0); transform-origin: 0 50%; transition: transform .25s cubic-bezier(.2, .7, .2, 1); }
+  a.player-card:hover::after { transform: none; }
+  :is(a.poster, a.versus):focus-visible { outline-color: #fff; outline-offset: -4px; }
+
+  .check-row { display: flex; align-items: flex-start; gap: .75rem; min-height: 2.75rem; padding-block: .625rem; }
+
+  /* A choice with a line of explanation, in a list of them */
+  .check-row.pick { border: 1px solid var(--color-field); padding: .75rem 1rem; cursor: pointer; transition: border-color .15s ease, background .15s ease; }
+  .check-row.pick:hover { border-color: var(--color-fg); }
+  .check-row.pick:has(:checked) { border-color: var(--color-violet); box-shadow: inset 0 0 0 1px var(--color-violet); background: var(--color-raised); }
+
+  /* Pick one or more of several: scores, players */
+  .toggle { min-height: 3rem; max-width: 100%; display: inline-flex; align-items: center; justify-content: center; padding-inline: 1rem; border: 1px solid var(--color-field); color: var(--color-fg); font-weight: 700; transition: background .15s ease, border-color .15s ease, color .15s ease; }
+  .toggle:hover:not(:disabled) { border-color: var(--color-fg); background: var(--color-raised); }
+  .toggle[aria-pressed='true'], .toggle[aria-pressed='true']:hover { border-color: var(--color-violet); background: var(--color-violet); color: #fff; }
+  .toggle:disabled { opacity: .45; cursor: not-allowed; }
+
+  /* A coloured block that can be clicked */
+  .art-button { position: relative; transition: filter .2s ease; }
+  .art-button::after { content: ''; position: absolute; inset: auto 0 0; height: .25rem; background: #fff; transform: scaleX(0); transform-origin: left; transition: transform .25s ease; }
+  .art-button:hover::after, .art-button[aria-pressed='true']::after { transform: scaleX(1); }
+
+  .confirm { width: calc(100% - 2rem); max-width: 30rem; margin: auto; border: 1px solid var(--color-line); background: var(--color-panel); color: var(--color-fg); }
+  .confirm::backdrop { background: rgb(8 2 26 / .8); }
+
+  /* A short label, such as the status of a match. */
+  .tag { display: inline-block; flex-shrink: 0; padding: .25rem 1.125rem; clip-path: polygon(.5rem 0, 100% 0, calc(100% - .5rem) 100%, 0 100%); font-size: .9375rem; line-height: 1.3; white-space: nowrap; }
+
+  /* Tables read like a scoreboard: a solid heading bar, then plain rows that light up. */
+  thead tr { background: var(--color-raised); }
+  thead th { font-size: 1rem; }
+  tbody tr { transition: background-color .15s ease; }
+  tbody tr:hover { background: color-mix(in srgb, var(--color-raised) 55%, transparent); }
+
+  .text-link { display: inline-flex; align-items: center; min-height: 2.75rem; font-weight: 600; text-decoration: underline; text-decoration-color: var(--color-field); text-decoration-thickness: 1px; text-underline-offset: .3em; transition: text-underline-offset .15s ease; }
+  .text-link:hover { text-decoration-color: var(--color-brand); text-decoration-thickness: 3px; text-underline-offset: .4em; }
+
+  .card-link { display: block; padding: 1.25rem; }
+  .card-link, .row-link, .menu-link, .score-chip { background: linear-gradient(108deg, var(--color-raised) 50%, var(--rest, transparent) 50%) 100% 0 / 230% 100%; transition: background-position .3s cubic-bezier(.2, .7, .2, 1); }
+  .card-link { --rest: var(--color-panel); }
+  .card-link:hover, .row-link:hover, .menu-link:hover, .score-chip:hover { background-position: 0 0; }
+  .row-link { display: grid; align-items: center; gap: .875rem; width: 100%; padding: .75rem; text-align: start; }
+
+  .nav-link { position: relative; display: inline-flex; align-items: center; min-height: 2.75rem; padding-inline: .5rem; font-size: 1.125rem; white-space: nowrap; }
   @media (min-width: 1280px) { .nav-link { padding-inline: .875rem; } }
-  .nav-link:hover, .menu-link:hover { background: var(--color-raised); }
   /* The red stroke is the I from the logo, laid flat. */
-  .nav-link[aria-current]::after { content: ''; position: absolute; inset-inline: .5rem; bottom: .125rem; height: .25rem; border-radius: 1rem; background: var(--color-brand); }
-  .menu-link { display: flex; align-items: center; gap: .75rem; min-height: 2.75rem; padding: .375rem .75rem; line-height: 1.25; border-radius: .5rem; font-weight: 600; }
-  .menu-link[aria-current] { background: var(--color-raised); }
+  .nav-link::after { content: ''; position: absolute; inset-inline: .5rem; bottom: .125rem; height: .25rem; background: var(--color-brand); transform: skewX(-18deg) scaleX(0); transform-origin: 0 50%; transition: transform .2s cubic-bezier(.2, .7, .2, 1); }
+  .nav-link:is(:hover, [aria-current], [aria-expanded='true'])::after { transform: skewX(-18deg); }
+  .menu-link { display: flex; align-items: center; gap: .75rem; min-height: 2.75rem; padding: .375rem .75rem; line-height: 1.25; font-weight: 600; }
+  .menu-link[aria-current] { background: var(--color-violet); color: #fff; --icon-accent: #fff; }
   .footer-link { display: flex; align-items: center; min-height: 2.75rem; font-weight: 600; text-align: start; }
-  .language-select { min-height: 2.75rem; padding-inline: .75rem; border: 1px solid var(--color-line); border-radius: 99rem; background: var(--color-ink); color: var(--color-fg); font-weight: 600; }
+  .language-select { width: 9.5rem; }
+  .language-select .control { min-height: 2.75rem; padding-block: .25rem; }
   .footer-link:hover { text-decoration: underline; text-underline-offset: .25em; }
 
   /* The red part of each icon. It turns plain where red would not show. */
@@ -125,42 +308,56 @@ html.light {
   .button, .bg-brand { --icon-accent: currentColor; }
   .button.button-light { --icon-accent: #cf2630; }
 
-  .match-card { position: relative; isolation: isolate; overflow: hidden; border-radius: 1rem; background: var(--color-panel); transition: transform .2s ease; }
-  .match-card::before { content: ''; position: absolute; inset: 0; z-index: -1; opacity: .42; background: linear-gradient(115deg, var(--team-a) 5rem, transparent 5rem), linear-gradient(295deg, var(--team-b) 5rem, transparent 5rem); }
-  html.light .match-card::before { opacity: .2; }
+  .match-card { position: relative; isolation: isolate; overflow: hidden; background: var(--color-panel); }
+  /* The two team colours open up when the card can be pressed. */
+  .match-card::before { content: ''; position: absolute; inset: 0; z-index: -1; opacity: .42; background: linear-gradient(115deg, var(--team-a) var(--wedge), transparent var(--wedge)), linear-gradient(295deg, var(--team-b) var(--wedge), transparent var(--wedge)); transition: --wedge .3s cubic-bezier(.2, .7, .2, 1), opacity .3s ease; }
+  a:hover > .match-card::before { --wedge: 8rem; opacity: .6; }
+  html.light .match-card::before { opacity: .24; }
+  html.light a:hover > .match-card::before { opacity: .34; }
 
-  .versus { position: relative; isolation: isolate; overflow: hidden; border-radius: 1.5rem; background: #0a0220; transition: transform .2s ease; }
-  .versus::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(108deg, var(--team-a) 36%, transparent 36%), linear-gradient(288deg, var(--team-b) 36%, transparent 36%); }
+  .versus { position: relative; isolation: isolate; overflow: hidden; background: #0a0220; }
+  html.light .versus { background: #180a40; }
+  .versus::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(108deg, var(--team-a) var(--half), transparent var(--half)), linear-gradient(288deg, var(--team-b) var(--half), transparent var(--half)); transition: --half .3s cubic-bezier(.2, .7, .2, 1); }
+  a.versus:hover::before { --half: 40%; }
+
+  /* A violet outline would vanish on a blue or violet team. */
+  .versus .button-quiet { border-color: rgb(255 255 255 / .7); }
 
   /* A red badge would vanish on a red team. */
   .versus .bg-brand { background: #fff !important; color: #b51d27 !important; }
 
-  .poster { position: relative; isolation: isolate; overflow: hidden; border-radius: 1.5rem; color: #fff; transition: transform .2s ease; }
+  /* Maps won in each mode: team colour, score, mode, score, team colour */
+  .mode-scores { display: grid; gap: .5rem; }
+  .mode-score { display: grid; grid-template-columns: 1fr minmax(0, 46%) 1fr; align-items: center; min-height: 4rem; background: var(--color-panel); border-inline-start: 1.25rem solid var(--team-a); border-inline-end: 1.25rem solid var(--team-b); text-align: center; font-variant-numeric: tabular-nums; }
+  .mode-score strong { font-family: var(--font-display); font-size: 1.75rem; }
+  .mode-score .mode { display: grid; place-items: center; align-self: stretch; padding-inline: 1.5rem; clip-path: polygon(1.25rem 0, 100% 0, calc(100% - 1.25rem) 100%, 0 100%); background: var(--color-raised); font-weight: 700; line-height: 1.2; }
+
+  .poster { position: relative; isolation: isolate; overflow: hidden; color: #fff; }
   .poster svg { transition: transform .6s ease; }
   a.poster:hover svg { transform: scale(1.08) rotate(3deg); }
 
   /* A camera feed on the Event production page. Red frame: on the big screen. */
-  .feed { display: grid; grid-template-columns: 7.5rem 1fr; align-items: center; gap: 1rem; padding: .5rem; border-radius: 1rem; text-align: left; transition: background-color .15s ease; }
+  .feed { display: grid; grid-template-columns: 7.5rem 1fr; align-items: center; gap: 1rem; padding: .5rem; text-align: start; transition: background-color .15s ease; }
   .feed:hover, .feed[aria-pressed='true'] { background: var(--color-raised); }
-  .feed-screen { aspect-ratio: 16 / 9; overflow: hidden; border-radius: .5rem; }
+  .feed-screen { aspect-ratio: 16 / 9; overflow: hidden; }
   .feed[aria-pressed='true'] .feed-screen { box-shadow: 0 0 0 .25rem #f0414b; }
 
   .score-strip { border-block: 1px solid var(--color-line); background: var(--color-ink); color: var(--color-fg); }
   .score-strip > div { scrollbar-width: none; }
-  .score-chip { display: inline-flex; align-items: center; gap: .625rem; flex-shrink: 0; min-height: 2.75rem; padding-inline: .875rem; border-radius: 99rem; background: var(--color-panel); font-size: .875rem; white-space: nowrap; }
-  .score-chip:hover { background: var(--color-raised); }
+  .score-chip { display: grid; gap: .125rem; flex-shrink: 0; width: 12.5rem; padding: .5rem .875rem; border-inline-end: 1px solid var(--color-line); font-size: .875rem; line-height: 1.35; }
+  .score-chip:first-child { border-inline-start: 1px solid var(--color-line); }
 
   .podium { display: grid; grid-template-columns: 1fr 1.2fr 1fr; align-items: end; gap: .5rem; }
   .podium-1 { order: 2; } .podium-2 { order: 1; } .podium-3 { order: 3; }
-  .podium-step { display: flex; flex-direction: column; align-items: center; justify-content: space-between; border-radius: 1.25rem 1.25rem 0 0; padding: 1.25rem .5rem; color: #fff; }
+  .podium-step { display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 1.25rem .5rem; color: #fff; }
   .podium-1 .podium-step { height: clamp(13rem, 30vw, 21rem); }
   .podium-2 .podium-step { height: clamp(10rem, 22vw, 15.5rem); }
   .podium-3 .podium-step { height: clamp(8.5rem, 17vw, 12rem); }
 
   .bracket-slot { position: relative; display: flex; flex: 1; align-items: center; padding: .375rem 0; padding-inline-end: 2rem; }
   .bracket-feeds::after { content: ''; position: absolute; inset-inline-end: 0; width: 1rem; height: 50%; border: 2px solid var(--color-field); border-inline-start: 0; margin-inline-end: 1rem; }
-  .bracket-feeds:nth-child(odd)::after { top: 50%; border-bottom: 0; border-start-end-radius: .75rem; }
-  .bracket-feeds:nth-child(even)::after { bottom: 50%; border-top: 0; border-end-end-radius: .75rem; }
+  .bracket-feeds:nth-child(odd)::after { top: 50%; border-bottom: 0; }
+  .bracket-feeds:nth-child(even)::after { bottom: 50%; border-top: 0; }
   .bracket-feeds:nth-child(odd)::before { content: ''; position: absolute; inset-inline-end: 0; bottom: -1px; width: 1rem; border-top: 2px solid var(--color-field); }
 
   .hero-title { font-size: clamp(1.75rem, 9.1vw, 7.25rem); line-height: .98; letter-spacing: -.035em; text-transform: uppercase; }
@@ -170,25 +367,31 @@ html.light {
 
   /* Light behind the top of every inner page. */
   .page-stage { position: absolute; inset: 0 0 auto; z-index: -1; height: 34rem; overflow: hidden; opacity: .5; mask-image: linear-gradient(#000 20%, transparent); pointer-events: none; }
-  html.light .page-stage { opacity: .1; }
+  html.light .page-stage { opacity: 1; }
 
   .tab-bar { padding-bottom: env(safe-area-inset-bottom); }
-  .tab-link { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .25rem; min-height: 3.75rem; font-size: .75rem; font-weight: 600; color: var(--color-muted); }
+  .tab-link { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .25rem; min-height: 3.75rem; font-size: .8125rem; color: var(--color-muted); }
   .tab-link[aria-current] { color: var(--color-fg); }
-  .tab-link[aria-current]::before { content: ''; position: absolute; top: 0; width: 2.25rem; height: .25rem; border-radius: 1rem; background: var(--color-brand); }
+  .tab-link[aria-current]::before { content: ''; position: absolute; top: 0; width: 2.25rem; height: .25rem; background: var(--color-brand); transform: skewX(-18deg); }
 
-  .site-menu { position: fixed; inset: auto 0 0; width: 100%; max-width: 100%; max-height: 90dvh; margin: 0; overflow-y: auto; border-radius: 1rem 1rem 0 0; padding-bottom: env(safe-area-inset-bottom); }
+  .site-menu { position: fixed; inset: auto 0 0; width: 100%; max-width: 100%; max-height: 90dvh; margin: 0; overflow-y: auto; padding-bottom: env(safe-area-inset-bottom); }
   .site-menu::backdrop { background: rgb(8 2 26 / .75); }
   .overlay { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; overflow-y: auto; padding: 1rem; background: rgb(8 2 26 / .8); }
-  .skip-link { position: absolute; inset-inline-start: 1rem; top: -5rem; z-index: 100; border-radius: .5rem; background: var(--color-brand); color: #fff; padding: .75rem 1.25rem; font-weight: 600; }
+  .skip-link { position: absolute; inset-inline-start: 1rem; top: -5rem; z-index: 100; background: var(--color-brand); color: #fff; padding: .75rem 1.25rem; font-weight: 600; }
   .skip-link:focus { top: .75rem; }
   .logo-a { display: inline-block; height: .76em; width: auto; margin-right: .02em; vertical-align: -.02em; color: var(--color-brand); }
 }
 
 /* Arabic reads right to left, so team A and its colour start on the right. */
-[dir='rtl'] .match-card::before { background: linear-gradient(245deg, var(--team-a) 5rem, transparent 5rem), linear-gradient(65deg, var(--team-b) 5rem, transparent 5rem); }
-[dir='rtl'] .versus::before { background: linear-gradient(252deg, var(--team-a) 36%, transparent 36%), linear-gradient(72deg, var(--team-b) 36%, transparent 36%); }
+[dir='rtl'] .match-card::before { background: linear-gradient(245deg, var(--team-a) var(--wedge), transparent var(--wedge)), linear-gradient(65deg, var(--team-b) var(--wedge), transparent var(--wedge)); }
+[dir='rtl'] .versus::before { background: linear-gradient(252deg, var(--team-a) var(--half), transparent var(--half)), linear-gradient(72deg, var(--team-b) var(--half), transparent var(--half)); }
 [dir='rtl'] :is(input[type='email'], input[type='url'], input[type='tel']):not(:placeholder-shown) { direction: ltr; }
+
+/* The slant leans the other way too. */
+[dir='rtl'] .button::before { clip-path: polygon(0 0, 100% 0, 100% 100%, .9rem 100%); }
+[dir='rtl'] .select-arrow { clip-path: polygon(0 0, calc(100% - .9rem) 0, 100% 100%, 0 100%); }
+[dir='rtl'] .choice::before { clip-path: polygon(.8rem 0, 100% 0, 100% 100%, 0 100%); }
+[dir='rtl'] .nav-link::after { transform-origin: 100% 50%; }
 
 /* Page and section titles share one size everywhere. */
 main h1.font-display:not(.hero-title) { font-size: clamp(1.75rem, 1rem + 3.6vw, 4rem); font-weight: 800; line-height: 1.05; letter-spacing: -.03em; text-transform: uppercase; }
@@ -196,7 +399,7 @@ main h2.font-display, main h3.font-display { letter-spacing: -.02em; }
 
 /* Unbounded and Onest have no Arabic letters. Arabic letters also join up, so they
    can't be squeezed together, and they need taller lines. */
-html[lang='ar'] { --font-display: 'Unbounded Variable', 'Alexandria Variable', sans-serif; --font-sans: 'Onest Variable', 'Alexandria Variable', sans-serif; }
+html[lang='ar'] { --font-display: 'Unbounded Variable', 'Alexandria Variable', sans-serif; --font-label: 'Saira Condensed', 'Alexandria Variable', sans-serif; --font-sans: 'Onest Variable', 'Alexandria Variable', sans-serif; }
 html[lang='ar'] body * { letter-spacing: 0 !important; }
 html[lang='ar'] main .font-display:is(h1, h2, h3) { line-height: 1.5; }
 html[lang='ar'] main h1.font-display { padding-bottom: .2em; }
@@ -208,6 +411,7 @@ html:is([lang='fr'], [lang='pt']) main h1.font-display { line-height: 1.15; }
   ::view-transition-old(root) { animation-duration: .12s; }
   ::view-transition-new(root) { animation-duration: .22s; }
 }
+@keyframes busy { to { background-position: 2.63rem 0; } }
 @keyframes arrive { from { opacity: 0; transform: translateY(1rem); } }
 
 @media (max-width: 1023px) {
@@ -215,7 +419,7 @@ html:is([lang='fr'], [lang='pt']) main h1.font-display { line-height: 1.15; }
 }
 @media (max-width: 359px) {
   .tab-link { font-size: .6875rem; letter-spacing: -.02em; }
-  .site-menu .language-select { padding-inline: .5rem; font-size: .875rem !important; }
+  .site-menu .language-select { width: 8rem; }
   .site-menu .menu-link { gap: .5rem; padding-inline: .5rem; font-size: .875rem; }
 }
 @media (max-width: 640px) {
@@ -231,6 +435,7 @@ html:is([lang='fr'], [lang='pt']) main h1.font-display { line-height: 1.15; }
 
 /* Admin area: smaller titles and buttons than the public pages, because there is more to do on each screen. */
 .admin-title { font-family: var(--font-display); font-size: clamp(1.5rem, 1.2rem + 1.4vw, 2.25rem); font-weight: 800; letter-spacing: -.02em; }
-.admin .button, .admin .button-quiet { min-height: 2.75rem; padding-block: .5rem; padding-inline: 1.125rem; }
+.admin .button, .admin .button-quiet { min-height: 2.75rem; padding-block: .5rem; padding-inline-start: 1.125rem; }
+.admin .button-quiet { padding-inline-end: 1.125rem; }
 .admin-notice { position: fixed; z-index: 60; inset: auto 1rem calc(4.75rem + env(safe-area-inset-bottom)); max-width: 30rem; margin-inline: auto; }
 @media (min-width: 1024px) { .admin-notice { inset: auto 1.5rem 1.5rem auto; width: 28rem; } }

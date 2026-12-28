@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { choose } from './controls';
 
 // These tests answer the API themselves, so they need no database or accounts.
 const team = (id: string, name: string, tierName: string, points: number) => ({
@@ -39,7 +40,7 @@ test('a tier filter on Rankings does not hide teams on the home page', async ({ 
   await mockApi(page);
   await page.goto('/');
   await openTab(page, 'Rankings');
-  await page.getByRole('button', { name: 'Tier 1', exact: true }).click();
+  await choose(page, 'Tier', { label: 'Tier 1' });
   await page.getByRole('link', { name: 'Gamersify home' }).click();
   await expect(page.locator('main')).toContainText('Nigeria, Tier 2');
 });
@@ -102,4 +103,18 @@ test('no page is wider than the screen', async ({ page }) => {
     await page.waitForLoadState('networkidle');
     expect(await page.evaluate(() => document.documentElement.scrollWidth), path).toBeLessThanOrEqual(320);
   }
+});
+
+test('light mode makes the header, first screen and footer light, from the first paint', async ({ page }) => {
+  await mockApi(page);
+  await page.addInitScript(() => localStorage.setItem('gamersify_theme', 'light'));
+  await page.goto('/', { waitUntil: 'commit' });
+  await expect(page.locator('html')).toHaveClass(/light/);
+  const parts = page.locator('header, main > section:first-child, footer');
+  await expect(parts).toHaveCount(3);
+  const colours = await parts.evaluateAll(parts => parts.map(part => {
+    const [r, g, b] = getComputedStyle(part).backgroundColor.match(/\d+/g)!.map(Number);
+    return Math.min(r, g, b);
+  }));
+  for (const darkest of colours) expect(darkest).toBeGreaterThan(200);
 });

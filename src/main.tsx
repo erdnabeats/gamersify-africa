@@ -7,6 +7,8 @@ import { currentPath } from './lib/site';
 import '@fontsource-variable/unbounded';
 import '@fontsource-variable/onest';
 import '@fontsource-variable/alexandria';
+import '@fontsource/saira-condensed/600.css';
+import '@fontsource/saira-condensed/700.css';
 import './index.css';
 
 const root = createRoot(document.getElementById('root')!);

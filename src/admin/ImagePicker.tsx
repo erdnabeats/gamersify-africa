@@ -16,7 +16,7 @@ const read = (blob: Blob) => new Promise<string>((resolve, reject) => {
 });
 
 // Pick a picture and crop it to a square. It is made smaller here, so photos straight from a phone are fine.
-export function ImagePicker({ label, preview, round = false, onChange }: { label: string; preview: string; round?: boolean; onChange: (picture: Picture) => void }) {
+export function ImagePicker({ label, preview, onChange }: { label: string; preview: string; onChange: (picture: Picture) => void }) {
   const [source, setSource] = useState('');
   const [size, setSize] = useState({ width: 1, height: 1 });
   const [view, setView] = useState({ zoom: 1, x: 0, y: 0 });
@@ -46,22 +46,21 @@ export function ImagePicker({ label, preview, round = false, onChange }: { label
     setSource('');
   };
 
-  const shape = round ? 'rounded-full' : 'rounded-xl';
   const fit = Math.max(PREVIEW / size.width, PREVIEW / size.height);
   const slider = (name: string, key: keyof typeof view, min: number, max: number, step: number) => (
     <label className='block text-sm text-muted'>{name}<input type='range' min={min} max={max} step={step} value={view[key]} onChange={e => setView(v => ({ ...v, [key]: Number(e.target.value) }))} className='block h-11 w-full accent-brand' /></label>
   );
   return (
     <div>
-      <label className={`flex w-fit cursor-pointer items-center gap-3 ${shape} has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent`}>
-        <span className={`grid h-16 w-16 shrink-0 place-items-center overflow-hidden bg-raised ${shape}`}><SafeImage src={preview} alt='' className='h-full w-full object-cover' fallback={<CameraIcon size={24} className='text-muted' />} /></span>
+      <label className={`flex w-fit cursor-pointer items-center gap-3 has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent`}>
+        <span className={`grid h-16 w-16 shrink-0 place-items-center overflow-hidden bg-raised`}><SafeImage src={preview} alt='' className='h-full w-full object-cover' fallback={<CameraIcon size={24} className='text-muted' />} /></span>
         <span className='text-sm font-semibold text-fg underline underline-offset-4'>{preview ? 'Change' : 'Add'} {label}</span>
         <input type='file' accept='image/jpeg,image/png,image/webp' className='sr-only' onChange={e => { open(e.target.files?.[0]); e.target.value = ''; }} />
       </label>
       {message && <p role='alert' className='mt-2 text-sm text-accent'>{message}</p>}
       {source && (
-        <div className='mt-3 max-w-xs rounded-xl bg-ink p-4'>
-          <div className={`relative mx-auto overflow-hidden bg-raised ${shape}`} style={{ width: PREVIEW, height: PREVIEW, maxWidth: '100%' }}>
+        <div className='mt-3 max-w-xs bg-ink p-4'>
+          <div className={`relative mx-auto overflow-hidden bg-raised`} style={{ width: PREVIEW, height: PREVIEW, maxWidth: '100%' }}>
             <img src={source} alt='' onLoad={e => setSize({ width: e.currentTarget.naturalWidth || 1, height: e.currentTarget.naturalHeight || 1 })} className='absolute left-1/2 top-1/2' style={{ maxWidth: 'none', width: size.width * fit, height: size.height * fit, transform: `translate(-50%, -50%) translate(${view.x}px, ${view.y}px) scale(${view.zoom})` }} />
           </div>
           <div className='mt-3'>{slider('Zoom', 'zoom', 1, 3, 0.05)}{slider('Left and right', 'x', -MOVE, MOVE, 1)}{slider('Up and down', 'y', -MOVE, MOVE, 1)}</div>

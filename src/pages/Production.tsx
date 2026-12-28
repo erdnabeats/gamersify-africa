@@ -28,8 +28,8 @@ export function Production() {
         </PageHead>
 
         {/* A vision mixer: the feed with the red frame is the one on the big screen. */}
-        <section aria-label='What we do' className='on-brand grid gap-3 rounded-3xl bg-panel p-3 text-fg sm:p-4 lg:grid-cols-[1.7fr_1fr] lg:gap-4'>
-          <div className='aspect-video self-center overflow-hidden rounded-xl'><Scene name={onAir.scene} /></div>
+        <section aria-label='What we do' className='chrome chrome-deep grid gap-3 bg-panel p-3 text-fg sm:p-4 lg:grid-cols-[1.7fr_1fr] lg:gap-4'>
+          <div className='aspect-video self-center overflow-hidden'><Scene name={onAir.scene} /></div>
           <ul className='grid gap-2'>
             {feeds.map(feed => (
               <li key={feed.scene} className='grid'>
@@ -49,7 +49,7 @@ export function Production() {
           <ul className='grid gap-x-6 gap-y-10 md:grid-cols-2'>
             {pastEvents.map(event => (
               <li key={event.name + event.date}>
-                {event.photo && <img src={withBase(event.photo)} alt={event.photoAlt || ''} loading='lazy' className='mb-4 aspect-video w-full rounded-2xl object-cover' />}
+                {event.photo && <img src={withBase(event.photo)} alt={event.photoAlt || ''} loading='lazy' className='mb-4 aspect-video w-full object-cover' />}
                 <h3 className='font-display text-xl font-bold wrap-anywhere'>{event.name}</h3>
                 <p className='mt-1 text-muted'>{event.place}, {formatNewsDate(event.date)}</p>
                 <p className='mt-3 max-w-[60ch]'>{event.about}</p>

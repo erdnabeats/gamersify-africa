@@ -1,8 +1,9 @@
+import { Input, TextArea } from '../components/controls';
 import { useState, type FormEvent } from 'react';
 import { api } from '../lib/api';
 import { splitColors } from '../lib/team-colors';
 import { FanForm, useFan } from './fan';
-import { field, Heading, Nothing, panel, plainButton, primaryButton, useLoad, Waiting } from './ui';
+import { Heading, Nothing, panel, plainButton, primaryButton, useLoad, Waiting } from './ui';
 
 type Nominee = { id: string; name: string; detail: string; votes: number | null };
 type Award = { id: string; title: string; description: string; status: string; myVote: string | null; nominees: Nominee[] };
@@ -21,13 +22,12 @@ function NewAward({ onSaved }: { onSaved: () => void }) {
       setMessage((err as Error).message);
     }
   };
-  const label = 'block text-sm font-semibold text-fg';
   return (
     <details className={`${panel} mb-6 p-5`}><summary className='min-h-8 font-semibold text-fg'>Add an award (admin only)</summary>
       <form onSubmit={submit} className='mt-4 space-y-4'>
-        <label className={label}>Award title<input name='title' required maxLength={100} placeholder='Player of the year' className={`${field} mt-1`} /></label>
-        <label className={label}>Description (optional)<input name='description' maxLength={300} className={`${field} mt-1`} /></label>
-        <label className={label}>Nominees, one on each line. Add a team after a comma.<textarea name='nominees' required rows={5} placeholder={'Player name, Team name'} className={`${field} mt-1 py-2`} /></label>
+        <Input label='Award title' name='title' required maxLength={100} placeholder='Player of the year' />
+        <Input label='Description (optional)' name='description' maxLength={300} />
+        <TextArea label='Nominees, one on each line. Add a team after a comma.' name='nominees' required rows={5} placeholder={'Player name, Team name'} />
         <button className={primaryButton}>Add award</button>{message && <p role='status' className='text-fg'>{message}</p>}
       </form>
     </details>
@@ -64,8 +64,8 @@ export function AwardsPage({ isAdmin }: { isAdmin: boolean }) {
             const winner = closed && best > 0 && n.votes === best;
             const text = <><strong className='block font-display text-lg leading-tight wrap-anywhere sm:text-xl'>{n.name}</strong>{n.detail && <span className='mt-1 block text-sm font-semibold'>{n.detail}</span>}</>;
             return closed
-              ? <div key={n.id} style={winner ? { background: splitColors(n.name) } : undefined} className={`flex flex-col justify-end rounded-2xl p-5 ${winner ? 'min-h-44 text-white sm:col-span-2 lg:col-span-3' : 'min-h-28 bg-raised text-fg'}`}>{text}<span className='mt-1 block text-sm'>{winner ? 'Winner, ' : ''}{total ? Math.round(((n.votes ?? 0) / total) * 100) : 0}%</span></div>
-              : <button key={n.id} type='button' aria-pressed={picked === n.id} onClick={() => { const v = { awardId: a.id, nomineeId: n.id }; if (fan) save(v); else setWaiting(v); }} style={{ background: splitColors(n.name) }} className={`flex min-h-36 flex-col justify-end rounded-2xl p-5 text-start text-white ${picked === n.id ? 'outline-4 -outline-offset-4 outline-white' : ''}`}>{text}{a.myVote === n.id && <span className='mt-3 self-start rounded-full bg-white px-3 py-1 text-sm font-bold text-[#b51d27]'>Your vote</span>}</button>;
+              ? <div key={n.id} style={winner ? { background: splitColors(n.name) } : undefined} className={`flex flex-col justify-end p-5 ${winner ? 'min-h-44 text-white sm:col-span-2 lg:col-span-3' : 'min-h-28 bg-raised text-fg'}`}>{text}<span className='mt-1 block text-sm'>{winner ? 'Winner, ' : ''}{total ? Math.round(((n.votes ?? 0) / total) * 100) : 0}%</span></div>
+              : <button key={n.id} type='button' aria-pressed={picked === n.id} onClick={() => { const v = { awardId: a.id, nomineeId: n.id }; if (fan) save(v); else setWaiting(v); }} style={{ background: splitColors(n.name) }} className={`flex min-h-36 flex-col art-button justify-end p-5 text-start text-white ${picked === n.id ? 'outline-4 -outline-offset-4 outline-white' : ''}`}>{text}{a.myVote === n.id && <span className='mt-3 tag self-start bg-white text-[#b51d27]'>Your vote</span>}</button>;
           })}</div>
           {isAdmin && <div className='mt-5 flex flex-wrap gap-3'>
             <button type='button' onClick={() => run(api.put(`/api/admin/awards/${a.id}`, { status: closed ? 'open' : 'closed' }))} className={plainButton}>{closed ? 'Reopen voting' : 'Close voting and show the winner'}</button>

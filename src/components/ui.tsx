@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, type ComponentProps, type ReactNode } from 'react';
+import { createContext, useContext, useState, type ReactNode } from 'react';
 import { bracketOrder } from '../lib/format';
 import { Link } from '../lib/router';
 import { splitColors, versusColors } from '../lib/team-colors';
@@ -34,16 +34,16 @@ export function BackLink({ to, children }: { to: string; children: ReactNode }) 
 }
 
 export function Empty({ text, children }: { text: string; children?: ReactNode }) {
-  return <div className='rounded-xl bg-panel px-6 py-10 text-center text-muted'><p>{text}</p>{children && <div className='mt-4 flex justify-center gap-3'>{children}</div>}</div>;
+  return <div className='bg-panel px-6 py-10 text-center text-muted'><p>{text}</p>{children && <div className='mt-4 flex justify-center gap-3'>{children}</div>}</div>;
 }
 
 export function Loading({ text = 'Loading' }: { text?: string }) {
-  return <div role='status' className='rounded-xl bg-panel px-6 py-10 text-center text-muted'>{text}…</div>;
+  return <div role='status' className='bg-panel px-6 py-10 text-center text-muted'>{text}…</div>;
 }
 
 export function Choices({ label, value, options, onChange }: { label: string; value: string; options: [string, string][]; onChange: (value: string) => void }) {
   return (
-    <div role='group' aria-label={label} className='flex gap-2 overflow-x-auto p-0.5'>
+    <div role='group' aria-label={label} className='choices max-w-full'>
       {options.map(([id, text]) => <button key={id} type='button' aria-pressed={value === id} onClick={() => onChange(id)} className='choice shrink-0'>{text}</button>)}
     </div>
   );
@@ -60,7 +60,7 @@ export function statusName(status: string) {
 
 export function Status({ status }: { status: string }) {
   const tone = status === 'live' ? 'bg-brand text-white' : ['registration', 'check-in', 'ongoing', 'ready'].includes(status) ? 'bg-raised text-ok' : 'bg-raised text-muted';
-  return <span className={`inline-block shrink-0 whitespace-nowrap rounded-full px-3 py-1 text-sm font-semibold ${tone}`}>{statusName(status)}</span>;
+  return <span className={`tag ${tone}`}>{statusName(status)}</span>;
 }
 
 // Both sides of a match as scoreboard lines. The winner stays bright.
@@ -91,24 +91,7 @@ export function MatchCard({ match, compact = false, children }: { match: Match; 
   );
 }
 
-const control = 'w-full min-h-11 rounded-lg border border-field bg-ink px-3 py-2.5 text-fg';
-type FieldProps = { label: string; hint?: string; value: string; onChange: (v: string) => void };
-
-function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
-  return <label className='block text-sm'><span className='mb-1.5 block font-semibold text-fg'>{label}</span>{children}{hint && <span className='mt-1.5 block text-muted'>{hint}</span>}</label>;
-}
-
-export function Input({ label, hint, value, onChange, ...rest }: FieldProps & Omit<ComponentProps<'input'>, 'value' | 'onChange'>) {
-  return <Field label={label} hint={hint}><input {...rest} value={value} onChange={e => onChange(e.target.value)} className={control} /></Field>;
-}
-
-export function TextArea({ label, hint, value, onChange, ...rest }: FieldProps & Omit<ComponentProps<'textarea'>, 'value' | 'onChange'>) {
-  return <Field label={label} hint={hint}><textarea rows={5} {...rest} value={value} onChange={e => onChange(e.target.value)} className={control} /></Field>;
-}
-
-export function Select({ label, hint, value, onChange, options, ...rest }: FieldProps & { options: [string, string][] } & Omit<ComponentProps<'select'>, 'value' | 'onChange'>) {
-  return <Field label={label} hint={hint}><select {...rest} value={value} onChange={e => onChange(e.target.value)} className={control}>{options.map(([v, optionLabel]) => <option key={v} value={v}>{optionLabel}</option>)}</select></Field>;
-}
+export { Check, Input, Select, TextArea } from './controls';
 
 // Falls back to the placeholder when an image is missing or cannot be decoded.
 export function SafeImage({ src, alt, className, fallback }: { src?: string; alt: string; className: string; fallback: ReactNode }) {
@@ -121,11 +104,11 @@ export function TeamAvatar({ team, large = false, size }: { team: Team; large?: 
   const teams = useContext(TeamsContext);
   const box = size || (large ? 'h-16 w-16' : 'h-11 w-11');
   const logo = team.logoUrl || (team.id && teams.find(t => t.id === team.id)?.logoUrl) || undefined;
-  return <SafeImage src={logo} alt='' className={`shrink-0 rounded-xl object-cover ${box}`} fallback={<Crest name={team.name} className={box} />} />;
+  return <SafeImage src={logo} alt='' className={`shrink-0 object-cover ${box}`} fallback={<Crest name={team.name} className={box} />} />;
 }
 
 export function PlayerAvatar({ player, size = 'h-10 w-10' }: { player: Person | Player; size?: string }) {
-  return <SafeImage src={player.photoUrl} alt={`${player.inGameName} profile`} className={`${size} shrink-0 rounded-full border border-line object-cover`} fallback={<div className={`${size} grid shrink-0 place-items-center rounded-full font-display text-sm font-bold text-white`} style={{ background: splitColors(player.inGameName) }}>{player.inGameName.slice(0,1).toUpperCase()}</div>} />;
+  return <SafeImage src={player.photoUrl} alt={`${player.inGameName} profile`} className={`${size} shrink-0 border border-line object-cover`} fallback={<div className={`${size} grid shrink-0 place-items-center font-display text-sm font-bold text-white`} style={{ background: splitColors(player.inGameName) }}>{player.inGameName.slice(0,1).toUpperCase()}</div>} />;
 }
 
 // `note` adds a line under a match, such as its map scores.

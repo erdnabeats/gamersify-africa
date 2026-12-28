@@ -1,4 +1,5 @@
 import { test, expect, openSection } from './fixtures';
+import { choose, sayYes } from './controls';
 
 const stamp = Date.now().toString(36);
 
@@ -6,7 +7,7 @@ test('a host sets up a battle royale, plays two rounds and names a winner', asyn
   const id = `${stamp}${info.project.name[0]}`;
   const cup = `Royale ${id}`;
   const names = Array.from({ length: 12 }, (_, i) => `Squad ${i + 1} ${id}`);
-  page.on('dialog', dialog => dialog.accept());
+  await sayYes(page);
 
   await openSection(page, 'Battle royale');
   await page.getByRole('link', { name: 'New tournament' }).click();
@@ -23,7 +24,7 @@ test('a host sets up a battle royale, plays two rounds and names a winner', asyn
   await expect(page.locator('.admin-notice')).toContainText('a lobby holds 25');
 
   await page.getByLabel('Number of teams').fill('12');
-  await page.getByLabel('How teams are grouped').selectOption('order');
+  await choose(page, 'How teams are grouped', 'order');
   await round.getByLabel('Lobbies').fill('4');
   await round.getByLabel('Qualify per group').fill('3');
   await final.getByLabel('Lobbies').fill('1');

@@ -1,7 +1,8 @@
 import { test, expect, openSection } from './fixtures';
+import { choose, sayYes } from './controls';
 
 test('a host runs a solo 1v1 knockout from entries to champion', async ({ adminPage: host, browser }) => {
-  host.on('dialog', dialog => dialog.accept());
+  await sayYes(host);
   const name = `Solo Cup ${Date.now()}`;
 
   await openSection(host, 'Solo 1v1');
@@ -9,7 +10,7 @@ test('a host runs a solo 1v1 knockout from entries to champion', async ({ adminP
   await host.getByLabel('Name', { exact: true }).fill(name);
   await host.getByLabel('Number of players').fill('2');
   await host.getByLabel('Different maps in the final').check();
-  await host.getByLabel('Maps per match, the final').selectOption('5');
+  await choose(host, 'Maps per match, the final', '5');
   const final = host.getByRole('group', { name: 'the final' });
   await final.getByLabel('Map 4').fill('Rust');
   await final.getByLabel('Map 5').fill('Raid');

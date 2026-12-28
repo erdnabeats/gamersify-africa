@@ -1,9 +1,10 @@
+import { confirm } from '../components/confirm';
 import { useState, type FormEvent } from 'react';
 import { Choices, Input, Select } from '../components/ui';
 import { Nothing, plainButton, useLoad, Waiting } from '../features/ui';
 import { api } from '../lib/api';
 import { formatDay } from '../lib/format';
-import { Block, Button, columns, FormBlock, includes, Row, Rows, Search, useAdmin, useForm } from './kit';
+import { Block, Button, columns, FormBlock, includes, Row, Rows, useAdmin, useForm } from './kit';
 
 type Subject = { id: string; name?: string; inGameName?: string; tier?: string; teamId?: string; teamName?: string; verificationStatus: string };
 type Sanction = { id: string; subjectName: string; teamName: string; type: string; status: string; reason: string; issuedAt: string; expiresAt: string | null };
@@ -29,7 +30,7 @@ function Checks({ kind, items, onSaved }: { kind: 'team' | 'player'; items: Subj
       </div>
       {shown.length ? <Rows>{shown.slice(0, PAGE).map(s => (
         <Row key={s.id} title={nameOf(s)} detail={kind === 'team' ? s.tier || 'No tier' : s.teamName || 'Free agent'}>
-          <select aria-label={`Check for ${nameOf(s)}`} value={s.verificationStatus} disabled={busy} onChange={e => save(s, e.target.value)} className='min-h-11 rounded-lg border border-field bg-ink px-3 text-fg'>{checks.map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select>
+          <Select hideLabel className='w-44' label={`Check for ${nameOf(s)}`} value={s.verificationStatus} disabled={busy} onChange={value => save(s, value)} options={checks.map(([id, label]) => [id, label])} />
         </Row>
       ))}</Rows> : <Nothing>Nothing to show.</Nothing>}
       {shown.length > PAGE && <p className='mt-4 text-muted'>Showing the first {PAGE} of {shown.length}. Search to find the others.</p>}
@@ -65,7 +66,7 @@ function Sanctions({ data, onSaved }: { data: Data; onSaved: () => void }) {
   const { run } = useAdmin();
   const [adding, setAdding] = useState(false);
   const state = (s: Sanction) => (s.status !== 'active' ? 'Lifted' : s.expiresAt && Date.parse(s.expiresAt) < Date.now() ? `Ended ${formatDay(s.expiresAt)}` : s.expiresAt ? `Until ${formatDay(s.expiresAt)}` : 'In force');
-  const lift = (s: Sanction) => { if (confirm(`Lift this sanction on ${s.subjectName}?`)) run(() => api.put(`/api/admin/integrity/sanctions/${s.id}`, { status: 'lifted' }), 'Sanction lifted.').then(onSaved); };
+  const lift = async (s: Sanction) => { if (await confirm(`Lift this sanction on ${s.subjectName}?`)) run(() => api.put(`/api/admin/integrity/sanctions/${s.id}`, { status: 'lifted' }), 'Sanction lifted.').then(onSaved); };
   return <>
     {adding && <SanctionForm data={data} onDone={() => { setAdding(false); onSaved(); }} />}
     <Block title='Sanctions' action={<Button onClick={() => setAdding(v => !v)}>{adding ? 'Cancel' : 'New sanction'}</Button>}>
@@ -83,7 +84,7 @@ function EvidenceRow({ match: m, onSaved }: { match: Evidence; onSaved: () => vo
   const [url, setUrl] = useState(m.evidenceUrl);
   const save = (e: FormEvent) => { e.preventDefault(); run(() => api.post(`/api/admin/integrity/matches/${m.id}/evidence`, { evidenceUrl: url }), 'Evidence saved.').then(onSaved); };
   return (
-    <li className='rounded-xl bg-raised/50 p-4'>
+    <li className='bg-raised/50 p-4'>
       <b className='text-fg wrap-anywhere'>{m.teamAName || 'TBD'} against {m.teamBName || 'TBD'}</b><p className='text-sm text-muted'>{m.roundName}, {m.status === 'disputed' ? 'disputed' : 'awaiting result'}</p>
       <form onSubmit={save} className='mt-3 flex flex-wrap items-end gap-3'>
         <div className='min-w-0 flex-1 basis-60'><Input label='Link to a recording or screenshot' type='url' required placeholder='https://' value={url} onChange={setUrl} /></div>

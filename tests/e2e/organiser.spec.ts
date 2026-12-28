@@ -1,4 +1,5 @@
 import { test, expect, openSection } from './fixtures';
+import { choose, sayYes } from './controls';
 
 const PASSWORD = 'a-long-test-password';
 const stamp = Date.now().toString(36);
@@ -7,7 +8,7 @@ test('an accepted organiser runs only their own tournament, and an owner decides
   const id = `${stamp}${info.project.name[0]}`;
   const email = `organiser-${id}@example.test`;
   const [red, blue, cup, official] = [`Rio ${id}`, `Bay ${id}`, `Open ${id}`, `Official ${id}`];
-  owner.on('dialog', dialog => dialog.accept());
+  await sayYes(owner);
   const post = async (path: string, data: object) => (await owner.request.post(path, { data })).json();
   const { tier } = await post('/api/admin/tiers', { name: `Tier o${id}`, maxTeams: 4 });
   const roster = (name: string) => ['Captain', 'Player', 'Player', 'Player', 'Player'].map((role, i) => ({ role, inGameName: `${name} ${i}` }));
@@ -16,7 +17,7 @@ test('an accepted organiser runs only their own tournament, and an owner decides
   const other = (await post('/api/admin/tournaments', { name: official, bracketSize: 4, status: 'registration' })).tournament;
 
   const visitor = await (await browser.newContext()).newPage();
-  visitor.on('dialog', dialog => dialog.accept());
+  await sayYes(visitor);
   await visitor.goto('/run-a-tournament');
   await visitor.getByLabel('Tournament name').fill(cup);
   await visitor.getByLabel('Your name').fill('Ada Test');
@@ -34,7 +35,7 @@ test('an accepted organiser runs only their own tournament, and an owner decides
   await visitor.getByLabel('Confirm new password').fill(PASSWORD);
   await visitor.getByRole('button', { name: 'Set new password' }).click();
   const signIn = visitor.getByRole('dialog', { name: 'Sign in' });
-  await signIn.getByLabel('Password').fill(PASSWORD);
+  await signIn.getByLabel('Password', { exact: true }).fill(PASSWORD);
   await signIn.getByRole('button', { name: 'Sign in' }).click();
   await expect(visitor.locator('main')).toContainText('Organiser');
   await openSection(visitor, 'Tournaments');
@@ -47,7 +48,7 @@ test('an accepted organiser runs only their own tournament, and an owner decides
   await expect(visitor.getByLabel('Season')).toHaveCount(0);
   await visitor.getByRole('button', { name: 'Create tournament' }).click();
   for (const name of [red, blue]) {
-    await visitor.getByLabel('Register a team').selectOption({ label: name });
+    await choose(visitor, 'Register a team', { label: name });
     await visitor.getByRole('button', { name: 'Register', exact: true }).click();
     await expect(visitor.getByRole('button', { name: `Remove ${name}` })).toBeVisible();
   }

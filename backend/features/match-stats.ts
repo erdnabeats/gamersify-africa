@@ -126,6 +126,16 @@ export function teamRecord(team: any, matches: PublicMatch[], titles = 0): TeamR
   };
 }
 
+export type TableRow = { played: number; wins: number; losses: number; winRate: number; mapsWon: number; mapsLost: number; form: ('W' | 'L')[] };
+
+// The figures beside each team in the rankings. The match score is the number of maps won.
+export function tableRow(teamId: string, matches: PublicMatch[]): TableRow {
+  const own = decided(matches).filter(m => m.teamAId === teamId || m.teamBId === teamId);
+  const { played, wins, losses, winRate, form } = teamRecord({ id: teamId }, own);
+  const maps = (mine: boolean) => own.reduce((sum, m) => sum + ((m.teamAId === teamId) === mine ? m.scoreA : m.scoreB), 0);
+  return { played, wins, losses, winRate, mapsWon: maps(true), mapsLost: maps(false), form };
+}
+
 export function headToHead(matches: PublicMatch[], a: string, b: string) {
   const meetings = decided(matches)
     .filter(m => (m.teamAId === a && m.teamBId === b) || (m.teamAId === b && m.teamBId === a))

@@ -1,3 +1,5 @@
+import { Check } from '../components/controls';
+import { confirm } from '../components/confirm';
 import { useState } from 'react';
 import { ChevronDownIcon } from '../components/icons';
 import { BackLink, Input, Select, Status, TextArea } from '../components/ui';
@@ -23,7 +25,7 @@ function MapRows({ title, maps, onChange }: { title: string; maps: SoloMap[]; on
   const set = (i: number, part: Partial<SoloMap>) => onChange(maps.map((m, at) => (at === i ? { ...m, ...part } : m)));
   const resize = (count: number) => onChange(Array.from({ length: count }, (_, i) => maps[i] ?? { map: '', mode: maps[maps.length - 1]?.mode ?? '' }));
   return (
-    <fieldset className='min-w-0 space-y-4 rounded-xl bg-raised/50 p-3 sm:p-4'>
+    <fieldset className='min-w-0 space-y-4 bg-raised/50 p-3 sm:p-4'>
       <legend className='sr-only'>{title}</legend>
       <div className='max-w-xs'><Select label={`Maps per match, ${title}`} value={String(maps.length)} onChange={value => resize(Number(value))} options={[1, 3, 5, 7, 9].map(n => [String(n), n === 1 ? '1 map' : `${n} maps, first to ${(n + 1) / 2}`])} /></div>
       <ol className='space-y-3'>{maps.map((m, i) => (
@@ -38,10 +40,7 @@ function MapRows({ title, maps, onChange }: { title: string; maps: SoloMap[]; on
 
 function MapSetup({ maps, onChange }: { maps: SoloMaps; onChange: (maps: SoloMaps) => void }) {
   const own = (stage: 'semi' | 'final', title: string) => <>
-    <label className='flex min-h-11 items-center gap-3 font-semibold text-fg'>
-      <input type='checkbox' className='h-5 w-5' checked={Boolean(maps[stage])} onChange={e => onChange({ ...maps, [stage]: e.target.checked ? maps.every : null })} />
-      Different maps in {title}
-    </label>
+    <Check label={`Different maps in ${title}`} checked={Boolean(maps[stage])} onChange={on => onChange({ ...maps, [stage]: on ? maps.every : null })} />
     {maps[stage] && <MapRows title={title} maps={maps[stage]} onChange={next => onChange({ ...maps, [stage]: next })} />}
   </>;
   return (
@@ -102,7 +101,7 @@ function Players({ tournament: t, players, onSaved }: { tournament: SoloTourname
       )}
       {players.length ? <Rows>{players.map(p => (
         <Row key={p.id} title={p.inGameName} detail={[p.contact, p.uid && `UID ${p.uid}`, p.country].filter(Boolean).join(', ')}>
-          {isOpen(t) && <Button aria-label={`Remove ${p.inGameName}`} onClick={() => { if (confirm(`Remove ${p.inGameName} from ${t.name}?`)) act(() => api.delete(`/api/admin/solo/${t.id}/players/${p.id}`), `${p.inGameName} removed.`); }}>Remove</Button>}
+          {isOpen(t) && <Button aria-label={`Remove ${p.inGameName}`} onClick={async () => { if (await confirm(`Remove ${p.inGameName} from ${t.name}?`)) act(() => api.delete(`/api/admin/solo/${t.id}/players/${p.id}`), `${p.inGameName} removed.`); }}>Remove</Button>}
         </Row>
       ))}</Rows> : <Nothing>Nobody has entered yet.</Nothing>}
     </Block>
@@ -120,7 +119,7 @@ function ResultForm({ url, match: m, onSaved }: { url: string; match: SoloMatch;
     if (played.some(pair => pair.includes(''))) return fail('Enter both scores for each map that was played.');
     act(() => api.put(url, { scores: played.map(pair => pair.map(Number)) }), 'Result saved.');
   };
-  const walkover = (id: string, name: string) => { if (confirm(`Put ${name} through without playing?`)) act(() => api.put(url, { walkoverTo: id }), `${name} goes through.`); };
+  const walkover = async (id: string, name: string) => { if (await confirm(`Put ${name} through without playing?`)) act(() => api.put(url, { walkoverTo: id }), `${name} goes through.`); };
   return (
     <form onSubmit={e => { e.preventDefault(); save(); }} className='space-y-4 p-3 pt-2 sm:p-5'>
       <p className='text-muted'>{matchLength(m.maps)}. Leave maps that were not needed empty.</p>
@@ -129,7 +128,7 @@ function ResultForm({ url, match: m, onSaved }: { url: string; match: SoloMatch;
           <legend className='mb-1.5 font-semibold text-fg wrap-anywhere'>Map {i + 1}: {mapLabel(map)}</legend>
           <div className='grid max-w-md grid-cols-2 gap-3'>{names.map((name, side) => (
             <label key={side} className='min-w-0 text-sm text-muted'><span className='block truncate'>{name}</span>
-              <input type='number' min='0' max='999' inputMode='numeric' value={scores[i][side]} onChange={e => setScores(all => all.map((pair, at) => (at === i ? pair.map((old, s) => (s === side ? e.target.value : old)) : pair)))} className='mt-1 min-h-11 w-full rounded-lg border border-field bg-ink px-3 text-fg' />
+              <input type='number' min='0' max='999' inputMode='numeric' value={scores[i][side]} onChange={e => setScores(all => all.map((pair, at) => (at === i ? pair.map((old, s) => (s === side ? e.target.value : old)) : pair)))} className='control mt-1' />
             </label>
           ))}</div>
         </fieldset>
@@ -138,7 +137,7 @@ function ResultForm({ url, match: m, onSaved }: { url: string; match: SoloMatch;
       <div className='flex flex-wrap gap-2'>
         <Button onClick={() => walkover(m.playerAId!, names[0])}>Walkover to {names[0]}</Button>
         <Button onClick={() => walkover(m.playerBId!, names[1])}>Walkover to {names[1]}</Button>
-        {m.winnerId && <Button danger onClick={() => { if (confirm('Clear this result?')) act(() => api.delete(`${url}/result`), 'Result cleared.'); }}>Clear result</Button>}
+        {m.winnerId && <Button danger onClick={async () => { if (await confirm('Clear this result?')) act(() => api.delete(`${url}/result`), 'Result cleared.'); }}>Clear result</Button>}
       </div>
     </form>
   );
@@ -149,16 +148,16 @@ function MatchItem({ url, match: m, onSaved }: { url: string; match: SoloMatch; 
   const name = (value: string) => value || 'To be decided';
   const score = (value: number) => m.status === 'completed' && <span className='tabular-nums'>{value}</span>;
   const summary = <>
-    <span className='min-w-0 flex-1 basis-52 text-left wrap-anywhere'>
+    <span className='min-w-0 flex-1 basis-52 text-start wrap-anywhere'>
       <b className='block text-fg'>{name(m.playerAName)} {score(m.scoreA)} <span className='font-normal text-muted'>against</span> {name(m.playerBName)} {score(m.scoreB)}</b>
       {m.winnerId && <span className='text-sm text-muted'>{m.winnerId === m.playerAId ? m.playerAName : m.playerBName} won</span>}
     </span>
     <Status status={m.status} />
   </>;
-  if (!m.playerAId || !m.playerBId) return <li className='flex flex-wrap items-center gap-3 rounded-xl bg-raised/50 p-3'>{summary}</li>;
+  if (!m.playerAId || !m.playerBId) return <li className='flex flex-wrap items-center gap-3 p-3'>{summary}</li>;
   return (
-    <li className='rounded-xl bg-raised/50'>
-      <button type='button' aria-expanded={open} onClick={() => setOpen(v => !v)} className='flex w-full flex-wrap items-center gap-3 rounded-xl p-3 hover:bg-raised'>{summary}<ChevronDownIcon size={16} className={`shrink-0 transition-transform ${open ? 'rotate-180' : ''}`} /></button>
+    <li>
+      <button type='button' aria-expanded={open} onClick={() => setOpen(v => !v)} className='row-link grid-cols-[minmax(0,1fr)_auto]'><span className='flex flex-wrap items-center gap-3'>{summary}</span><ChevronDownIcon size={16} className={`shrink-0 transition-transform ${open ? 'rotate-180' : ''}`} /></button>
       {open && <ResultForm url={`${url}/matches/${m.id}`} match={m} onSaved={() => { setOpen(false); onSaved(); }} />}
     </li>
   );
@@ -173,12 +172,12 @@ function Manage({ id }: { id: string }) {
   if (!data) return <><BackLink to={list}>All solo tournaments</BackLink><Waiting failed={failed} onRetry={reload} /></>;
   const { tournament: t, players, matches, canDelete } = data;
   const act = async (question: string, action: () => Promise<unknown>, done: string) => {
-    if (!confirm(question)) return false;
+    if (!await confirm(question)) return false;
     const ok = await run(action, done);
     reload();
     return Boolean(ok);
   };
-  const remove = async () => { if (confirm(`Delete ${t.name}, with its players and results? This cannot be undone.`) && await run(() => api.delete(url), `${t.name} deleted.`)) navigate(list); };
+  const remove = async () => { if (await confirm(`Delete ${t.name}, with its players and results? This cannot be undone.`) && await run(() => api.delete(url), `${t.name} deleted.`)) navigate(list); };
   const count = players.length;
   const enough = count >= 2;
   const played = matches.some(m => ['completed', 'walkover'].includes(m.status));

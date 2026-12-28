@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { choose } from './controls';
 
 // These tests answer the API themselves, so they need no database or accounts.
 const match = (id: string, extra: Record<string, unknown> = {}) => ({
@@ -138,8 +139,8 @@ test('a fantasy squad takes five players, three at most from one team', async ({
 test('two players can be compared', async ({ page }) => {
   await page.goto('/player-stats');
   await page.getByRole('button', { name: 'Compare players' }).click();
-  await page.getByLabel(/Add a player/).selectOption('p');
-  await page.getByLabel(/Add a player/).selectOption('q');
+  await choose(page, /Add a player/, 'p');
+  await choose(page, /Add a player/, 'q');
   await expect(page.getByRole('row', { name: /K\/D 1.5 \(best\) 1.25/ })).toBeVisible();
 });
 
@@ -154,8 +155,8 @@ test('the new pages fit a small phone', async ({ page }) => {
   for (const path of ['/matches', '/matches/m1', '/calendar', '/stats', '/compare', '/pick-and-ban', '/how-rankings-work', '/predictions', '/awards', '/widgets', '/account', '/run-a-tournament', '/fantasy', '/find-a-team', '/watch', '/player-stats', '/guide']) {
     await page.goto(path);
     if (path === '/compare') {
-      await page.getByLabel('First team').selectOption('a');
-      await page.getByLabel('Second team').selectOption('b');
+      await choose(page, 'First team', 'a');
+      await choose(page, 'Second team', 'b');
       await expect(page.locator('main')).toContainText('Past meetings');
     }
     await expect(page.getByRole('heading', { level: 1 })).toBeAttached();
@@ -168,7 +169,7 @@ test('the site can be read in French and in Arabic, and remembers the choice', a
   await page.goto('/how-rankings-work');
   const pick = async (language: string) => {
     if ((page.viewportSize()?.width ?? 0) < 1024) await page.locator('.tab-bar button').click();
-    await page.locator('select.language-select:visible').selectOption(language);
+    await choose(page.locator('.language-select:visible'), /Language|Langue|اللغة/, language);
   };
   await pick('fr');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Fonctionnement du classement');
@@ -179,4 +180,49 @@ test('the site can be read in French and in Arabic, and remembers the choice', a
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
   await pick('en');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('How rankings work');
+});
+
+test('a dropdown works with the keyboard, and as a sheet on a phone', async ({ page }) => {
+  await page.goto('/compare');
+  const first = page.getByRole('combobox', { name: 'First team' });
+  await first.focus();
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await expect(first).toHaveAttribute('data-value', 'b');
+  await expect(first).toBeFocused();
+  // The same team cannot be on both sides.
+  const second = page.getByRole('combobox', { name: 'Second team' });
+  await second.click();
+  await expect(page.getByRole('option', { name: /Remarkably Long/ })).toHaveAttribute('aria-disabled', 'true');
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('listbox')).toHaveCount(0);
+  await expect(second).toHaveAttribute('data-value', '');
+
+  await page.setViewportSize({ width: 390, height: 700 });
+  await second.click();
+  const sheet = (await page.locator('.select-sheet').boundingBox())!;
+  expect([sheet.x, sheet.width, Math.round(sheet.y + sheet.height)]).toEqual([0, 390, 700]);
+  await page.getByRole('button', { name: 'Close' }).click();
+  await expect(second).toBeFocused();
+});
+
+test('a form explains what is wrong under the box', async ({ page }) => {
+  await page.goto('/run-a-tournament');
+  await page.getByRole('button', { name: 'Send application' }).click();
+  const name = page.getByLabel('Tournament name');
+  await expect(name).toBeFocused();
+  await expect(name).toHaveAccessibleDescription('Fill this in.');
+  await name.fill('Accra Open');
+  await expect(name).not.toHaveAttribute('aria-invalid', 'true');
+  await page.getByLabel('Email').fill('ada');
+  await page.getByLabel('Your name').click();
+  await expect(page.getByLabel('Email')).toHaveAccessibleDescription(/full email address/);
+});
+
+test('the rankings table counts the results of each team', async ({ page }) => {
+  await page.route('**/api/public/rankings*', route => route.fulfill({ json: { teams: [{ id: 'a', name: 'Alpha', region: 'Nigeria', tierName: 'Tier 1', points: 30 }], players: [], history: [] } }));
+  await page.goto('/rankings');
+  const row = page.getByRole('row', { name: /Alpha/ });
+  await expect(row).toContainText('100%');
 });

@@ -18,7 +18,7 @@ const tasks: [AdminSection, (count: number) => string][] = [
 ];
 
 function Task({ to, children }: { to: string; children: string }) {
-  return <li><Link to={to} className='flex min-h-14 items-center gap-3 rounded-xl bg-raised px-4 py-3 font-semibold text-fg hover:underline'><span className='flex-1'>{children}</span><ChevronRightIcon size={16} className='shrink-0' /></Link></li>;
+  return <li><Link to={to} className='flex min-h-14 items-center gap-3 bg-raised px-4 py-3 font-semibold text-fg hover:underline'><span className='flex-1'>{children}</span><ChevronRightIcon size={16} className='shrink-0' /></Link></li>;
 }
 
 export function Overview({ dashboard, failed, onRetry }: { dashboard: Dashboard | null; failed: string; onRetry: () => void }) {
@@ -43,7 +43,7 @@ export function Overview({ dashboard, failed, onRetry }: { dashboard: Dashboard 
       <dl className={`grid gap-3 ${isOrganiser ? 'grid-cols-2' : 'grid-cols-3'}`}>
         {figures.map(([label, value, id]) => {
           const body = <><dt className='text-sm text-muted'>{label}</dt><dd className='mt-1 font-display text-2xl font-extrabold tabular-nums sm:text-4xl'>{value}</dd></>;
-          const box = 'flex h-full flex-col justify-between rounded-2xl bg-panel p-4 text-fg';
+          const box = 'flex h-full flex-col justify-between bg-panel p-4 text-fg';
           return <div key={label}>{sections.includes(id) ? <Link to={adminPath(id)} className={`${box} hover:bg-raised`}>{body}</Link> : <div className={box}>{body}</div>}</div>;
         })}
       </dl>

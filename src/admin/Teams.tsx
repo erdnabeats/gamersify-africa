@@ -1,3 +1,4 @@
+import { confirm } from '../components/confirm';
 import { useState } from 'react';
 import { Input, Select, Status, TeamAvatar } from '../components/ui';
 import { Nothing, plainButton, useLoad, Waiting } from '../features/ui';
@@ -62,7 +63,7 @@ function TeamForm({ team, tiers }: { team: Team | null; tiers: Tier[] }) {
     } else navigate(list);
   };
   const remove = async () => {
-    if (!confirm(`Permanently delete ${team!.name}? This also deletes its players, team manager accounts, payouts and ranking points. This cannot be undone.`)) return;
+    if (!await confirm(`Permanently delete ${team!.name}? This also deletes its players, team manager accounts, payouts and ranking points. This cannot be undone.`)) return;
     if (await run(() => api.delete(`/api/admin/teams/${team!.id}`), `${team!.name} deleted.`)) { navigate(list); refresh(); }
   };
 
@@ -83,9 +84,9 @@ function TeamForm({ team, tiers }: { team: Team | null; tiers: Tier[] }) {
         <ul className='space-y-3'>{roster.map((p, i) => {
           const who = p.inGameName || `person ${i + 1}`;
           return (
-            <li key={p.key} className='rounded-xl bg-raised/50 p-4'>
+            <li key={p.key} className='bg-raised/50 p-4'>
               <div className='mb-4 flex flex-wrap items-start justify-between gap-3'>
-                <ImagePicker round label={`photo of ${who}`} preview={p.picture?.base64 || p.photoUrl || ''} onChange={picture => change(p.key, { picture })} />
+                <ImagePicker label={`photo of ${who}`} preview={p.picture?.base64 || p.photoUrl || ''} onChange={picture => change(p.key, { picture })} />
                 <Button aria-label={`Remove ${who}`} onClick={() => setRoster(all => all.filter(x => x.key !== p.key))}>Remove</Button>
               </div>
               <div className='grid gap-4 sm:grid-cols-2 xl:grid-cols-4'>
@@ -116,7 +117,7 @@ function Tiers({ tiers, onSaved }: { tiers: Tier[]; onSaved: () => void }) {
     const body = { name: values.name.trim(), maxTeams: Number(values.maxTeams) };
     if (await run(() => (editing ? api.put(`/api/admin/tiers/${editing.id}`, body) : api.post('/api/admin/tiers', body)), `${body.name} saved.`)) { choose(null); onSaved(); }
   };
-  const remove = (t: Tier) => { if (confirm(`Delete ${t.name}?`)) run(() => api.delete(`/api/admin/tiers/${t.id}`), `${t.name} deleted.`).then(onSaved); };
+  const remove = async (t: Tier) => { if (await confirm(`Delete ${t.name}?`)) run(() => api.delete(`/api/admin/tiers/${t.id}`), `${t.name} deleted.`).then(onSaved); };
   return (
     <Block title='Tiers' text={tiers.length ? 'The levels teams compete in.' : 'Teams are grouped into tiers, such as Tier 1 and Tier 2. Add at least one before you add teams.'}>
       {tiers.length > 0 && <Rows>{tiers.map(t => {

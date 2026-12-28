@@ -1,3 +1,4 @@
+import { confirm } from '../components/confirm';
 import { useState } from 'react';
 import { Input, Select, Status, TextArea } from '../components/ui';
 import { Nothing, plainButton, useLoad, Waiting } from '../features/ui';
@@ -55,7 +56,7 @@ function Stories({ id, run, refresh }: { id: string } & Pick<ReturnType<typeof u
   const story = news.find(n => n.id === id);
   if (story) return <StoryForm story={story} />;
   const remove = async (n: TransferNews) => {
-    if (!confirm(`Delete “${n.title}”?`)) return;
+    if (!await confirm(`Delete “${n.title}”?`)) return;
     await run(() => api.delete(`/api/admin/transfer-news/${n.id}`), 'Story deleted.');
     reload();
     refresh();

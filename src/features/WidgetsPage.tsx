@@ -1,5 +1,6 @@
+import { Select, TextArea, type Option } from '../components/controls';
 import { useEffect, useState } from 'react';
-import { field, formatDay, formatTime, Heading, isFinished, isLive, Logo, panel, primaryButton, statusLabel, useLoad, Waiting } from './ui';
+import { formatDay, formatTime, Heading, isFinished, isLive, Logo, panel, primaryButton, statusLabel, useLoad, Waiting } from './ui';
 import { siteUrl, withBase } from '../lib/site';
 import type { PublicMatch } from './types';
 
@@ -41,21 +42,20 @@ export function WidgetsPage() {
   const [copied, setCopied] = useState('');
   const query = new URLSearchParams({ ...(tournament && { tournament }), theme });
   const src = `${siteUrl('/embed/matches')}?${query}`;
-  const code = `<iframe src="${src.replace(/&/g, '&amp;')}" title="Gamersify scores" width="100%" height="520" loading="lazy" style="border:0;border-radius:12px;max-width:420px"></iframe>`;
+  const code = `<iframe src="${src.replace(/&/g, '&amp;')}" title="Gamersify scores" width="100%" height="520" loading="lazy" style="border:0;max-width:420px"></iframe>`;
   const copy = () => navigator.clipboard.writeText(code).then(() => setCopied('Copied.'), () => setCopied('Select the code and copy it.'));
-  const label = 'block text-sm font-semibold text-fg';
   return (
     <div>
       <Heading title='Score widgets'>Show live Gamersify scores on your own site. Pick a tournament, copy the code and paste it into your page.</Heading>
       <div className='flex flex-col gap-8 lg:flex-row'>
         <div className='min-w-0 flex-1 space-y-5'>
-          <label className={label}>Tournament<select value={tournament} onChange={e => { setTournament(e.target.value); setCopied(''); }} className={`${field} mt-1`}><option value=''>All tournaments</option>{(data?.tournaments ?? []).filter(t => t.status !== 'draft').map(t => <option key={t.id} value={t.id}>{t.name}</option>)}</select></label>
-          <label className={label}>Colours<select value={theme} onChange={e => { setTheme(e.target.value); setCopied(''); }} className={`${field} mt-1`}><option value='dark'>Dark</option><option value='light'>Light</option></select></label>
-          <label className={label}>Code<textarea readOnly rows={6} value={code} onFocus={e => e.target.select()} className={`${field} mt-1 py-2 font-mono text-sm`} /></label>
+          <Select plain label='Tournament' value={tournament} onChange={v => { setTournament(v); setCopied(''); }} options={[['', 'All tournaments'], ...(data?.tournaments ?? []).filter(t => t.status !== 'draft').map(t => [t.id, t.name] as Option)]} />
+          <Select label='Colours' value={theme} onChange={v => { setTheme(v); setCopied(''); }} options={[['dark', 'Dark'], ['light', 'Light']]} />
+          <TextArea label='Code' readOnly rows={6} value={code} onFocus={e => e.target.select()} style={{ fontFamily: 'monospace' }} />
           <button type='button' onClick={copy} className={primaryButton}>Copy code</button>{copied && <span role='status' className='ms-3 text-muted'>{copied}</span>}
           <p className='text-muted'>The widget updates itself every 30 seconds.</p>
         </div>
-        <iframe key={src} src={src} title='Widget preview' className='h-[520px] w-full max-w-[420px] rounded-xl border border-line' />
+        <iframe key={src} src={src} title='Widget preview' className='h-[520px] w-full max-w-[420px] border border-line' />
       </div>
     </div>
   );

@@ -1,12 +1,13 @@
 import { test, expect, openSection } from './fixtures';
+import { choose, sayYes } from './controls';
 
 const PASSWORD = 'a-long-test-password';
 
 test('an owner accepts an applicant, who can then only do what their role allows', async ({ adminPage: owner, browser }) => {
   const email = `staff-${Date.now()}@example.test`;
   const visitor = await (await browser.newContext()).newPage();
-  visitor.on('dialog', dialog => dialog.accept());
-  owner.on('dialog', dialog => dialog.accept());
+  await sayYes(visitor);
+  await sayYes(owner);
 
   await visitor.goto('/become-an-admin');
   await visitor.getByLabel('News Editor').check();
@@ -20,8 +21,8 @@ test('an owner accepts an applicant, who can then only do what their role allows
   // The owner gives a different role from the one asked for.
   await openSection(owner, 'Admins');
   const application = owner.getByRole('listitem').filter({ hasText: email });
-  await expect(application.getByLabel('Role to give')).toHaveValue('News Editor');
-  await application.getByLabel('Role to give').selectOption('Match Admin');
+  await expect(application.getByRole('combobox', { name: 'Role to give' })).toHaveAttribute('data-value', 'News Editor');
+  await choose(application, 'Role to give', 'Match Admin');
   await application.getByRole('button', { name: 'Accept' }).click();
   const link = await owner.getByLabel('Private sign-in link').inputValue();
 
@@ -30,7 +31,7 @@ test('an owner accepts an applicant, who can then only do what their role allows
   await visitor.getByLabel('Confirm new password').fill(PASSWORD);
   await visitor.getByRole('button', { name: 'Set new password' }).click();
   const signIn = visitor.getByRole('dialog', { name: 'Sign in' });
-  await signIn.getByLabel('Password').fill(PASSWORD);
+  await signIn.getByLabel('Password', { exact: true }).fill(PASSWORD);
   await signIn.getByRole('button', { name: 'Sign in' }).click();
   await expect(visitor.locator('main')).toContainText('Match Admin');
   await openSection(visitor, 'Disputes');
@@ -51,7 +52,7 @@ test('an owner accepts an applicant, who can then only do what their role allows
   expect(again.status()).toBe(400);
 
   const admin = owner.getByRole('listitem').filter({ hasText: email });
-  await admin.getByLabel('Role').selectOption('News Editor');
+  await choose(admin, 'Role', 'News Editor');
   await expect(owner.getByText('Ada Test is now News Editor.')).toBeVisible();
   expect(await status('/api/admin/transfer-news')).toBe(200);
   expect(await status('/api/admin/disputes')).toBe(403);

@@ -32,7 +32,7 @@ export function Live() {
   return (
     <div>
       <PageHead title='Live matches' subtitle='Scores and team readiness. This page updates itself every 15 seconds.' />
-      {failed && <p role='alert' className='mb-6 rounded-xl bg-raised p-4 text-warn'>Scores could not be updated. Trying again in a few seconds.</p>}
+      {failed && <p role='alert' className='mb-6 bg-raised p-4 text-warn'>Scores could not be updated. Trying again in a few seconds.</p>}
       {loading ? <Loading text='Loading matches' /> : !matches.length ? (
         !failed && <Empty text='No matches are being played right now.'><Link to='/tournaments' className='button-quiet'>See tournaments</Link></Empty>
       ) : (
@@ -44,7 +44,7 @@ export function Live() {
                 <h2 className='mb-4 font-display text-2xl font-bold'>{title}</h2>
                 <div className={title === 'Playing now' ? 'space-y-4' : 'grid gap-4 md:grid-cols-2 xl:grid-cols-3'}>
                   {list.map(m => title === 'Playing now' && !m.technicalPause ? <Versus key={m.id} match={m} /> : (
-                    <Link key={m.id} to={`/tournaments/${m.tournamentId}`} className='block rounded-xl'>
+                    <Link key={m.id} to={`/tournaments/${m.tournamentId}`} className='block'>
                       <MatchCard match={m}>
                         {m.teamAId && m.teamBId && m.status !== 'live' && <p className='mt-4 text-sm text-muted'>{m.teamAReady && m.teamBReady ? 'Both teams are ready' : m.teamAReady ? `${m.teamAName} are ready` : m.teamBReady ? `${m.teamBName} are ready` : 'Waiting for both teams'}</p>}
                         {m.technicalPause && <p className='mt-4 text-sm font-semibold text-warn'>Technical pause{m.pauseReason ? `: ${m.pauseReason}` : ''}</p>}

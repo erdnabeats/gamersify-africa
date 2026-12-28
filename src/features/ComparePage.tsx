@@ -1,6 +1,8 @@
+import { Select, type Option } from '../components/controls';
 import { useState } from 'react';
+import { versusColors } from '../lib/team-colors';
 import { Form } from './MatchPage';
-import { field, Heading, MatchRow, Nothing, panel, useLoad, Waiting } from './ui';
+import { Heading, Logo, MatchRow, Nothing, panel, useLoad, Waiting } from './ui';
 import type { PageProps, PublicMatch, TeamRecord } from './types';
 
 type Compared = TeamRecord & { points: number; tier: string; region: string };
@@ -18,18 +20,21 @@ export function ComparePage({ onNavigate }: PageProps) {
   const result = useLoad<Comparison>(a && b ? `/api/public/compare?a=${a}&b=${b}` : null);
   if (!teams.data) return <><Heading title='Compare teams' /><Waiting failed={teams.failed} onRetry={teams.reload} /></>;
   const list = [...teams.data.teams].sort((x, y) => x.name.localeCompare(y.name));
-  const picker = (label: string, value: string, set: (id: string) => void, taken: string) => <label className='min-w-0 flex-1 text-sm font-semibold text-fg'>{label}<select value={value} onChange={e => set(e.target.value)} className={`${field} mt-1`}><option value=''>Choose a team</option>{list.map(t => <option key={t.id} value={t.id} disabled={t.id === taken}>{t.name}</option>)}</select></label>;
+  const picker = (label: string, value: string, set: (id: string) => void, taken: string) => <Select className='flex-1' label={label} value={value} onChange={set} options={[['', 'Choose a team'], ...list.map(t => [t.id, t.name, t.id === taken] as Option)]} />;
   const data = result.data;
   return (
     <div>
       <Heading title='Compare teams'>Put two teams side by side and see every time they have met.</Heading>
       <div className='mb-6 flex flex-col gap-4 sm:flex-row'>{picker('First team', a, setA, b)}{picker('Second team', b, setB, a)}</div>
       {!a || !b ? <Nothing>Choose two teams to compare.</Nothing> : !data ? <Waiting failed={result.failed} onRetry={result.reload} /> : <>
-        <table className='w-full table-fixed border-collapse text-center'>
+        <div aria-hidden='true' style={versusColors(data.teamA.name, data.teamB.name)} className='versus on-brand flex items-center gap-4 p-4 text-fg sm:p-8'>
+          {[data.teamA, data.teamB].map((side, i) => <div key={i} className='flex min-w-0 flex-1 flex-col items-center gap-3 text-center'><Logo name={side.name} url={side.logoUrl} size='h-16 w-16 sm:h-24 sm:w-24' /><span className='line-clamp-3 w-full font-display text-sm font-bold wrap-anywhere sm:text-2xl'>{side.name}</span></div>)}
+        </div>
+        <table className='w-full table-fixed border-collapse bg-panel text-center'>
           <caption className='sr-only'>{data.teamA.name} compared with {data.teamB.name}</caption>
-          <thead><tr className='border-b border-line align-bottom'><th scope='col' className='px-1 py-3 text-lg break-words text-fg'>{data.teamA.name}</th><td /><th scope='col' className='px-1 py-3 text-lg break-words text-fg'>{data.teamB.name}</th></tr></thead>
+          <thead className='sr-only'><tr><th scope='col'>{data.teamA.name}</th><td /><th scope='col'>{data.teamB.name}</th></tr></thead>
           <tbody>
-            {ROWS.map(([label, value, unit = '']) => { const [x, y] = [value(data.teamA), value(data.teamB)]; return <tr key={label} className='border-b border-line'><td className={`py-3 text-xl tabular-nums ${x > y ? 'font-bold text-fg' : 'text-muted'}`}>{x}{unit}</td><th scope='row' className='text-sm font-normal text-muted'>{label}</th><td className={`py-3 text-xl tabular-nums ${y > x ? 'font-bold text-fg' : 'text-muted'}`}>{y}{unit}</td></tr>; })}
+            {ROWS.map(([label, value, unit = '']) => { const [x, y] = [value(data.teamA), value(data.teamB)]; return <tr key={label} className='border-b border-line'><td className={`py-3 font-display text-xl tabular-nums ${x > y ? 'font-bold text-fg' : 'text-muted'}`}>{x}{unit}</td><th scope='row' className='text-sm font-normal text-muted'>{label}</th><td className={`py-3 font-display text-xl tabular-nums ${y > x ? 'font-bold text-fg' : 'text-muted'}`}>{y}{unit}</td></tr>; })}
             <tr><td className='py-3'><Form results={data.teamA.form} /></td><th scope='row' className='text-sm font-normal text-muted'>Last five results</th><td className='py-3'><Form results={data.teamB.form} /></td></tr>
           </tbody>
         </table>

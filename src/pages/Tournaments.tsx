@@ -110,7 +110,7 @@ export function TournamentDetail({ id }: { id: string }) {
         <section>
           <SectionHead title='Standings' />
           {standings.length ? (
-            <div className='rounded-xl bg-panel p-2'>
+            <div className='bg-panel p-2'>
               <table className='w-full'>
                 <thead className='text-sm text-muted'><tr><th className='w-10 p-3 text-start font-normal'><span className='sr-only'>Rank</span></th><th className='p-3 text-start font-normal'>Team</th><th className='p-3 text-end font-normal'>Won</th><th className='p-3 text-end font-normal'>Lost</th><th className='p-3 text-end font-normal'>Points</th></tr></thead>
                 <tbody>
@@ -130,7 +130,7 @@ export function TournamentDetail({ id }: { id: string }) {
         <section>
           <SectionHead title='Teams' />
           {participants.length ? (
-            <ul className='rounded-xl bg-panel p-2'>
+            <ul className='bg-panel p-2'>
               {participants.map(t => (
                 <li key={t.id}>
                   <Link to={`/teams/${t.id}`} className='row-link grid-cols-[auto_minmax(0,1fr)_auto]'>

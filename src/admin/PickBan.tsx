@@ -1,3 +1,4 @@
+import { confirm } from '../components/confirm';
 import { useState } from 'react';
 import { DEFAULT_POOLS, MODES, stateOf, type Mode, type PickBan, type Pools } from '../../backend/features/pick-ban-rules';
 import { Input, Select } from '../components/ui';
@@ -29,7 +30,7 @@ export function PickBanSettings({ tournament: t }: { tournament: Tournament }) {
         <div className='flex flex-wrap gap-2'>
           <button disabled={busy} className={on ? plainButton : primaryButton}>{on ? 'Save maps' : 'Turn on pick and ban'}</button>
           <Button onClick={() => setValues(toText(DEFAULT_POOLS))}>Use the usual maps</Button>
-          {on && <Button danger onClick={() => { if (confirm('Turn off pick and ban for this tournament? Ones that are already open carry on.')) save(null, 'Pick and ban is off for this tournament.'); }}>Turn off</Button>}
+          {on && <Button danger onClick={async () => { if (await confirm('Turn off pick and ban for this tournament? Ones that are already open carry on.')) save(null, 'Pick and ban is off for this tournament.'); }}>Turn off</Button>}
         </div>
       </form>
     </Block>
@@ -56,14 +57,14 @@ export function MatchPickBan({ match: m, state, onChange }: { match: Match; stat
     return beforePlay && sections.includes('tournaments') ? <p className='text-sm text-muted'>This tournament does not use pick and ban. <Link to={adminPath('tournaments', m.tournamentId)} className='text-link'>Turn it on</Link></p> : null;
   }
   const open = async () => {
-    if (pickBan && !confirm('Start this pick and ban again? The choices made so far are cleared, and both managers are emailed again.')) return;
+    if (pickBan && !await confirm('Start this pick and ban again? The choices made so far are cleared, and both managers are emailed again.')) return;
     const result = await run(() => api.post<{ teams: Told[] }>(`/api/admin/matches/${m.id}/pick-ban`, { first }), 'Pick and ban is live.');
     if (!result) return;
     setNotice(told(result.data.teams));
     onChange();
   };
   const close = async () => {
-    if (!confirm('Close this pick and ban? The choices are deleted.')) return;
+    if (!await confirm('Close this pick and ban? The choices are deleted.')) return;
     if (await run(() => api.delete(`/api/admin/matches/${m.id}/pick-ban`), 'Pick and ban closed.')) { setNotice(''); onChange(); }
   };
   const next = pickBan && stateOf(pickBan).next;
@@ -73,7 +74,7 @@ export function MatchPickBan({ match: m, state, onChange }: { match: Match; stat
         <h3 className='font-bold text-fg'>Pick and ban</h3>
         <p className='mt-1 text-muted'>{!pickBan ? 'Not open yet. Opening it emails both team managers.' : next ? `Live. Waiting for ${pickBan.teams[next.team].name}.` : 'The maps are set.'}</p>
       </div>
-      {notice && <p role='status' className='rounded-lg border border-line p-3 text-fg'>{notice}</p>}
+      {notice && <p role='status' className='border border-line p-3 text-fg'>{notice}</p>}
       {pickBan?.done && <SetMaps pickBan={pickBan} />}
       {beforePlay && <div className='flex flex-wrap items-end gap-3'>
         <div className='min-w-0 flex-1 basis-52 sm:max-w-xs'><Select label='Who goes first' value={first} onChange={setFirst} options={[['', 'Coin toss'], [m.teamAId!, m.teamAName!], [m.teamBId!, m.teamBName!]]} /></div>

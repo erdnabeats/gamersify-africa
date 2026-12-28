@@ -23,7 +23,7 @@ function OpenMatch({ item, onPick }: { item: Open; onPick: (score: Score) => voi
       <span className='flex gap-2'>{options.map(s => {
         const label = `${Math.max(s.scoreA, s.scoreB)}-${Math.min(s.scoreA, s.scoreB)}`;
         const on = same(pick, s);
-        return <button key={label} type='button' aria-pressed={on} aria-label={`${name} to win ${label}`} onClick={() => onPick(s)} className={`min-h-12 min-w-16 rounded-xl px-3 font-display font-bold tabular-nums ${on ? 'bg-brand text-white' : 'bg-raised text-fg hover:outline-2 hover:outline-line'}`}>{label}</button>;
+        return <button key={label} type='button' aria-pressed={on} aria-label={`${name} to win ${label}`} onClick={() => onPick(s)} className='toggle min-w-16 font-display tabular-nums'>{label}</button>;
       })}</span>
     </div>
   );
@@ -35,7 +35,7 @@ function OpenMatch({ item, onPick }: { item: Open; onPick: (score: Score) => voi
         {row(m.teamBName, m.teamBLogo, scores.filter(s => s.scoreB > s.scoreA).reverse())}
       </div>
       {pick && votes.total > 0 && <div className='mt-4'>
-        <div aria-hidden='true' className='flex h-2 overflow-hidden rounded-full bg-raised'><span className='bg-violet' style={{ width: `${share}%` }} /></div>
+        <div aria-hidden='true' className='flex h-2 overflow-hidden bg-raised'><span className='bg-violet' style={{ width: `${share}%` }} /></div>
         <p className='mt-2 text-sm text-muted'>Your pick is saved. {share}% of fans back {m.teamAName}, {100 - share}% back {m.teamBName}.</p>
       </div>}
     </article>
@@ -47,7 +47,7 @@ function Leaderboard({ fanId }: { fanId?: string }) {
   const { data, failed, reload } = useLoad<{ top: Standing[]; me: Standing | null }>(`/api/public/predictions/leaderboard?period=${period}`);
   const row = (r: Standing) => ({ ...r, note: `${r.exact} exact of ${r.played}` });
   return <>
-    <div role='group' aria-label='Period' className='mb-4 flex flex-wrap gap-2'>{([['month', 'This month'], ['all', 'All time']] as const).map(([k, v]) => <button key={k} type='button' aria-pressed={period === k} onClick={() => setPeriod(k)} className='choice'>{v}</button>)}</div>
+    <div role='group' aria-label='Period' className='mb-4 choices'>{([['month', 'This month'], ['all', 'All time']] as const).map(([k, v]) => <button key={k} type='button' aria-pressed={period === k} onClick={() => setPeriod(k)} className='choice'>{v}</button>)}</div>
     {!data ? <Waiting failed={failed} onRetry={reload} /> : <FanTable top={data.top.map(row)} me={data.me && row(data.me)} fanId={fanId} empty='No points yet. The table fills in after the next result.' />}
   </>;
 }
@@ -81,7 +81,7 @@ export function PredictionsPage({ onNavigate }: PageProps) {
     <div className='max-w-4xl'>
       <Heading title='Predictions'>Call the score before each match. {POINTS.exact} points for the exact score, {POINTS.winner} for the right winner. Free to play.</Heading>
       <div className='mb-6 flex flex-wrap items-center gap-2'>
-        <div role='group' aria-label='Show' className='flex flex-wrap gap-2'>{(Object.keys(VIEWS) as View[]).map(v => <button key={v} type='button' aria-pressed={view === v} onClick={() => setView(v)} className='choice'>{VIEWS[v]}</button>)}</div>
+        <div role='group' aria-label='Show' className='choices'>{(Object.keys(VIEWS) as View[]).map(v => <button key={v} type='button' aria-pressed={view === v} onClick={() => setView(v)} className='choice'>{VIEWS[v]}</button>)}</div>
         {fan && <button type='button' onClick={() => onNavigate('/account')} className={plainButton}>{fan.displayName}</button>}
       </div>
       {message && <p role='alert' className={`${panel} mb-4 p-4 text-fg`}>{message}</p>}
@@ -92,7 +92,7 @@ export function PredictionsPage({ onNavigate }: PageProps) {
             ? <div className='space-y-4'>{data.open.map(item => <OpenMatch key={item.match.id} item={waiting?.id === item.match.id ? { ...item, pick: waiting.score, votes: { total: 0, forA: 0 } } : item} onPick={score => pick(item.match.id, score)} />)}</div>
             : <Nothing>No matches are open for predictions right now.</Nothing>)
             : fan && (data.past.length
-              ? <ul className={`${panel} divide-y divide-line`}>{data.past.map(({ match: m, pick: p, points }) => <li key={m.id} className='flex items-center gap-4 px-4 py-3'><button type='button' onClick={() => onNavigate(`/matches/${m.id}`)} className='min-w-0 flex-1 text-start'><strong className='block text-fg'>{m.teamAName} vs {m.teamBName}</strong><span className='text-sm text-muted'>You said {p.scoreA}-{p.scoreB}{points !== null && `, it ended ${m.scoreA}-${m.scoreB}`}</span></button><strong className={points ? 'text-ok' : 'text-muted'}>{points === null ? (m.status === 'completed' || m.status === 'live' || m.status === 'pending-result' || m.status === 'scheduled' ? 'Pending' : 'No points') : `+${points}`}</strong></li>)}</ul>
+              ? <ul className={`${panel} divide-y divide-line`}>{data.past.map(({ match: m, pick: p, points }) => <li key={m.id}><button type='button' onClick={() => onNavigate(`/matches/${m.id}`)} className='row-link grid-cols-[minmax(0,1fr)_auto] px-4'><span className='min-w-0'><strong className='block text-fg'>{m.teamAName} vs {m.teamBName}</strong><span className='text-sm text-muted'>You said {p.scoreA}-{p.scoreB}{points !== null && `, it ended ${m.scoreA}-${m.scoreB}`}</span></span><strong className={points ? 'text-ok' : 'text-muted'}>{points === null ? (m.status === 'completed' || m.status === 'live' || m.status === 'pending-result' || m.status === 'scheduled' ? 'Pending' : 'No points') : `+${points}`}</strong></button></li>)}</ul>
               : <Nothing>Your picks show up here once their matches start.</Nothing>)}
     </div>
   );

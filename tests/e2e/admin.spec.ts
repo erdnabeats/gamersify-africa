@@ -1,4 +1,5 @@
 import { test, expect, openSection } from './fixtures';
+import { choose, sayYes } from './controls';
 import type { Page } from '@playwright/test';
 
 const stamp = Date.now().toString(36);
@@ -22,7 +23,7 @@ async function addTeam(page: Page, name: string, withLogo = false) {
 }
 
 test.describe('Admin area', () => {
-  test.beforeEach(({ adminPage }) => { adminPage.on('dialog', dialog => dialog.accept()); });
+  test.beforeEach(async ({ adminPage }) => { await sayYes(adminPage); });
 
   test('every section opens, and keeps its address after a reload', async ({ adminPage: page }) => {
     const errors: string[] = [];
@@ -59,13 +60,13 @@ test.describe('Admin area', () => {
     await page.getByLabel('Prize').fill('₦500,000');
     await page.getByRole('button', { name: 'Create tournament' }).click();
     for (const name of [red, blue]) {
-      await page.getByLabel('Register a team').selectOption({ label: name });
+      await choose(page, 'Register a team', { label: name });
       await page.getByRole('button', { name: 'Register', exact: true }).click();
       await expect(page.getByRole('button', { name: `Remove ${name}` })).toBeVisible();
     }
     await page.getByRole('button', { name: `Remove ${blue}` }).click();
     await expect(page.getByRole('button', { name: `Remove ${blue}` })).toHaveCount(0);
-    await page.getByLabel('Register a team').selectOption({ label: blue });
+    await choose(page, 'Register a team', { label: blue });
     await page.getByRole('button', { name: 'Register', exact: true }).click();
     await page.getByRole('button', { name: 'Draw the bracket' }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Matches' })).toBeVisible();
@@ -74,7 +75,7 @@ test.describe('Admin area', () => {
     await match.click();
     await page.getByLabel(red, { exact: true }).first().fill('3');
     await page.getByLabel(blue, { exact: true }).first().fill('1');
-    await expect(page.getByLabel('Status')).toHaveValue('completed');
+    await expect(page.getByRole('combobox', { name: 'Status' })).toHaveAttribute('data-value', 'completed');
     await page.getByText('Maps won in each mode').click();
     await page.getByRole('group', { name: 'Control' }).getByLabel(red).fill('2');
     await page.getByRole('button', { name: 'Save result' }).click();
@@ -122,7 +123,7 @@ test.describe('Admin area', () => {
     await manager.getByLabel('Confirm new password').fill('manager-pass');
     await manager.getByRole('button', { name: 'Set new password' }).click();
     const signIn = manager.getByRole('dialog', { name: 'Sign in' });
-    await signIn.getByLabel('Password').fill('manager-pass');
+    await signIn.getByLabel('Password', { exact: true }).fill('manager-pass');
     await signIn.getByRole('button', { name: 'Sign in' }).click();
     await expect(manager.getByRole('heading', { level: 1, name: `Green ${id}` })).toBeVisible();
 

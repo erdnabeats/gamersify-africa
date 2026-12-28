@@ -1,3 +1,4 @@
+import { confirm } from '../components/confirm';
 import { useState } from 'react';
 import { ChevronDownIcon } from '../components/icons';
 import { Input, Select, Status } from '../components/ui';
@@ -34,7 +35,7 @@ function ResultForm({ match: m, onSaved }: { match: Match; onSaved: () => void }
     const final = finals.includes(values.status);
     const a = Number(values.scoreA || 0), b = Number(values.scoreB || 0);
     if (final && a === b) return fail('A final result needs a winner, so the scores cannot be level. For a forfeit, give the team that goes through the higher score.');
-    if (final && !confirm(`Save ${nameA} ${a}, ${nameB} ${b} as the final result? ${a > b ? nameA : nameB} wins the match.`)) return;
+    if (final && !await confirm(`Save ${nameA} ${a}, ${nameB} ${b} as the final result? ${a > b ? nameA : nameB} wins the match.`)) return;
     const mapResults = modes.map(mode => ({ mode, teamAWins: Number(maps[mode][0] || 0), teamBWins: Number(maps[mode][1] || 0) }));
     if (await run(() => api.put(`/api/admin/matches/${m.id}`, { scoreA: a, scoreB: b, status: values.status, mapResults, reason: `${nameA} ${a}, ${nameB} ${b}` }), final ? 'Final result saved.' : 'Match saved.')) onSaved();
   };
@@ -51,7 +52,7 @@ function ResultForm({ match: m, onSaved }: { match: Match; onSaved: () => void }
           <fieldset key={mode} className='min-w-0'>
             <legend className='mb-1.5 text-sm font-semibold text-fg'>{mode}</legend>
             <div className='grid grid-cols-2 gap-2'>{[nameA, nameB].map((name, side) => (
-              <label key={side} className='min-w-0 text-sm text-muted'><span className='block truncate'>{name}</span><input type='number' min='0' max='5' inputMode='numeric' value={maps[mode][side]} onChange={e => setMap(mode, side, e.target.value)} className='mt-1 min-h-11 w-full rounded-lg border border-field bg-ink px-3 text-fg' /></label>
+              <label key={side} className='min-w-0 text-sm text-muted'><span className='block truncate'>{name}</span><input type='number' min='0' max='5' inputMode='numeric' value={maps[mode][side]} onChange={e => setMap(mode, side, e.target.value)} className='control mt-1' /></label>
             ))}</div>
           </fieldset>
         ))}</div>
@@ -86,20 +87,20 @@ function MatchItem({ match: m, pickBans, onPickBan, onSaved }: { match: Match; p
   const editable = ready && !automatic.includes(m.status);
   const played = isFinished(m as any) || ['live', 'pending-result', 'disputed'].includes(m.status);
   const remove = async () => {
-    if (!confirm('Delete this match? The bracket will have a gap where it was.')) return;
+    if (!await confirm('Delete this match? The bracket will have a gap where it was.')) return;
     if (await run(() => api.delete(`/api/admin/matches/${m.id}`), 'Match deleted.')) onSaved();
   };
   const summary = <>
-    <span className='min-w-0 flex-1 basis-52 text-left wrap-anywhere'>
+    <span className='min-w-0 flex-1 basis-52 text-start wrap-anywhere'>
       <b className='block text-fg'>{m.teamAName} {played && <span className='tabular-nums'>{m.scoreA}</span>} <span className='font-normal text-muted'>against</span> {m.teamBName} {played && <span className='tabular-nums'>{m.scoreB}</span>}</b>
       <span className='text-sm text-muted'>Match {m.matchNumber}{m.scheduledAt && `, ${formatDateTime(m.scheduledAt)}`}</span>
     </span>
     <Status status={m.status} />
   </>;
-  if (!editable) return <li className='flex flex-wrap items-center gap-3 rounded-xl bg-raised/50 p-3'>{summary}</li>;
+  if (!editable) return <li className='flex flex-wrap items-center gap-3 p-3'>{summary}</li>;
   return (
-    <li className='rounded-xl bg-raised/50'>
-      <button type='button' aria-expanded={open} onClick={() => setOpen(v => !v)} className='flex w-full flex-wrap items-center gap-3 rounded-xl p-3 hover:bg-raised'>{summary}<ChevronDownIcon size={16} className={`shrink-0 transition-transform ${open ? 'rotate-180' : ''}`} /></button>
+    <li>
+      <button type='button' aria-expanded={open} onClick={() => setOpen(v => !v)} className='row-link grid-cols-[minmax(0,1fr)_auto]'><span className='flex flex-wrap items-center gap-3'>{summary}</span><ChevronDownIcon size={16} className={`shrink-0 transition-transform ${open ? 'rotate-180' : ''}`} /></button>
       {open && (
         <div className='space-y-8 p-3 pt-2 sm:p-5'>
           <ResultForm key={`result${m.updatedAt}`} match={m} onSaved={() => { setOpen(false); onSaved(); }} />

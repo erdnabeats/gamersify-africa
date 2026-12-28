@@ -36,14 +36,14 @@ export function ScoreStrip({ matches }: { matches: Match[] }) {
   const shown = matches.filter(m => m.teamAId && m.teamBId).sort((a, b) => Number(b.status === 'live') - Number(a.status === 'live')).slice(0, 12);
   if (!shown.length) return null;
   return (
-    <nav aria-label='Scores' className='score-strip on-brand'>
-      <div className='container flex gap-2 overflow-x-auto py-2'>
+    <nav aria-label='Scores' className='score-strip chrome'>
+      <div className='container flex overflow-x-auto'>
         {shown.map(m => (
           <Link key={m.id} to={`/tournaments/${m.tournamentId}`} className='score-chip'>
-            {m.status === 'live' ? <span className='rounded-full bg-brand px-2 py-0.5 text-xs font-bold text-white'>Live</span> : <span className='text-xs text-muted'>Next</span>}
-            <span className='font-semibold'>{m.teamAName}</span>
-            <b className='font-display text-sm tabular-nums'>{m.status === 'scheduled' ? 'v' : `${m.scoreA ?? 0}–${m.scoreB ?? 0}`}</b>
-            <span className='font-semibold'>{m.teamBName}</span>
+            {m.status === 'live' ? <span className='label text-accent'>Live</span> : <span className='label text-muted'>Next</span>}
+            {([[m.teamAName, m.scoreA], [m.teamBName, m.scoreB]] as const).map(([name, score], i) => (
+              <span key={i} className='flex min-w-0 items-center justify-between gap-3'><span className='min-w-0 truncate font-semibold'>{name}</span>{m.status !== 'scheduled' && <b className='text-base tabular-nums'>{score ?? 0}</b>}</span>
+            ))}
           </Link>
         ))}
       </div>
@@ -92,7 +92,7 @@ export function Countdown({ to }: { to: string }) {
   return (
     <div role='timer' aria-label='Time until the start' className='flex gap-2 sm:gap-3'>
       {parts.map(([unit, value]) => (
-        <span key={unit} className='flex min-w-0 flex-1 flex-col items-center rounded-xl bg-black/35 px-1 py-3 sm:max-w-28 sm:py-4'>
+        <span key={unit} className='flex min-w-0 flex-1 flex-col items-center bg-black/35 px-1 py-3 sm:max-w-28 sm:py-4'>
           <b className='font-display text-2xl font-extrabold tabular-nums sm:text-4xl'>{String(value).padStart(2, '0')}</b><span className='text-sm'>{unit}</span>
         </span>
       ))}
@@ -105,7 +105,7 @@ function Slots({ taken, size, unit }: { taken: number; size: number; unit: strin
   return (
     <span className='block'>
       <span className='flex justify-between gap-3 text-sm font-semibold'><span>{taken} of {size} {unit} in</span>{left > 0 && <span>{left} {left === 1 ? 'place' : 'places'} left</span>}</span>
-      <span className='mt-2 block h-2 overflow-hidden rounded-full bg-black/35'><span className='block h-full rounded-full bg-white' style={{ width: `${Math.min(100, (taken / size) * 100)}%` }} /></span>
+      <span className='mt-2 block h-2 overflow-hidden bg-black/35'><span className='block h-full bg-white' style={{ width: `${Math.min(100, (taken / size) * 100)}%` }} /></span>
     </span>
   );
 }

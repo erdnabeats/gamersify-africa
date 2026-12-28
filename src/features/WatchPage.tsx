@@ -30,7 +30,7 @@ export function WatchPage({ onNavigate }: PageProps) {
     <div>
       <Heading title='Watch'>Live streams, and full replays of matches you missed.</Heading>
       {!data ? <Waiting failed={failed} onRetry={reload} /> : streams.length ? groups.map(([title, list]) => list.length > 0 && <section key={title} className='mb-10'><h2 className='mb-4 font-display text-xl font-extrabold text-fg sm:text-3xl'>{title}</h2><ul className='grid gap-4 md:grid-cols-2 xl:grid-cols-3'>{list.map(m => <StreamCard key={m.id} match={m} onNavigate={onNavigate} />)}</ul></section>)
-        : <div className='rounded-2xl bg-panel px-5 py-10 text-center text-muted'><p>No streams are listed yet. They appear here once a match has a stream.</p><a href={DISCORD_URL} target='_blank' rel='noreferrer' className='button mt-5'>Join our Discord</a></div>}
+        : <div className='bg-panel px-5 py-10 text-center text-muted'><p>No streams are listed yet. They appear here once a match has a stream.</p><a href={DISCORD_URL} target='_blank' rel='noreferrer' className='button mt-5'>Join our Discord</a></div>}
     </div>
   );
 }

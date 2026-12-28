@@ -1,3 +1,4 @@
+import { confirm } from '../components/confirm';
 import { useState } from 'react';
 import { BackLink, Bracket, Choices, Empty, Input, Loading, PageHead, PlayerAvatar, SectionHead, Status } from '../components/ui';
 import { Countdown, TournamentPoster } from '../components/match-night';
@@ -59,7 +60,7 @@ function Entry({ tournament: t, entered, onChange }: { tournament: SoloTournamen
         <h2 className='font-display text-xl font-bold text-fg'>You are in, {entered.inGameName}</h2>
         <p className='text-muted'>Your first opponent appears here once the host draws the bracket.</p>
         {problem}
-        <button type='button' disabled={busy} onClick={() => { if (confirm(translate(`Leave ${t.name}? Someone else can take your place.`))) send(() => api.delete(url)); }} className={plainButton}>Leave the tournament</button>
+        <button type='button' disabled={busy} onClick={async () => { if (await confirm(translate(`Leave ${t.name}? Someone else can take your place.`), 'Leave')) send(() => api.delete(url)); }} className={plainButton}>Leave the tournament</button>
       </section>
     );
   }
@@ -148,7 +149,7 @@ export function SoloDetail({ id }: { id: string }) {
       <section>
         <SectionHead title='Players' />
         {players.length ? (
-          <ul className='grid gap-x-4 rounded-xl bg-panel p-2 sm:grid-cols-2 lg:grid-cols-3'>
+          <ul className='grid gap-x-4 bg-panel p-2 sm:grid-cols-2 lg:grid-cols-3'>
             {players.map(p => (
               <li key={p.id} className='flex min-w-0 items-center gap-3 p-3'>
                 <PlayerAvatar player={{ inGameName: p.inGameName, role: '' }} /><b className='min-w-0 flex-1 truncate'>{p.inGameName}</b><span className='truncate text-sm text-muted'>{p.country}</span>

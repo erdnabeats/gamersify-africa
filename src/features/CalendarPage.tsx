@@ -1,3 +1,4 @@
+import { Check } from '../components/controls';
 import { useState } from 'react';
 import { ChevronRightIcon, CopyIcon } from '../components/icons';
 import { useFollowedTeams } from './follow';
@@ -45,7 +46,7 @@ export function CalendarPage({ onNavigate }: PageProps) {
         <button type='button' aria-label='Previous month' onClick={() => move(-1)} className={plainButton}><ChevronRightIcon size={18} className='rotate-180' /></button>
         <h2 aria-live='polite' className='min-w-40 text-center text-lg font-display font-bold text-fg'>{month.toLocaleDateString(locale(), { month: 'long', year: 'numeric' })}</h2>
         <button type='button' aria-label='Next month' onClick={() => move(1)} className={plainButton}><ChevronRightIcon size={18} /></button>
-        {ids.length > 0 && <label className='flex min-h-11 items-center gap-2 text-sm text-fg'><input type='checkbox' checked={onlyFollowed} onChange={e => { setOnlyFollowed(e.target.checked); setCopied(''); }} className='h-5 w-5 accent-brand' />Only matches of teams I follow</label>}
+        {ids.length > 0 && <Check label='Only matches of teams I follow' checked={onlyFollowed} onChange={on => { setOnlyFollowed(on); setCopied(''); }} />}
       </div>
 
       <div className={`${panel} hidden overflow-hidden md:block`}>
@@ -55,8 +56,8 @@ export function CalendarPage({ onNavigate }: PageProps) {
           {dates.map(d => {
             const list = byDay.get(dayKey(d)) ?? [];
             return <div key={d.getDate()} className='min-h-28 min-w-0 border-e border-b border-line p-1.5'>
-              <span className={`inline-grid h-7 min-w-7 place-items-center rounded-md px-1 text-sm ${dayKey(d) === today ? 'bg-brand font-bold text-white' : 'text-muted'}`}>{d.getDate()}</span>
-              {list.slice(0, 3).map(e => <button key={e.key} type='button' title={`${e.title}, ${e.detail}`} onClick={() => onNavigate(e.path)} className='mt-1 block w-full truncate rounded bg-raised px-1.5 py-1 text-start text-xs text-fg hover:underline'>{e.time} {e.title}</button>)}
+              <span className={`inline-grid h-7 min-w-7 place-items-center px-1 text-sm ${dayKey(d) === today ? 'bg-brand font-bold text-white' : 'text-muted'}`}>{d.getDate()}</span>
+              {list.slice(0, 3).map(e => <button key={e.key} type='button' title={`${e.title}, ${e.detail}`} onClick={() => onNavigate(e.path)} className='mt-1 block min-h-7 w-full truncate bg-raised px-2 py-1 text-start text-xs text-fg hover:bg-violet hover:text-white'>{e.time} {e.title}</button>)}
               {list.length > 3 && <p className='mt-1 px-1.5 text-xs text-muted'>and {list.length - 3} more below</p>}
             </div>;
           })}
@@ -64,7 +65,7 @@ export function CalendarPage({ onNavigate }: PageProps) {
       </div>
 
       <div className='mt-6 space-y-5'>
-        {busy.map(d => <section key={d.getDate()}><h3 className='mb-2 font-display font-bold text-fg'>{formatDay(d)}</h3><div className={`${panel} overflow-hidden`}>{byDay.get(dayKey(d))!.map(e => <button key={e.key} type='button' onClick={() => onNavigate(e.path)} className='flex w-full gap-4 border-b border-line px-4 py-3 text-start last:border-0 hover:bg-raised'><span className='w-20 shrink-0 font-semibold text-fg'>{e.time}</span><span className='min-w-0'><span className='block font-semibold text-fg'>{e.title}</span><span className='block text-sm text-muted'>{e.detail}</span></span></button>)}</div></section>)}
+        {busy.map(d => <section key={d.getDate()}><h3 className='mb-2 font-display font-bold text-fg'>{formatDay(d)}</h3><div className={`${panel} overflow-hidden`}>{byDay.get(dayKey(d))!.map(e => <button key={e.key} type='button' onClick={() => onNavigate(e.path)} className='row-link grid-cols-[5rem_minmax(0,1fr)] border-b border-line px-4 last:border-0'><span className='w-20 shrink-0 font-semibold text-fg'>{e.time}</span><span className='min-w-0'><span className='block font-semibold text-fg'>{e.title}</span><span className='block text-sm text-muted'>{e.detail}</span></span></button>)}</div></section>)}
         {!busy.length && <Nothing>Nothing is scheduled this month.</Nothing>}
       </div>
 

@@ -41,9 +41,9 @@ export function SiteHeader({ path, dark, onToggleTheme, account, search }: {
 
   return (
     <>
-      <header className='on-brand sticky top-0 z-50 bg-ink text-fg'>
+      <header className='chrome sticky top-0 z-50 bg-ink text-fg'>
         <div className='container flex h-16 items-center gap-2 lg:h-20'>
-          <Link to='/' className='me-auto grid min-h-11 shrink-0 place-items-center rounded-md lg:me-2 xl:me-6' aria-label='Gamersify home'>
+          <Link to='/' className='me-auto grid min-h-11 shrink-0 place-items-center lg:me-2 xl:me-6' aria-label='Gamersify home'>
             <Logo className='h-10 w-auto lg:h-13' />
           </Link>
 
@@ -54,7 +54,7 @@ export function SiteHeader({ path, dark, onToggleTheme, account, search }: {
                 More<ChevronDownIcon size={16} aria-hidden='true' className={`transition-transform ${moreOpen ? 'rotate-180' : ''}`} />
               </button>
               {moreOpen && (
-                <div id='more-menu' className='absolute end-0 top-full mt-2 grid grid-cols-[repeat(3,12rem)] gap-x-6 rounded-xl border border-line bg-panel p-4'>
+                <div id='more-menu' className='absolute end-0 top-full mt-2 grid grid-cols-[repeat(3,12rem)] gap-x-6 border border-line bg-panel p-4'>
                   <LanguageSelect className='col-span-3 mb-3 xl:hidden' />
                   {moreNav.map(group => (
                     <div key={group.title} className='w-48'>
@@ -78,14 +78,14 @@ export function SiteHeader({ path, dark, onToggleTheme, account, search }: {
         </div>
       </header>
 
-      <nav aria-label='Quick links' className='on-brand tab-bar fixed inset-x-0 bottom-0 z-50 grid grid-cols-5 border-t border-line bg-ink lg:hidden'>
+      <nav aria-label='Quick links' className='chrome tab-bar fixed inset-x-0 bottom-0 z-50 grid grid-cols-5 border-t border-line bg-ink lg:hidden'>
         {tabs.map(({ path: to, label, icon: Icon }) => (
           <Link key={to} to={to} aria-current={to === '/' ? (path === '/' ? 'page' : undefined) : current(path, to)} className='tab-link'><Icon size={24} />{label}</Link>
         ))}
         <button type='button' aria-haspopup='dialog' onClick={() => menu.current?.showModal()} className='tab-link'><MenuIcon size={24} />Menu</button>
       </nav>
 
-      <dialog ref={menu} aria-label='Menu' className='on-brand site-menu bg-ink text-fg' onClick={event => { if (event.target === menu.current) menu.current.close(); }}>
+      <dialog ref={menu} aria-label='Menu' className='chrome site-menu bg-ink text-fg' onClick={event => { if (event.target === menu.current) menu.current.close(); }}>
         <div className='flex items-center justify-between px-5 pt-4'>
           <Logo className='h-10 w-auto' />
           <LanguageSelect className='ms-auto me-1 min-w-0' />
@@ -109,7 +109,7 @@ export function SiteHeader({ path, dark, onToggleTheme, account, search }: {
 
 export function SiteFooter({ onAdmin, adminLabel }: { onAdmin: () => void; adminLabel: string }) {
   return (
-    <footer className='on-brand bg-ink text-fg'>
+    <footer className='chrome chrome-deep bg-ink text-fg'>
       <div className='container grid gap-10 py-12 md:grid-cols-[1.2fr_2fr]'>
         <div>
           <p className='max-w-[36ch] text-muted'>Call of Duty: Mobile tournaments, teams and rankings from across Africa.</p>

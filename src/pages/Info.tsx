@@ -28,7 +28,7 @@ export function About() {
           <p className='mt-4 max-w-[62ch] text-muted'>A future where African gamers command global recognition, the African eSports community thrives and talent is celebrated regardless of geographic boundaries. Gamersify strives to create an inclusive environment that encourages diversity, drives innovation and fosters belonging within gaming.</p>
         </section>
       </div>
-      <section className='rounded-xl bg-panel p-6 sm:p-10'>
+      <section className='bg-panel p-6 sm:p-10'>
         <h2 className='font-display text-2xl font-bold sm:text-3xl'>What we do</h2>
         <dl className='mt-8 grid gap-x-16 gap-y-8 md:grid-cols-2'>
           {services.map(([title, body]) => <div key={title}><dt className='text-lg font-bold'>{title}</dt><dd className='mt-2 max-w-[60ch] text-muted'>{body}</dd></div>)}
@@ -56,7 +56,7 @@ export function Contact() {
     <div>
       <PageHead title='Contact us' subtitle='Talent, career development, brand partnerships, sponsorship, media or community questions all reach the same team.' />
       <div className='grid gap-4 lg:grid-cols-[1.4fr_1fr]'>
-        <section className='flex flex-col justify-between gap-10 rounded-xl bg-panel p-6 sm:p-10'>
+        <section className='flex flex-col justify-between gap-10 bg-panel p-6 sm:p-10'>
           <div>
             <h2 className='font-display text-2xl font-bold sm:text-3xl'>Email the team</h2>
             <a href='mailto:gamersifyaf@gmail.com' className='mt-1 inline-block py-2 text-lg font-semibold underline underline-offset-4 wrap-anywhere sm:text-xl'>gamersifyaf@gmail.com</a>

@@ -1,8 +1,9 @@
+import { Check, Input } from '../components/controls';
 import { useState, type FormEvent } from 'react';
 import { MailIcon } from '../components/icons';
 import { api } from '../lib/api';
 import { Link } from '../lib/router';
-import { field, Heading, panel, plainButton, primaryButton, useLoad, Waiting } from './ui';
+import { Heading, panel, plainButton, primaryButton, useLoad, Waiting } from './ui';
 
 type Topic = { id: string; label: string };
 type Saved = { email: string; topics: string[]; confirmed: boolean };
@@ -57,13 +58,10 @@ export function EmailUpdatesPage() {
         <fieldset>
           <legend className='text-sm font-semibold text-fg'>{saved ? <span className='wrap-anywhere'>Send to {saved.email}</span> : 'What would you like to get?'}</legend>
           <div className='mt-2 grid gap-2'>{options.topics.map(topic => (
-            <label key={topic.id} className='flex cursor-pointer gap-3 rounded-lg border border-field p-3 has-checked:border-accent has-checked:bg-raised'>
-              <input type='checkbox' name='topics' value={topic.id} defaultChecked={!saved || saved.topics.includes(topic.id)} className='mt-1 h-4 w-4 shrink-0 accent-brand' />
-              <span><b className='block text-fg'>{topic.label}</b><span className='text-sm text-muted'>{HINTS[topic.id]}</span></span>
-            </label>
+            <Check key={topic.id} name='topics' value={topic.id} defaultChecked={!saved || saved.topics.includes(topic.id)} label={topic.label} detail={HINTS[topic.id]} className='pick' />
           ))}</div>
         </fieldset>
-        {!saved && <label className='block text-sm font-semibold text-fg'>Email<input name='email' type='email' required maxLength={200} autoComplete='email' className={`${field} mt-1`} /></label>}
+        {!saved && <Input label='Email' name='email' type='email' required maxLength={200} autoComplete='email' />}
         {message && <p role='alert' className='text-fg'>{message}</p>}
         <div className='flex flex-wrap gap-3'>
           <button disabled={busy} className={primaryButton}>{!saved ? 'Get updates' : saved.confirmed ? 'Save choices' : 'Confirm my email updates'}</button>
