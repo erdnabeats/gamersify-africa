@@ -18,12 +18,13 @@ const text = (value: unknown, max: number) => String(value ?? '').trim().slice(0
 const BAD_ROLE = 'Choose one of the admin roles.';
 
 // Emails do not send yet, so the owner passes this link on. It lets the new
-// admin choose a password once. Only its hash is stored.
-function newLink(email: string) {
+// admin or team manager choose a password once. Only its hash is stored.
+export function newLink(email: string, account: 'admin' | 'manager' = 'admin') {
   const token = crypto.randomBytes(32).toString('hex');
   const base = String(process.env.APP_BASE_URL || 'http://localhost').replace(/\/+$/, '');
   return {
-    link: `${base}/?${new URLSearchParams({ resetPassword: token, email, account: 'admin' })}`,
+    link: `${base}/?${new URLSearchParams({ resetPassword: token, email, account })}`,
+    days: LINK_DAYS,
     stored: {
       passwordResetTokenHash: crypto.createHash('sha256').update(token).digest('hex'),
       passwordResetExpiresAt: new Date(Date.now() + LINK_DAYS * DAY),

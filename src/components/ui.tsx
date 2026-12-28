@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, type ReactNode } from 'react';
+import { createContext, useContext, useState, type ComponentProps, type ReactNode } from 'react';
 import { bracketOrder } from '../lib/format';
 import { Link } from '../lib/router';
 import { splitColors, versusColors } from '../lib/team-colors';
@@ -91,12 +91,23 @@ export function MatchCard({ match, compact = false, children }: { match: Match; 
   );
 }
 
-export function Input({ label, value, onChange, type = 'text', step }: { label: string; value: string; onChange: (v: string) => void; type?: string; step?: string }) {
-  return <label className='block text-sm'><span className='mb-1.5 block font-semibold text-fg'>{label}</span><input type={type} step={step} value={value} onChange={e => onChange(e.target.value)} className='w-full min-h-11 rounded-lg border border-field bg-ink px-3 py-2.5 text-fg' /></label>;
+const control = 'w-full min-h-11 rounded-lg border border-field bg-ink px-3 py-2.5 text-fg';
+type FieldProps = { label: string; hint?: string; value: string; onChange: (v: string) => void };
+
+function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
+  return <label className='block text-sm'><span className='mb-1.5 block font-semibold text-fg'>{label}</span>{children}{hint && <span className='mt-1.5 block text-muted'>{hint}</span>}</label>;
 }
 
-export function Select({ label, value, onChange, options }: { label: string; value: string; onChange: (v: string) => void; options: [string, string][] }) {
-  return <label className='block text-sm'><span className='mb-1.5 block font-semibold text-fg'>{label}</span><select value={value} onChange={e => onChange(e.target.value)} className='w-full min-h-11 rounded-lg border border-field bg-ink px-3 py-2.5 text-fg'>{options.map(([v, optionLabel]) => <option key={v} value={v}>{optionLabel}</option>)}</select></label>;
+export function Input({ label, hint, value, onChange, ...rest }: FieldProps & Omit<ComponentProps<'input'>, 'value' | 'onChange'>) {
+  return <Field label={label} hint={hint}><input {...rest} value={value} onChange={e => onChange(e.target.value)} className={control} /></Field>;
+}
+
+export function TextArea({ label, hint, value, onChange, ...rest }: FieldProps & Omit<ComponentProps<'textarea'>, 'value' | 'onChange'>) {
+  return <Field label={label} hint={hint}><textarea rows={5} {...rest} value={value} onChange={e => onChange(e.target.value)} className={control} /></Field>;
+}
+
+export function Select({ label, hint, value, onChange, options, ...rest }: FieldProps & { options: [string, string][] } & Omit<ComponentProps<'select'>, 'value' | 'onChange'>) {
+  return <Field label={label} hint={hint}><select {...rest} value={value} onChange={e => onChange(e.target.value)} className={control}>{options.map(([v, optionLabel]) => <option key={v} value={v}>{optionLabel}</option>)}</select></Field>;
 }
 
 // Falls back to the placeholder when an image is missing or cannot be decoded.

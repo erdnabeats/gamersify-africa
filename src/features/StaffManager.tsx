@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { CopyLink, InviteLink, useAdmin, type Invite } from '../admin/kit';
 import { api } from '../lib/api';
 import { siteUrl } from '../lib/site';
 import type { StaffRole } from './BecomeAdminPage';
@@ -6,7 +7,6 @@ import { field, formatDay, Nothing, panel, plainButton, primaryButton, useLoad, 
 
 type Application = { id: string; name: string; email: string; phone: string; role: string; about: string; createdAt: string };
 type StaffMember = { id: string; name: string; email: string; role: string; notes: string; ready: boolean };
-type Invite = { link: string; name: string; days: number };
 
 const heading = 'mb-3 font-display text-xl font-extrabold text-fg';
 
@@ -19,47 +19,25 @@ function RolePicker({ label, value, roles, onChange }: { label: string; value: s
   );
 }
 
-function CopyLink({ link, text = 'Copy link' }: { link: string; text?: string }) {
-  const [copied, setCopied] = useState(false);
-  return <button type='button' onClick={() => navigator.clipboard.writeText(link).then(() => setCopied(true), () => {})} className={plainButton}>{copied ? 'Copied' : text}</button>;
-}
-
 // Where an owner answers applications and chooses what each admin can do.
 export function StaffManager() {
   const { data, failed, reload } = useLoad<{ roles: StaffRole[]; applications: Application[]; admins: StaffMember[] }>('/api/admin/staff');
   const [chosen, setChosen] = useState<Record<string, string>>({});
   const [invite, setInvite] = useState<Invite | null>(null);
-  const [message, setMessage] = useState('');
-  const [busy, setBusy] = useState(false);
+  const { busy, run: save, refresh } = useAdmin();
 
   const run = async (action: () => Promise<{ data: any }>, done = '') => {
-    setBusy(true);
-    setMessage('');
     setInvite(null);
-    try {
-      const { data: result } = await action();
-      if (result.link) setInvite(result);
-      setMessage(done);
-    } catch (e) {
-      setMessage((e as Error).message);
-    } finally {
-      setBusy(false);
-      reload();
-    }
+    const result = await save(action, done);
+    if (result?.data.link) setInvite(result.data);
+    reload();
+    refresh();
   };
 
   if (!data) return <Waiting failed={failed} onRetry={reload} />;
   return (
     <div className='space-y-8'>
-      {message && <p role='status' className={`${panel} p-4 text-fg`}>{message}</p>}
-      {invite && (
-        <section role='status' className={`${panel} border border-accent p-5`}>
-          <h2 className={heading}>Send this link to {invite.name}</h2>
-          <p className='text-muted'>They open it to choose a password, then sign in with their email. It works once, for {invite.days} days. Anyone who has it can use it, so send it only to them.</p>
-          <input readOnly aria-label='Private sign-in link' value={invite.link} onFocus={e => e.target.select()} className={`${field} mt-4`} />
-          <div className='mt-3'><CopyLink key={invite.link} link={invite.link} /></div>
-        </section>
-      )}
+      {invite && <InviteLink invite={invite} />}
 
       <section>
         <h2 className={heading}>Applications</h2>

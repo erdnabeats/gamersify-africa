@@ -82,9 +82,7 @@ async function loginThroughUI(
   }
 
   if (type === 'admin') {
-    await expect(page.locator('body')).toContainText(
-      /Gamersify Africa \/ Operations/i
-    );
+    await expect(page.getByRole('heading', { level: 1, name: 'Overview' })).toBeVisible();
   } else {
     const managerResponse = await page.request.get('/api/manager/me');
 
@@ -104,6 +102,14 @@ async function loginThroughUI(
   }
 
   return sessionCookie;
+}
+
+// Opens a part of the admin area from its menu, which is folded away on phones.
+export async function openSection(page: Page, name: string) {
+  const menu = page.getByRole('button', { name: /^Admin menu/ });
+  if (await menu.isVisible()) await menu.click();
+  await page.getByRole('navigation', { name: 'Admin', exact: true }).getByRole('link', { name }).click();
+  await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
 }
 
 export const test = base.extend<AuthenticatedFixtures>({

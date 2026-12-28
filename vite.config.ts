@@ -2,7 +2,7 @@ import { cpSync, mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
-import { moreNav, primaryNav } from './src/lib/navigation';
+import { adminNav, adminPath, moreNav, primaryNav } from './src/lib/navigation';
 
 // GitHub Pages only serves files that exist. Give each page its own copy of the
 // app, and let 404.html open the rest, such as a single team or match.
@@ -11,7 +11,7 @@ function githubPages(): Plugin {
   return {
     name: 'github-pages',
     closeBundle() {
-      for (const path of [...paths, '/admin', '/manager', '/embed/matches']) {
+      for (const path of [...paths, ...adminNav.flatMap(group => group.items).map(item => adminPath(item.id)), '/manager', '/embed/matches']) {
         const file = `dist${path}/index.html`;
         mkdirSync(dirname(file), { recursive: true });
         cpSync('dist/index.html', file);
