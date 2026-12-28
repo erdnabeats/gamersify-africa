@@ -64,7 +64,7 @@ export function PickBanPage() {
       </section> : <section className={`${panel} p-5`}>
         <h2 className='text-xl font-display font-bold text-fg'>Maps are set</h2>
         <ol className='mt-3 divide-y divide-line'>{games.map(g => <li key={g.game} className='flex flex-wrap justify-between gap-x-4 py-3'><span className='font-semibold text-fg'>Game {g.game}: {g.map}</span><span className='text-muted'>{g.mode}{g.sideBy !== null && `, ${teams[g.sideBy]} on ${g.side}`}</span></li>)}</ol>
-        <button type='button' onClick={copy} className={`${primaryButton} mt-4`}>Copy result</button>{copied && <span role='status' className='ml-3 text-sm text-muted'>{copied}</span>}
+        <button type='button' onClick={copy} className={`${primaryButton} mt-4`}>Copy result</button>{copied && <span role='status' className='ms-3 text-sm text-muted'>{copied}</span>}
       </section>}
       <div className='mt-4 flex flex-wrap gap-3'>
         <button type='button' disabled={!choices.length} onClick={() => { setChoices(choices.slice(0, -1)); setCopied(''); }} className={plainButton}>Undo</button>

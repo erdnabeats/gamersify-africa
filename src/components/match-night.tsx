@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { locale } from '../i18n';
 import { Link } from '../lib/router';
 import { splitColors, versusColors } from '../lib/team-colors';
 import type { Match, Team, Tournament } from '../lib/types';
@@ -8,7 +9,7 @@ import { Status, TeamAvatar } from './ui';
 export function Versus({ match, title }: { match: Match; title?: string }) {
   const played = match.status !== 'scheduled';
   const side = (id: string | undefined, name: string | undefined, right: boolean) => (
-    <div className={`flex min-w-0 flex-col items-center gap-3 text-center sm:gap-5 ${right ? 'sm:flex-row-reverse sm:text-right' : 'sm:flex-row sm:text-left'}`}>
+    <div className={`flex min-w-0 flex-col items-center gap-3 text-center sm:gap-5 ${right ? 'sm:flex-row-reverse sm:text-end' : 'sm:flex-row sm:text-start'}`}>
       <TeamAvatar team={{ id: id || '', name: name || 'TBD' } as Team} size='h-16 w-16 sm:h-20 sm:w-20 lg:h-24 lg:w-24' />
       <strong className='line-clamp-2 w-full font-display text-sm leading-tight font-bold wrap-anywhere sm:text-xl lg:text-2xl'>{name || 'TBD'}</strong>
     </div>
@@ -127,7 +128,7 @@ export function TournamentPoster({ tournament: t, feature = false, to = `/tourna
     <>
       <span className='flex items-start justify-between gap-4'>
         <span className='font-display leading-none font-black'>
-          {dated ? <><span className={`block ${feature ? 'text-6xl sm:text-8xl' : 'text-5xl'}`}>{dated.getDate()}</span><span className='mt-1 block text-lg font-bold'>{dated.toLocaleDateString(undefined, { month: 'long' })}</span></> : <span className='text-2xl'>Date to be set</span>}
+          {dated ? <><span className={`block ${feature ? 'text-6xl sm:text-8xl' : 'text-5xl'}`}>{dated.getDate()}</span><span className='mt-1 block text-lg font-bold'>{dated.toLocaleDateString(locale(), { month: 'long' })}</span></> : <span className='text-2xl'>Date to be set</span>}
         </span>
         <Status status={t.status} />
       </span>
@@ -142,7 +143,7 @@ export function TournamentPoster({ tournament: t, feature = false, to = `/tourna
           <div>
             {heading}
             <h2 className='mt-8 font-display text-3xl font-extrabold wrap-anywhere sm:text-5xl'>{t.name}</h2>
-            <p className='mt-3 font-semibold'>{t.format}{dated ? `, starts ${dated.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}` : ''}</p>
+            <p className='mt-3 font-semibold'>{t.format}{dated ? `, starts ${dated.toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' })}` : ''}</p>
           </div>
           <div className='space-y-6'>
             {dated && <Countdown to={t.date!} />}

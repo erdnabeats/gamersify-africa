@@ -37,7 +37,7 @@ function TeamName({ team }: { team: ReturnType<NameOf> }) {
 }
 
 const head = 'px-2 py-3 font-normal';
-const cell = 'px-2 text-right tabular-nums';
+const cell = 'px-2 text-end tabular-nums';
 
 function GroupTable({ tournament: t, group, lobbies, nameOf }: { tournament: RoyaleTournament; group: RoyaleGroup; lobbies: RoyaleLobby[]; nameOf: NameOf }) {
   const through = group.round === t.rounds.length ? 0 : t.rounds[group.round - 1].qualifiers;
@@ -47,7 +47,7 @@ function GroupTable({ tournament: t, group, lobbies, nameOf }: { tournament: Roy
       {t.rounds[group.round - 1].groups > 1 && <h3 className='px-2 pt-2 font-display text-xl font-bold'>{groupName(group.number)}</h3>}
       {through > 0 && <p className='px-2 pt-1 text-sm text-muted'>The top {through} go through.</p>}
       <table className='w-full table-fixed'>
-        <thead className='text-sm text-muted'><tr><th className={`${head} w-10 text-left`}><span className='sr-only'>Rank</span></th><th className={`${head} text-left`}>Team</th><th className={`${head} hidden w-20 text-right sm:table-cell`}>Lobbies</th><th className={`${head} hidden w-14 text-right sm:table-cell`}>Wins</th><th className={`${head} w-14 text-right`}>Kills</th><th className={`${head} w-16 text-right`}>Points</th></tr></thead>
+        <thead className='text-sm text-muted'><tr><th className={`${head} w-10 text-start`}><span className='sr-only'>Rank</span></th><th className={`${head} text-start`}>Team</th><th className={`${head} hidden w-20 text-end sm:table-cell`}>Lobbies</th><th className={`${head} hidden w-14 text-end sm:table-cell`}>Wins</th><th className={`${head} w-14 text-end`}>Kills</th><th className={`${head} w-16 text-end`}>Points</th></tr></thead>
         <tbody>{table.map(row => (
           <tr key={row.teamId} className={row.rank === through ? 'border-b-2 border-ok' : row.rank === through + 1 || row.rank === 1 ? '' : 'border-t border-line'}>
             <td className={`px-2 font-display font-bold tabular-nums ${through && row.rank <= through ? 'text-ok' : 'text-muted'}`}>{row.rank}</td>
@@ -68,7 +68,7 @@ function LobbyCard({ tournament: t, lobby, group, nameOf }: { tournament: Royale
     <details className='rounded-xl bg-panel'>
       <summary className='flex items-center justify-between gap-3 p-4'><span className='min-w-0'>{title}</span><span className='shrink-0 text-sm font-semibold underline underline-offset-4'>Results</span></summary>
       <ol className='px-4 pb-4 text-sm'>{lobby.results.map(r => (
-        <li key={r.teamId} className='flex gap-3 border-t border-line py-2'><b className='w-6 tabular-nums text-muted'>{r.place}</b><span className='min-w-0 flex-1 truncate font-semibold'>{nameOf(r.teamId).name}</span><span className='text-muted tabular-nums'>{count(r.kills, 'kill', 'kills')}</span><b className='w-10 text-right tabular-nums'>{resultPoints(r, t)}</b></li>
+        <li key={r.teamId} className='flex gap-3 border-t border-line py-2'><b className='w-6 tabular-nums text-muted'>{r.place}</b><span className='min-w-0 flex-1 truncate font-semibold'>{nameOf(r.teamId).name}</span><span className='text-muted tabular-nums'>{count(r.kills, 'kill', 'kills')}</span><b className='w-10 text-end tabular-nums'>{resultPoints(r, t)}</b></li>
       ))}</ol>
     </details>
   );

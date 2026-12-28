@@ -9,6 +9,7 @@ import { Empty, Loading, MatchCard, SectionHead, TeamAvatar } from '../component
 import { api } from '../lib/api';
 import { formatNewsDate, inPlayOrder, withTeamNames } from '../lib/format';
 import { findPage } from '../lib/navigation';
+import { pageLanguage } from '../i18n';
 import { Link } from '../lib/router';
 import type { Match, Team, Tournament, TransferNews } from '../lib/types';
 
@@ -58,12 +59,12 @@ export function Home({ tournaments, teams, news, matches, loading }: { tournamen
   return (
     <>
       <section className='on-brand relative isolate overflow-hidden bg-ink text-fg'>
-        <InfinityField className='absolute inset-x-0 top-0 -z-10 h-[36svh] w-full sm:h-[70%] lg:left-[26%] lg:h-[88%] lg:w-[84%]' />
+        <InfinityField className='absolute inset-x-0 top-0 -z-10 h-[36svh] w-full sm:h-[70%] lg:start-[26%] lg:h-[88%] lg:w-[84%]' />
         <div className='container flex min-h-[calc(100svh-8.5rem)] flex-col justify-between gap-12 pt-[31svh] pb-8 sm:pt-28 lg:min-h-[min(58rem,calc(100svh-9rem))] lg:pt-20 lg:pb-12'>
           <div className='arrive'>
             <h1 className='hero-title font-display font-black'>
               <span className='sr-only'>Africa’s home of competition</span>
-              <span aria-hidden='true'><LogoA />frica’s<br />home of<br />competition</span>
+              <span aria-hidden='true'>{pageLanguage() === 'en' ? <><LogoA />frica’s<br />home of<br />competition</> : 'Africa’s home of competition'}</span>
             </h1>
             <p className='mt-6 max-w-[44ch] text-lg sm:text-xl'>Matches, rankings, teams and tournament history for the African Call of Duty: Mobile scene.</p>
             <div className='mt-7 flex flex-wrap gap-3'>

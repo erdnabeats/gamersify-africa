@@ -65,7 +65,7 @@ export function Production() {
           <h2 className='font-display text-2xl font-bold sm:text-4xl'>Tell us about your event</h2>
           <p className='mt-4 max-w-[50ch] text-muted'>Write to <a href={mailto} className='font-semibold text-fg underline underline-offset-4 wrap-anywhere'>{EMAIL}</a>. Leave out anything you have not decided yet.</p>
         </div>
-        <ul className='list-disc space-y-3 pl-5 text-lg marker:text-accent'>{questions.map(q => <li key={q}>{q}</li>)}</ul>
+        <ul className='list-disc space-y-3 ps-5 text-lg marker:text-accent'>{questions.map(q => <li key={q}>{q}</li>)}</ul>
       </section>
     </div>
   );
