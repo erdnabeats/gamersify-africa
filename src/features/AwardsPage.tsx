@@ -1,3 +1,4 @@
+import { Input, TextArea } from '../components/controls';
 import { useState, type FormEvent } from 'react';
 import { api } from '../lib/api';
 import { splitColors } from '../lib/team-colors';
@@ -25,9 +26,9 @@ function NewAward({ onSaved }: { onSaved: () => void }) {
   return (
     <details className={`${panel} mb-6 p-5`}><summary className='min-h-8 font-semibold text-fg'>Add an award (admin only)</summary>
       <form onSubmit={submit} className='mt-4 space-y-4'>
-        <label className={label}>Award title<input name='title' required maxLength={100} placeholder='Player of the year' className={`${field} mt-1`} /></label>
-        <label className={label}>Description (optional)<input name='description' maxLength={300} className={`${field} mt-1`} /></label>
-        <label className={label}>Nominees, one on each line. Add a team after a comma.<textarea name='nominees' required rows={5} placeholder={'Player name, Team name'} className={`${field} mt-1 py-2`} /></label>
+        <Input label='Award title' name='title' required maxLength={100} placeholder='Player of the year' />
+        <Input label='Description (optional)' name='description' maxLength={300} />
+        <TextArea label='Nominees, one on each line. Add a team after a comma.' name='nominees' required rows={5} placeholder={'Player name, Team name'} />
         <button className={primaryButton}>Add award</button>{message && <p role='status' className='text-fg'>{message}</p>}
       </form>
     </details>

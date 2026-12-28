@@ -1,3 +1,4 @@
+import { Select, type Option } from '../components/controls';
 import { useState } from 'react';
 import { Form } from './MatchPage';
 import { field, Heading, MatchRow, Nothing, panel, useLoad, Waiting } from './ui';
@@ -18,7 +19,7 @@ export function ComparePage({ onNavigate }: PageProps) {
   const result = useLoad<Comparison>(a && b ? `/api/public/compare?a=${a}&b=${b}` : null);
   if (!teams.data) return <><Heading title='Compare teams' /><Waiting failed={teams.failed} onRetry={teams.reload} /></>;
   const list = [...teams.data.teams].sort((x, y) => x.name.localeCompare(y.name));
-  const picker = (label: string, value: string, set: (id: string) => void, taken: string) => <label className='min-w-0 flex-1 text-sm font-semibold text-fg'>{label}<select value={value} onChange={e => set(e.target.value)} className={`${field} mt-1`}><option value=''>Choose a team</option>{list.map(t => <option key={t.id} value={t.id} disabled={t.id === taken}>{t.name}</option>)}</select></label>;
+  const picker = (label: string, value: string, set: (id: string) => void, taken: string) => <Select className='flex-1' label={label} value={value} onChange={set} options={[['', 'Choose a team'], ...list.map(t => [t.id, t.name, t.id === taken] as Option)]} />;
   const data = result.data;
   return (
     <div>

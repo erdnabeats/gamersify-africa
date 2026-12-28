@@ -1,3 +1,4 @@
+import { Check } from '../components/controls';
 import { useState } from 'react';
 import { ChevronRightIcon, CopyIcon } from '../components/icons';
 import { useFollowedTeams } from './follow';
@@ -45,7 +46,7 @@ export function CalendarPage({ onNavigate }: PageProps) {
         <button type='button' aria-label='Previous month' onClick={() => move(-1)} className={plainButton}><ChevronRightIcon size={18} className='rotate-180' /></button>
         <h2 aria-live='polite' className='min-w-40 text-center text-lg font-display font-bold text-fg'>{month.toLocaleDateString(locale(), { month: 'long', year: 'numeric' })}</h2>
         <button type='button' aria-label='Next month' onClick={() => move(1)} className={plainButton}><ChevronRightIcon size={18} /></button>
-        {ids.length > 0 && <label className='flex min-h-11 items-center gap-2 text-sm text-fg'><input type='checkbox' checked={onlyFollowed} onChange={e => { setOnlyFollowed(e.target.checked); setCopied(''); }} className='h-5 w-5 accent-brand' />Only matches of teams I follow</label>}
+        {ids.length > 0 && <Check label='Only matches of teams I follow' checked={onlyFollowed} onChange={on => { setOnlyFollowed(on); setCopied(''); }} />}
       </div>
 
       <div className={`${panel} hidden overflow-hidden md:block`}>

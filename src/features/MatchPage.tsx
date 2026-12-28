@@ -1,3 +1,4 @@
+import { Input } from '../components/controls';
 import { useState, type FormEvent } from 'react';
 import { Countdown } from '../components/match-night';
 import { api } from '../lib/api';
@@ -34,8 +35,8 @@ function ScheduleForm({ match, onSaved }: { match: PublicMatch; onSaved: () => v
   };
   return (
     <form onSubmit={save} className={`${panel} mb-6 flex flex-wrap items-end gap-3 p-4`}>
-      <label className='min-w-0 flex-1 basis-60 text-sm font-semibold text-fg'>Match time (admin only, your time zone)<input type='datetime-local' value={value} onChange={e => setValue(e.target.value)} className={`${field} mt-1`} /></label>
-      <label className='min-w-0 flex-1 basis-60 text-sm font-semibold text-fg'>Live stream link<input type='url' value={streamUrl} placeholder='https://' onChange={e => setStreamUrl(e.target.value)} className={`${field} mt-1`} /></label>
+      <Input label='Match time (admin only, your time zone)' className='flex-1 basis-60' type='datetime-local' value={value} onChange={setValue} />
+      <Input label='Live stream link' className='flex-1 basis-60' type='url' value={streamUrl} placeholder='https://' onChange={setStreamUrl} />
       <button className={primaryButton}>Save</button>
       {message && <p role='status' className='w-full text-sm text-muted'>{message}</p>}
     </form>

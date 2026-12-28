@@ -1,3 +1,4 @@
+import { Check } from '../components/controls';
 import { useState } from 'react';
 import { useFollowedTeams } from './follow';
 import { field, formatDay, Heading, isFinished, isLive, MatchRow, Nothing, panel, plainButton, useLoad, Waiting } from './ui';
@@ -56,7 +57,7 @@ export function MatchesPage({ onNavigate }: PageProps) {
         <label className='w-full sm:w-64'><span className='sr-only'>Tournament</span>
           <select value={tournamentId} onChange={e => setTournamentId(e.target.value)} className={field}><option value=''>All tournaments</option>{tournaments.map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select>
         </label>
-        <label className='flex min-h-11 items-center gap-2 text-sm text-fg'><input type='checkbox' checked={onlyFollowed} onChange={e => setOnlyFollowed(e.target.checked)} className='h-5 w-5 accent-brand' />Only teams I follow</label>
+        <Check label='Only teams I follow' checked={onlyFollowed} onChange={setOnlyFollowed} />
       </div>
       {onlyFollowed && !ids.length
         ? <Nothing>You don't follow any teams yet. Open a match and press Follow beside a team.</Nothing>

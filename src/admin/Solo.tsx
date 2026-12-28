@@ -1,3 +1,4 @@
+import { confirm } from '../components/confirm';
 import { useState } from 'react';
 import { ChevronDownIcon } from '../components/icons';
 import { BackLink, Input, Select, Status, TextArea } from '../components/ui';
@@ -102,7 +103,7 @@ function Players({ tournament: t, players, onSaved }: { tournament: SoloTourname
       )}
       {players.length ? <Rows>{players.map(p => (
         <Row key={p.id} title={p.inGameName} detail={[p.contact, p.uid && `UID ${p.uid}`, p.country].filter(Boolean).join(', ')}>
-          {isOpen(t) && <Button aria-label={`Remove ${p.inGameName}`} onClick={() => { if (confirm(`Remove ${p.inGameName} from ${t.name}?`)) act(() => api.delete(`/api/admin/solo/${t.id}/players/${p.id}`), `${p.inGameName} removed.`); }}>Remove</Button>}
+          {isOpen(t) && <Button aria-label={`Remove ${p.inGameName}`} onClick={async () => { if (await confirm(`Remove ${p.inGameName} from ${t.name}?`)) act(() => api.delete(`/api/admin/solo/${t.id}/players/${p.id}`), `${p.inGameName} removed.`); }}>Remove</Button>}
         </Row>
       ))}</Rows> : <Nothing>Nobody has entered yet.</Nothing>}
     </Block>
@@ -120,7 +121,7 @@ function ResultForm({ url, match: m, onSaved }: { url: string; match: SoloMatch;
     if (played.some(pair => pair.includes(''))) return fail('Enter both scores for each map that was played.');
     act(() => api.put(url, { scores: played.map(pair => pair.map(Number)) }), 'Result saved.');
   };
-  const walkover = (id: string, name: string) => { if (confirm(`Put ${name} through without playing?`)) act(() => api.put(url, { walkoverTo: id }), `${name} goes through.`); };
+  const walkover = async (id: string, name: string) => { if (await confirm(`Put ${name} through without playing?`)) act(() => api.put(url, { walkoverTo: id }), `${name} goes through.`); };
   return (
     <form onSubmit={e => { e.preventDefault(); save(); }} className='space-y-4 p-3 pt-2 sm:p-5'>
       <p className='text-muted'>{matchLength(m.maps)}. Leave maps that were not needed empty.</p>
@@ -129,7 +130,7 @@ function ResultForm({ url, match: m, onSaved }: { url: string; match: SoloMatch;
           <legend className='mb-1.5 font-semibold text-fg wrap-anywhere'>Map {i + 1}: {mapLabel(map)}</legend>
           <div className='grid max-w-md grid-cols-2 gap-3'>{names.map((name, side) => (
             <label key={side} className='min-w-0 text-sm text-muted'><span className='block truncate'>{name}</span>
-              <input type='number' min='0' max='999' inputMode='numeric' value={scores[i][side]} onChange={e => setScores(all => all.map((pair, at) => (at === i ? pair.map((old, s) => (s === side ? e.target.value : old)) : pair)))} className='mt-1 min-h-11 w-full rounded-lg border border-field bg-ink px-3 text-fg' />
+              <input type='number' min='0' max='999' inputMode='numeric' value={scores[i][side]} onChange={e => setScores(all => all.map((pair, at) => (at === i ? pair.map((old, s) => (s === side ? e.target.value : old)) : pair)))} className='control mt-1' />
             </label>
           ))}</div>
         </fieldset>
@@ -138,7 +139,7 @@ function ResultForm({ url, match: m, onSaved }: { url: string; match: SoloMatch;
       <div className='flex flex-wrap gap-2'>
         <Button onClick={() => walkover(m.playerAId!, names[0])}>Walkover to {names[0]}</Button>
         <Button onClick={() => walkover(m.playerBId!, names[1])}>Walkover to {names[1]}</Button>
-        {m.winnerId && <Button danger onClick={() => { if (confirm('Clear this result?')) act(() => api.delete(`${url}/result`), 'Result cleared.'); }}>Clear result</Button>}
+        {m.winnerId && <Button danger onClick={async () => { if (await confirm('Clear this result?')) act(() => api.delete(`${url}/result`), 'Result cleared.'); }}>Clear result</Button>}
       </div>
     </form>
   );
@@ -173,12 +174,12 @@ function Manage({ id }: { id: string }) {
   if (!data) return <><BackLink to={list}>All solo tournaments</BackLink><Waiting failed={failed} onRetry={reload} /></>;
   const { tournament: t, players, matches, canDelete } = data;
   const act = async (question: string, action: () => Promise<unknown>, done: string) => {
-    if (!confirm(question)) return false;
+    if (!await confirm(question)) return false;
     const ok = await run(action, done);
     reload();
     return Boolean(ok);
   };
-  const remove = async () => { if (confirm(`Delete ${t.name}, with its players and results? This cannot be undone.`) && await run(() => api.delete(url), `${t.name} deleted.`)) navigate(list); };
+  const remove = async () => { if (await confirm(`Delete ${t.name}, with its players and results? This cannot be undone.`) && await run(() => api.delete(url), `${t.name} deleted.`)) navigate(list); };
   const count = players.length;
   const enough = count >= 2;
   const played = matches.some(m => ['completed', 'walkover'].includes(m.status));

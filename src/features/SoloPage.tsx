@@ -1,3 +1,4 @@
+import { confirm } from '../components/confirm';
 import { useState } from 'react';
 import { BackLink, Bracket, Choices, Empty, Input, Loading, PageHead, PlayerAvatar, SectionHead, Status } from '../components/ui';
 import { Countdown, TournamentPoster } from '../components/match-night';
@@ -59,7 +60,7 @@ function Entry({ tournament: t, entered, onChange }: { tournament: SoloTournamen
         <h2 className='font-display text-xl font-bold text-fg'>You are in, {entered.inGameName}</h2>
         <p className='text-muted'>Your first opponent appears here once the host draws the bracket.</p>
         {problem}
-        <button type='button' disabled={busy} onClick={() => { if (confirm(translate(`Leave ${t.name}? Someone else can take your place.`))) send(() => api.delete(url)); }} className={plainButton}>Leave the tournament</button>
+        <button type='button' disabled={busy} onClick={async () => { if (await confirm(translate(`Leave ${t.name}? Someone else can take your place.`), 'Leave')) send(() => api.delete(url)); }} className={plainButton}>Leave the tournament</button>
       </section>
     );
   }

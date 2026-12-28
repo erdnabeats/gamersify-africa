@@ -1,3 +1,4 @@
+import { confirm } from '../components/confirm';
 import { Fragment, useState } from 'react';
 import { BackLink, Input, Select, Status, TextArea } from '../components/ui';
 import { Nothing, plainButton, primaryButton, useLoad, Waiting } from '../features/ui';
@@ -219,7 +220,7 @@ function Manage({ id }: { id: string }) {
   const t = changed ?? data?.tournament;
   if (!t) return <><BackLink to={list}>All battle royale tournaments</BackLink><Waiting failed={failed} onRetry={reload} /></>;
   const act: Act = async (method, path, body, done, question) => {
-    if (question && !confirm(question)) return false;
+    if (question && !await confirm(question)) return false;
     const result = await run(() => (method === 'delete' ? api.delete(`${endpoint}/${id}${path}`) : api[method](`${endpoint}/${id}${path}`, body)), done);
     if (result) setChanged(result.data.tournament);
     return Boolean(result);
@@ -236,7 +237,7 @@ function Manage({ id }: { id: string }) {
     : { title: 'Ready to draw the groups', text: `${t.teams.length} of ${t.teamCount} teams have entered. Drawing the groups closes entry and starts round 1.`, button: 'Draw the groups' };
   const question = started ? '' : t.teams.length < t.teamCount ? `Only ${t.teams.length} of ${t.teamCount} teams have entered. Draw the groups anyway?` : '';
   const canUndo = started && (t.status === 'completed' || !lobbies.some(l => l.results.length));
-  const remove = async () => { if (confirm(`Delete ${t.name}?`) && await run(() => api.delete(`${endpoint}/${id}`), `${t.name} deleted.`)) navigate(list); };
+  const remove = async () => { if (await confirm(`Delete ${t.name}?`) && await run(() => api.delete(`${endpoint}/${id}`), `${t.name} deleted.`)) navigate(list); };
   return (
     <div className='space-y-6'>
       <div>

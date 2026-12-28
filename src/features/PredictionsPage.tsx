@@ -47,7 +47,7 @@ function Leaderboard({ fanId }: { fanId?: string }) {
   const { data, failed, reload } = useLoad<{ top: Standing[]; me: Standing | null }>(`/api/public/predictions/leaderboard?period=${period}`);
   const row = (r: Standing) => ({ ...r, note: `${r.exact} exact of ${r.played}` });
   return <>
-    <div role='group' aria-label='Period' className='mb-4 flex flex-wrap gap-2'>{([['month', 'This month'], ['all', 'All time']] as const).map(([k, v]) => <button key={k} type='button' aria-pressed={period === k} onClick={() => setPeriod(k)} className='choice'>{v}</button>)}</div>
+    <div role='group' aria-label='Period' className='mb-4 choices'>{([['month', 'This month'], ['all', 'All time']] as const).map(([k, v]) => <button key={k} type='button' aria-pressed={period === k} onClick={() => setPeriod(k)} className='choice'>{v}</button>)}</div>
     {!data ? <Waiting failed={failed} onRetry={reload} /> : <FanTable top={data.top.map(row)} me={data.me && row(data.me)} fanId={fanId} empty='No points yet. The table fills in after the next result.' />}
   </>;
 }
@@ -81,7 +81,7 @@ export function PredictionsPage({ onNavigate }: PageProps) {
     <div className='max-w-4xl'>
       <Heading title='Predictions'>Call the score before each match. {POINTS.exact} points for the exact score, {POINTS.winner} for the right winner. Free to play.</Heading>
       <div className='mb-6 flex flex-wrap items-center gap-2'>
-        <div role='group' aria-label='Show' className='flex flex-wrap gap-2'>{(Object.keys(VIEWS) as View[]).map(v => <button key={v} type='button' aria-pressed={view === v} onClick={() => setView(v)} className='choice'>{VIEWS[v]}</button>)}</div>
+        <div role='group' aria-label='Show' className='choices'>{(Object.keys(VIEWS) as View[]).map(v => <button key={v} type='button' aria-pressed={view === v} onClick={() => setView(v)} className='choice'>{VIEWS[v]}</button>)}</div>
         {fan && <button type='button' onClick={() => onNavigate('/account')} className={plainButton}>{fan.displayName}</button>}
       </div>
       {message && <p role='alert' className={`${panel} mb-4 p-4 text-fg`}>{message}</p>}

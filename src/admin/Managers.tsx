@@ -1,3 +1,4 @@
+import { confirm } from '../components/confirm';
 import { useState } from 'react';
 import { Input, Select } from '../components/ui';
 import { formatDay, Nothing, useLoad, Waiting } from '../features/ui';
@@ -41,7 +42,7 @@ export function Managers() {
   };
   if (!accounts.data || !waiting.data) return <Waiting failed={accounts.failed || waiting.failed} onRetry={reload} />;
   const url = (a: { id: string }, action = '') => `/api/admin/team-managers/${a.id}${action}`;
-  const remove = (a: Account) => { if (confirm(`Delete the account of ${a.email}? This cannot be undone. The team itself stays.`)) act(() => api.delete(url(a)), 'Account deleted.'); };
+  const remove = async (a: Account) => { if (await confirm(`Delete the account of ${a.email}? This cannot be undone. The team itself stays.`)) act(() => api.delete(url(a)), 'Account deleted.'); };
   const { managers, disabledManagers } = accounts.data;
   const { applications } = waiting.data;
 
@@ -57,7 +58,7 @@ export function Managers() {
             {a.message && <p className='mt-3 whitespace-pre-line text-fg'>{a.message}</p>}
             <div className='mt-4 flex flex-wrap gap-2'>
               <button type='button' disabled={busy} onClick={() => act(() => api.post(`/api/admin/team-manager-applications/${a.id}/approve`))} className='button disabled:opacity-50'>Approve</button>
-              <Button onClick={() => { if (confirm(`Decline and delete the application from ${a.name}?`)) act(() => api.post(`/api/admin/team-manager-applications/${a.id}/reject`), `Application from ${a.name} declined.`); }}>Decline</Button>
+              <Button onClick={async () => { if (await confirm(`Decline and delete the application from ${a.name}?`)) act(() => api.post(`/api/admin/team-manager-applications/${a.id}/reject`), `Application from ${a.name} declined.`); }}>Decline</Button>
             </div>
           </li>
         ))}</ul> : <Nothing>No applications waiting. People apply from the Team Manager portal.</Nothing>}
@@ -67,7 +68,7 @@ export function Managers() {
         {managers.length ? <Rows>{managers.map(a => (
           <Row key={a.id} title={a.name || a.email} detail={<>{a.teamName}{a.name && <>, {a.email}</>}{!a.ready && <>. Has not set a password yet</>}</>}>
             <Button onClick={() => act(() => api.post(url(a, '/link')))}>New password link</Button>
-            <Button onClick={() => { if (confirm(`Disable ${a.email}? They are signed out and cannot sign in until you re-enable them.`)) act(() => api.post(url(a, '/disable')), 'Account disabled.'); }}>Disable</Button>
+            <Button onClick={async () => { if (await confirm(`Disable ${a.email}? They are signed out and cannot sign in until you re-enable them.`)) act(() => api.post(url(a, '/disable')), 'Account disabled.'); }}>Disable</Button>
             <Button danger onClick={() => remove(a)}>Delete</Button>
           </Row>
         ))}</Rows> : <Nothing>No team manager accounts yet.</Nothing>}

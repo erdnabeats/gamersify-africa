@@ -1,3 +1,4 @@
+import { Input } from '../components/controls';
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { api } from '../lib/api';
 import { field, panel, plainButton, primaryButton } from './ui';
@@ -46,9 +47,9 @@ export function FanForm({ title, children, onDone }: { title: string; children?:
       <h2 className='font-display text-xl font-bold text-fg'>{title}</h2>
       {children && <p className='mt-1 text-muted'>{children}</p>}
       <form onSubmit={submit} className='mt-4 space-y-4'>
-        {mode === 'signup' && <label className={label}>Name shown on the leaderboard<input name='displayName' required minLength={3} maxLength={24} autoComplete='nickname' className={`${field} mt-1`} /></label>}
-        <label className={label}>Email<input name='email' type='email' required autoComplete='email' className={`${field} mt-1`} /></label>
-        {mode !== 'forgot' && <label className={label}>Password{mode === 'signup' && ' (8 or more characters)'}<input name='password' type='password' required minLength={8} autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} className={`${field} mt-1`} /></label>}
+        {mode === 'signup' && <Input label='Name shown on the leaderboard' name='displayName' required minLength={3} maxLength={24} autoComplete='nickname' />}
+        <Input label='Email' name='email' type='email' required autoComplete='email' />
+        {mode !== 'forgot' && <Input label={mode === 'signup' ? 'Password (8 or more characters)' : 'Password'} name='password' type='password' required minLength={8} autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} />}
         {message && <p role='alert' className='text-fg'>{message}</p>}
         <button disabled={busy} className={`${primaryButton} w-full`}>{SUBMIT[mode]}</button>
       </form>

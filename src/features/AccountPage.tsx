@@ -1,3 +1,4 @@
+import { Input } from '../components/controls';
 import { useState, type FormEvent } from 'react';
 import { api } from '../lib/api';
 import { FanForm, useFan } from './fan';
@@ -22,7 +23,7 @@ export function AccountPage({ onNavigate }: PageProps) {
   const remove = () => api.delete('/api/fan/me').then(() => { setFan(null); setConfirming(false); }, (err: Error) => setMessage(err.message));
 
   if (resetToken) return (
-    <div className='max-w-lg'><Heading title='New password' /><form onSubmit={reset} className={`${panel} space-y-4 p-5`}><label className='block text-sm font-semibold text-fg'>New password (8 or more characters)<input name='password' type='password' required minLength={8} autoComplete='new-password' className={`${field} mt-1`} /></label>{message && <p role='alert' className='text-fg'>{message}</p>}<button className={primaryButton}>Save password</button></form></div>
+    <div className='max-w-lg'><Heading title='New password' /><form onSubmit={reset} className={`${panel} space-y-4 p-5`}><Input label='New password (8 or more characters)' name='password' type='password' required minLength={8} autoComplete='new-password' />{message && <p role='alert' className='text-fg'>{message}</p>}<button className={primaryButton}>Save password</button></form></div>
   );
   if (fan === undefined) return <><Heading title='Fan account' /><Waiting failed='' onRetry={() => {}} /></>;
   if (!fan) return <div className='max-w-lg'><Heading title='Fan account' /><FanForm title='Join the fans' onDone={setFan}>Predict matches and vote in awards. It is free.</FanForm></div>;

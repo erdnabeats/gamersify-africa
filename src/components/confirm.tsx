@@ -5,7 +5,11 @@ type Ask = { question: string; action: string; answer: (yes: boolean) => void };
 let show: ((ask: Ask) => void) | undefined;
 
 // Asks before something that is hard to undo: if (await confirm('Delete Lagos Lions?', 'Delete')) …
-export function confirm(question: string, action = 'Continue') {
+// The button repeats the verb the question starts with.
+const VERBS = /^(Delete|Remove|Decline|Disable|Reset|Clear|Close|Draw|Save|Stop|Start|Lift|Turn off)\b/;
+const verb = (question: string) => (question.startsWith('Permanently delete') ? 'Delete' : VERBS.exec(question)?.[1] ?? 'Continue');
+
+export function confirm(question: string, action = verb(question)) {
   return new Promise<boolean>(answer => (show ? show({ question, action, answer }) : answer(false)));
 }
 

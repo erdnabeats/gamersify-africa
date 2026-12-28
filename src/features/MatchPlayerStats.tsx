@@ -1,3 +1,4 @@
+import { Select } from '../components/controls';
 import { useState, type FormEvent } from 'react';
 import { api } from '../lib/api';
 import { MODES, playerTotals, type StatLine } from '../../backend/features/player-rules';
@@ -39,12 +40,12 @@ export function PlayerStatsForm({ match, rosters, stats, onSaved }: { match: Pub
   };
   return (
     <details className={`${panel} mb-6 p-4`}><summary className='min-h-8 font-semibold text-fg'>Enter player stats (admin only)</summary>
-      <label className='mt-3 block max-w-xs text-sm font-semibold text-fg'>Mode<select value={mode} onChange={e => { setMode(e.target.value); setMessage(''); }} className={`${field} mt-1`}>{MODES.map(x => <option key={x}>{x}</option>)}</select></label>
+      <Select label='Mode' className='mt-3 max-w-xs' value={mode} onChange={v => { setMode(v); setMessage(''); }} options={MODES.map(x => [x, x])} />
       <p className='mt-2 text-sm text-muted'>Add up every map of this mode in the match. Leave a player empty if they did not play.</p>
       <form key={mode} onSubmit={submit} className='mt-3'>
         <div className='overflow-x-auto'><table className='w-full'>
           <thead><tr className='text-start text-sm text-muted'><th scope='col' className='font-semibold'>Player</th>{FIELDS.map(f => <th key={f} scope='col' className='px-1 font-semibold capitalize'>{f}</th>)}</tr></thead>
-          <tbody>{players.map(p => { const row = saved.find(s => s.playerId === p.id); return <tr key={p.id}><th scope='row' className='max-w-28 truncate py-1 pe-2 text-start text-fg'>{p.name}</th>{FIELDS.map(f => <td key={f} className='p-1'><input name={`${p.id}-${f}`} aria-label={`${p.name} ${f}`} type='number' inputMode='numeric' min={0} max={f === 'maps' ? 5 : 500} defaultValue={row?.[f] ?? ''} className={`${field} min-w-14 px-2 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none`} /></td>)}</tr>; })}</tbody>
+          <tbody>{players.map(p => { const row = saved.find(s => s.playerId === p.id); return <tr key={p.id}><th scope='row' className='max-w-28 truncate py-1 pe-2 text-start text-fg'>{p.name}</th>{FIELDS.map(f => <td key={f} className='p-1'><input name={`${p.id}-${f}`} aria-label={`${p.name} ${f}`} type='number' inputMode='numeric' min={0} max={f === 'maps' ? 5 : 500} defaultValue={row?.[f] ?? ''} className='control min-w-14 px-2 text-center' /></td>)}</tr>; })}</tbody>
         </table></div>
         <button className={`${primaryButton} mt-3`}>Save {mode} stats</button>{message && <p role='status' className='mt-2 text-fg'>{message}</p>}
       </form>

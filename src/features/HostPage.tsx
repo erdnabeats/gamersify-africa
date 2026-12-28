@@ -1,3 +1,4 @@
+import { Input, TextArea } from '../components/controls';
 import { useState, type FormEvent } from 'react';
 import { api } from '../lib/api';
 import { field, Heading, panel, plainButton, primaryButton } from './ui';
@@ -30,14 +31,14 @@ function ApplicationForm() {
   return (
     <form onSubmit={submit} className={`${panel} grid gap-4 p-5 sm:grid-cols-2 sm:p-6`}>
       <h2 className='font-display text-xl font-extrabold text-fg sm:col-span-2'>Apply</h2>
-      <label className={`${label} sm:col-span-2`}>Tournament name<input name='eventName' required maxLength={100} className={`${field} mt-1`} /></label>
-      <label className={label}>Number of teams<input name='teams' type='number' inputMode='numeric' required min={2} max={64} defaultValue={16} className={`${field} mt-1`} /></label>
-      <label className={label}>Start date (optional)<input name='startDate' type='date' className={`${field} mt-1`} /></label>
-      <label className={`${label} sm:col-span-2`}>About the tournament (optional)<textarea name='details' rows={5} maxLength={2000} placeholder='Format, prizes, and what you have run before' className={`${field} mt-1 py-2`} /></label>
-      <label className={label}>Your name<input name='name' required maxLength={80} autoComplete='name' className={`${field} mt-1`} /></label>
-      <label className={label}>Email<input name='email' type='email' required maxLength={200} autoComplete='email' className={`${field} mt-1`} /></label>
-      <label className={label}>Community or brand (optional)<input name='organisation' maxLength={80} autoComplete='organization' aria-describedby='organisation-hint' className={`${field} mt-1`} /></label>
-      <label className={label}>Phone or WhatsApp (optional)<input name='phone' type='tel' maxLength={30} autoComplete='tel' className={`${field} mt-1`} /></label>
+      <Input label='Tournament name' className='sm:col-span-2' name='eventName' required maxLength={100} />
+      <Input label='Number of teams' name='teams' type='number' inputMode='numeric' required min={2} max={64} defaultValue={16} />
+      <Input label='Start date (optional)' name='startDate' type='date' />
+      <TextArea label='About the tournament (optional)' className='sm:col-span-2' name='details' rows={5} maxLength={2000} placeholder='Format, prizes, and what you have run before' />
+      <Input label='Your name' name='name' required maxLength={80} autoComplete='name' />
+      <Input label='Email' name='email' type='email' required maxLength={200} autoComplete='email' />
+      <Input label='Community or brand (optional)' name='organisation' maxLength={80} autoComplete='organization' aria-describedby='organisation-hint' />
+      <Input label='Phone or WhatsApp (optional)' name='phone' type='tel' maxLength={30} autoComplete='tel' />
       <p id='organisation-hint' className='text-sm text-muted sm:col-span-2'>Your tournament pages show your community or brand as the organiser, or your own name if you leave it empty. Only the Gamersify owners can see your email and phone number.</p>
       <div className='sm:col-span-2'><button disabled={sending} className={primaryButton}>{sending ? 'Sending…' : 'Send application'}</button>{message && <p role='alert' className='mt-3 text-fg'>{message}</p>}</div>
     </form>

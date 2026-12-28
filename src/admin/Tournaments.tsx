@@ -1,3 +1,4 @@
+import { confirm } from '../components/confirm';
 import { useState } from 'react';
 import { BackLink, Input, Select, Status, TeamAvatar, TextArea } from '../components/ui';
 import { Nothing, plainButton, primaryButton, useLoad, Waiting } from '../features/ui';
@@ -74,7 +75,7 @@ function RankingChoice({ tournament: t }: { tournament: Tournament }) {
   const change = async () => {
     const question = on ? `Stop ${t.name} giving ranking points?${done ? ' The points it gave are taken away.' : ''}`
       : `Let ${t.name} give ranking points?${done ? ' Its teams get their points now.' : ' Its teams get them after the final.'}`;
-    if (!confirm(question)) return;
+    if (!await confirm(question)) return;
     if (await run(() => api.put(`/api/admin/tournaments/${t.id}/ranked`, { ranked: !on }), on ? 'This tournament gives no ranking points.' : 'This tournament gives ranking points.')) refresh();
   };
   return (
@@ -106,7 +107,7 @@ function Entrants({ tournament: t }: { tournament: Tournament }) {
       {open && isOrganiser && <p className='mb-4 max-w-[65ch] text-sm text-muted'>Team managers can also enter their own team from your tournament page. If a team is not listed, <Link to='/contact' className='text-link'>ask Gamersify to add it</Link>.</p>}
       {entered.length ? <Rows>{entered.map(id => (
         <Row key={id} lead={<TeamAvatar team={{ id, name: nameOf(id) } as any} />} title={nameOf(id)}>
-          {!hasStarted(t) && <Button aria-label={`Remove ${nameOf(id)}`} onClick={() => { if (confirm(`Remove ${nameOf(id)} from ${t.name}?`)) act(() => api.delete(`/api/admin/tournaments/${t.id}/register/${id}`), `${nameOf(id)} removed.`); }}>Remove</Button>}
+          {!hasStarted(t) && <Button aria-label={`Remove ${nameOf(id)}`} onClick={async () => { if (await confirm(`Remove ${nameOf(id)} from ${t.name}?`)) act(() => api.delete(`/api/admin/tournaments/${t.id}/register/${id}`), `${nameOf(id)} removed.`); }}>Remove</Button>}
         </Row>
       ))}</Rows> : <Nothing>No teams registered yet.</Nothing>}
     </Block>
@@ -118,7 +119,7 @@ function Manage({ tournament: t }: { tournament: Tournament }) {
   const ranked = t.ranked !== false;
   const count = t.participants?.length ?? 0;
   const act = async (question: string, action: () => Promise<unknown>, done: string, then?: string) => {
-    if (!confirm(question)) return;
+    if (!await confirm(question)) return;
     const result = await run(action, done);
     if (result && then) navigate(then);
     refresh();

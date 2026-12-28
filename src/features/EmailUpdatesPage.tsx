@@ -1,3 +1,4 @@
+import { Input } from '../components/controls';
 import { useState, type FormEvent } from 'react';
 import { MailIcon } from '../components/icons';
 import { api } from '../lib/api';
@@ -63,7 +64,7 @@ export function EmailUpdatesPage() {
             </label>
           ))}</div>
         </fieldset>
-        {!saved && <label className='block text-sm font-semibold text-fg'>Email<input name='email' type='email' required maxLength={200} autoComplete='email' className={`${field} mt-1`} /></label>}
+        {!saved && <Input label='Email' name='email' type='email' required maxLength={200} autoComplete='email' />}
         {message && <p role='alert' className='text-fg'>{message}</p>}
         <div className='flex flex-wrap gap-3'>
           <button disabled={busy} className={primaryButton}>{!saved ? 'Get updates' : saved.confirmed ? 'Save choices' : 'Confirm my email updates'}</button>

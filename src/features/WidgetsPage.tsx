@@ -1,3 +1,4 @@
+import { Select, TextArea, type Option } from '../components/controls';
 import { useEffect, useState } from 'react';
 import { field, formatDay, formatTime, Heading, isFinished, isLive, Logo, panel, primaryButton, statusLabel, useLoad, Waiting } from './ui';
 import { siteUrl, withBase } from '../lib/site';
@@ -49,9 +50,9 @@ export function WidgetsPage() {
       <Heading title='Score widgets'>Show live Gamersify scores on your own site. Pick a tournament, copy the code and paste it into your page.</Heading>
       <div className='flex flex-col gap-8 lg:flex-row'>
         <div className='min-w-0 flex-1 space-y-5'>
-          <label className={label}>Tournament<select value={tournament} onChange={e => { setTournament(e.target.value); setCopied(''); }} className={`${field} mt-1`}><option value=''>All tournaments</option>{(data?.tournaments ?? []).filter(t => t.status !== 'draft').map(t => <option key={t.id} value={t.id}>{t.name}</option>)}</select></label>
-          <label className={label}>Colours<select value={theme} onChange={e => { setTheme(e.target.value); setCopied(''); }} className={`${field} mt-1`}><option value='dark'>Dark</option><option value='light'>Light</option></select></label>
-          <label className={label}>Code<textarea readOnly rows={6} value={code} onFocus={e => e.target.select()} className={`${field} mt-1 py-2 font-mono text-sm`} /></label>
+          <Select plain label='Tournament' value={tournament} onChange={v => { setTournament(v); setCopied(''); }} options={[['', 'All tournaments'], ...(data?.tournaments ?? []).filter(t => t.status !== 'draft').map(t => [t.id, t.name] as Option)]} />
+          <Select label='Colours' value={theme} onChange={v => { setTheme(v); setCopied(''); }} options={[['dark', 'Dark'], ['light', 'Light']]} />
+          <TextArea label='Code' readOnly rows={6} value={code} onFocus={e => e.target.select()} style={{ fontFamily: 'monospace' }} />
           <button type='button' onClick={copy} className={primaryButton}>Copy code</button>{copied && <span role='status' className='ms-3 text-muted'>{copied}</span>}
           <p className='text-muted'>The widget updates itself every 30 seconds.</p>
         </div>

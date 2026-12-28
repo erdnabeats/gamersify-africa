@@ -1,3 +1,4 @@
+import { Input, TextArea, Select, type Option } from '../components/controls';
 import { useState, type FormEvent } from 'react';
 import { api } from '../lib/api';
 import { splitColors } from '../lib/team-colors';
@@ -30,14 +31,14 @@ function PostForm({ start, onSaved, onCancel }: { start: Kind; onSaved: (kind: K
   };
   return (
     <form onSubmit={submit} className={`${panel} mb-6 grid max-w-2xl gap-4 p-5 sm:grid-cols-2 sm:p-6`}>
-      <label className={`${label} sm:col-span-2`}>What are you looking for?<select name='kind' value={kind} onChange={e => setKind(e.target.value as Kind)} className={`${field} mt-1`}>{(Object.keys(KINDS) as Kind[]).map(k => <option key={k} value={k}>{KINDS[k].option}</option>)}</select></label>
-      <label className={label}>{KINDS[kind].title}<input name='title' required maxLength={60} className={`${field} mt-1`} /></label>
-      <label className={label}>Your Discord username<input name='contact' required maxLength={40} className={`${field} mt-1`} /></label>
+      <Select className='sm:col-span-2' label='What are you looking for?' name='kind' value={kind} onChange={v => setKind(v as Kind)} options={(Object.keys(KINDS) as Kind[]).map(k => [k, KINDS[k].option])} />
+      <Input label={KINDS[kind].title} name='title' required maxLength={60} />
+      <Input label='Your Discord username' name='contact' required maxLength={40} />
       {kind === 'scrim'
-        ? <label className={label}>Date and time<input name='playAt' type='datetime-local' required min={`${dayKey(new Date())}T00:00`} className={`${field} mt-1`} /></label>
-        : <label className={label}>Role (optional)<select name='role' className={`${field} mt-1`}><option value=''>Any role</option>{ROLES.map(r => <option key={r}>{r}</option>)}</select></label>}
-      <label className={label}>Country (optional)<input name='country' maxLength={40} autoComplete='country-name' className={`${field} mt-1`} /></label>
-      <label className={`${label} sm:col-span-2`}>More details (optional)<textarea name='details' rows={3} maxLength={400} placeholder={kind === 'scrim' ? 'Best of 5, all modes' : 'Rank, experience and when you play'} className={`${field} mt-1 py-2`} /></label>
+        ? <Input label='Date and time' name='playAt' type='datetime-local' required min={`${dayKey(new Date())}T00:00`} />
+        : <Select plain label='Role (optional)' name='role' options={[['', 'Any role'], ...ROLES.map(r => [r, r] as Option)]} />}
+      <Input label='Country (optional)' name='country' maxLength={40} autoComplete='country-name' />
+      <TextArea label='More details (optional)' className='sm:col-span-2' name='details' rows={3} maxLength={400} placeholder={kind === 'scrim' ? 'Best of 5, all modes' : 'Rank, experience and when you play'} />
       <div className='sm:col-span-2'><p className='mb-3 text-sm text-muted'>Anyone signed in to Gamersify can see your Discord username. {kind === 'scrim' ? 'The post comes down once the match time passes.' : 'The post comes down after 30 days.'}</p>
         <div className='flex flex-wrap gap-3'><button className={primaryButton}>Post it</button><button type='button' onClick={onCancel} className={plainButton}>Cancel</button></div>
         {message && <p role='alert' className='mt-3 text-fg'>{message}</p>}</div>
@@ -59,7 +60,7 @@ export function BoardPage({ isAdmin }: { isAdmin: boolean }) {
       {open && !fan ? <div className='mb-6 max-w-lg'><FanForm title={open === 'post' ? 'Sign in to post' : 'Sign in to get in touch'} onDone={next => { setFan(next); reload(); if (open === 'contact') setOpen(null); }}>A free account keeps spam off the board.</FanForm></div>
         : open === 'post' ? <PostForm start={kind} onCancel={() => setOpen(null)} onSaved={next => { setKind(next); setOpen(null); reload(); }} />
           : <button type='button' onClick={() => setOpen('post')} className={`${primaryButton} mb-6`}>Post on the board</button>}
-      <div role='group' aria-label='Show' className='mb-6 flex flex-wrap gap-2'>{(Object.keys(KINDS) as Kind[]).map(k => <button key={k} type='button' aria-pressed={kind === k} onClick={() => setKind(k)} className='choice'>{KINDS[k].tab}</button>)}</div>
+      <div role='group' aria-label='Show' className='mb-6 choices'>{(Object.keys(KINDS) as Kind[]).map(k => <button key={k} type='button' aria-pressed={kind === k} onClick={() => setKind(k)} className='choice'>{KINDS[k].tab}</button>)}</div>
       {message && <p role='alert' className={`${panel} mb-4 p-4 text-fg`}>{message}</p>}
       {!data ? <Waiting failed={failed} onRetry={reload} /> : !posts.length ? <Nothing>{KINDS[kind].empty} Post on the board to be the first.</Nothing> : (
         <ul className='grid gap-4 md:grid-cols-2 xl:grid-cols-3'>{posts.map(p => <li key={p.id} className={`${panel} flex flex-col overflow-hidden wrap-anywhere`}>

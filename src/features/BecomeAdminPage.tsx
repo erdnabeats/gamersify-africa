@@ -1,3 +1,4 @@
+import { Input, TextArea } from '../components/controls';
 import { useState, type FormEvent } from 'react';
 import { api } from '../lib/api';
 import { field, Heading, panel, primaryButton, useLoad, Waiting } from './ui';
@@ -40,10 +41,10 @@ export function BecomeAdminPage() {
               </label>
             ))}</div>
           </fieldset>
-          <label className={label}>Your name<input name='name' required maxLength={80} autoComplete='name' className={`${field} mt-1`} /></label>
-          <label className={label}>Email<input name='email' type='email' required maxLength={200} autoComplete='email' className={`${field} mt-1`} /></label>
-          <label className={`${label} sm:col-span-2`}>Phone or WhatsApp<input name='phone' type='tel' required maxLength={30} autoComplete='tel' className={`${field} mt-1`} /></label>
-          <label className={`${label} sm:col-span-2`}>About you<textarea name='about' required rows={5} maxLength={2000} placeholder='Your experience, and when you are free to help' className={`${field} mt-1 py-2`} /></label>
+          <Input label='Your name' name='name' required maxLength={80} autoComplete='name' />
+          <Input label='Email' name='email' type='email' required maxLength={200} autoComplete='email' />
+          <Input label='Phone or WhatsApp' className='sm:col-span-2' name='phone' type='tel' required maxLength={30} autoComplete='tel' />
+          <TextArea label='About you' className='sm:col-span-2' name='about' required rows={5} maxLength={2000} placeholder='Your experience, and when you are free to help' />
           <div className='sm:col-span-2'><button disabled={sending} className={primaryButton}>{sending ? 'Sending…' : 'Send application'}</button><p className='mt-3 text-sm text-muted'>Only the Gamersify owners can see your application.</p>{message && <p role='alert' className='mt-3 text-fg'>{message}</p>}</div>
         </form>
       )}
