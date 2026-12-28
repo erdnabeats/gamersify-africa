@@ -18,7 +18,7 @@ export function GuidePage() {
     <div>
       <Heading title='Guides'>How to do things on Gamersify, one step at a time.</Heading>
       <div className='grid gap-4 md:grid-cols-2'>
-        {GUIDES.map(g => <section key={g.title} className={`${panel} flex flex-col p-5 sm:p-7`}><h2 className='font-display text-xl font-extrabold text-fg'>{g.title}</h2><ol className='mt-4 mb-5 list-decimal space-y-2 pl-5 text-fg marker:font-bold marker:text-accent'>{g.steps.map(s => <li key={s}>{s}</li>)}</ol><Link to={g.to} className='button-quiet mt-auto self-start'>{g.action}</Link></section>)}
+        {GUIDES.map(g => <section key={g.title} className={`${panel} flex flex-col p-5 sm:p-7`}><h2 className='font-display text-xl font-extrabold text-fg'>{g.title}</h2><ol className='mt-4 mb-5 list-decimal space-y-2 ps-5 text-fg marker:font-bold marker:text-accent'>{g.steps.map(s => <li key={s}>{s}</li>)}</ol><Link to={g.to} className='button-quiet mt-auto self-start'>{g.action}</Link></section>)}
         <section className={`${panel} flex flex-col p-5 sm:p-7`}><h2 className='font-display text-xl font-extrabold text-fg'>Put Gamersify on your phone</h2>
           <ul className='mt-4 mb-5 space-y-2 text-fg'><li><b>Android:</b> open the browser menu and choose Install app or Add to Home screen.</li><li><b>iPhone:</b> in Safari, tap Share, then Add to Home Screen.</li></ul>
           {install && <button type='button' onClick={install} className={`${primaryButton} mt-auto self-start`}>Install the app</button>}

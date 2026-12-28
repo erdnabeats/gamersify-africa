@@ -80,7 +80,7 @@ export function Rankings() {
                   <PlayerAvatar player={p} />
                   <b className='truncate'>{p.inGameName}</b>
                   <span className='hidden truncate text-sm text-muted sm:block'>{p.teamName || 'Free agent'}</span>
-                  <b className='text-right font-display text-xl tabular-nums'>{p.points}</b>
+                  <b className='text-end font-display text-xl tabular-nums'>{p.points}</b>
                 </Link>
               </li>
             ))}
@@ -97,7 +97,7 @@ export function Rankings() {
                 <TeamAvatar team={t} />
                 <span className='min-w-0'><b className='block truncate'>{t.name}</b><span className='text-sm text-muted'>{t.region || 'Africa'}<span className='sm:hidden'>, {t.tier}</span></span></span>
                 <span className='hidden text-sm text-muted sm:block'>{t.tier}</span>
-                <span className='text-right'><b className='font-display text-xl tabular-nums'>{t.points}</b><span className='block text-sm text-muted'>points</span></span>
+                <span className='text-end'><b className='font-display text-xl tabular-nums'>{t.points}</b><span className='block text-sm text-muted'>points</span></span>
               </Link>
             </li>
           ))}

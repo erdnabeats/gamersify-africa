@@ -109,14 +109,14 @@ export function TournamentDetail({ id }: { id: string }) {
           {standings.length ? (
             <div className='rounded-xl bg-panel p-2'>
               <table className='w-full'>
-                <thead className='text-sm text-muted'><tr><th className='w-10 p-3 text-left font-normal'><span className='sr-only'>Rank</span></th><th className='p-3 text-left font-normal'>Team</th><th className='p-3 text-right font-normal'>Won</th><th className='p-3 text-right font-normal'>Lost</th><th className='p-3 text-right font-normal'>Points</th></tr></thead>
+                <thead className='text-sm text-muted'><tr><th className='w-10 p-3 text-start font-normal'><span className='sr-only'>Rank</span></th><th className='p-3 text-start font-normal'>Team</th><th className='p-3 text-end font-normal'>Won</th><th className='p-3 text-end font-normal'>Lost</th><th className='p-3 text-end font-normal'>Points</th></tr></thead>
                 <tbody>
                   {standings.map(r => (
                     <tr key={r.teamId}>
                       <td className='p-3 font-display text-lg font-bold tabular-nums text-muted'>{r.rank}</td>
                       <td className='w-full max-w-0 px-3'><Link to={`/teams/${r.teamId}`} className='block truncate py-3 font-semibold hover:underline'>{r.teamName}</Link></td>
-                      <td className='p-3 text-right tabular-nums'>{r.wins}</td><td className='p-3 text-right tabular-nums'>{r.losses}</td>
-                      <td className='p-3 text-right font-display text-lg font-bold tabular-nums'>{r.points}</td>
+                      <td className='p-3 text-end tabular-nums'>{r.wins}</td><td className='p-3 text-end tabular-nums'>{r.losses}</td>
+                      <td className='p-3 text-end font-display text-lg font-bold tabular-nums'>{r.points}</td>
                     </tr>
                   ))}
                 </tbody>

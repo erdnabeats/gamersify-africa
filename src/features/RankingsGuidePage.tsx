@@ -7,7 +7,7 @@ export function RankingsGuidePage({ onNavigate }: PageProps) {
   const { data, failed, reload } = useLoad<Settings>('/api/public/settings');
   if (!data) return <><Heading title='How rankings work' /><Waiting failed={failed} onRetry={reload} /></>;
   const { points, multipliers } = data.settings;
-  const table = (caption: string, left: string, right: string, rows: [string, string | number][]) => <table className={`${panel} w-full border-separate border-spacing-0 text-left`}><caption className='sr-only'>{caption}</caption><thead><tr><th className='border-b border-line px-4 py-3 text-sm text-muted'>{left}</th><th className='border-b border-line px-4 py-3 text-right text-sm text-muted'>{right}</th></tr></thead><tbody>{rows.map(([k, v]) => <tr key={k}><td className='px-4 py-3 text-fg'>{k}</td><td className='px-4 py-3 text-right font-bold text-fg'>{v}</td></tr>)}</tbody></table>;
+  const table = (caption: string, left: string, right: string, rows: [string, string | number][]) => <table className={`${panel} w-full border-separate border-spacing-0 text-start`}><caption className='sr-only'>{caption}</caption><thead><tr><th className='border-b border-line px-4 py-3 text-sm text-muted'>{left}</th><th className='border-b border-line px-4 py-3 text-end text-sm text-muted'>{right}</th></tr></thead><tbody>{rows.map(([k, v]) => <tr key={k}><td className='px-4 py-3 text-fg'>{k}</td><td className='px-4 py-3 text-end font-bold text-fg'>{v}</td></tr>)}</tbody></table>;
   const placements = Object.entries(points).sort((x, y) => y[1] - x[1]);
   const [bestType, bestMultiplier] = Object.entries(multipliers).sort((x, y) => y[1] - x[1])[0] ?? ['', 1];
   const [bestPlace, bestPoints] = placements[0] ?? ['', 0];
