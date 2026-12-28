@@ -1,0 +1,35 @@
+export type NavItem = { path: string; label: string };
+
+// Always visible in the desktop header.
+export const primaryNav: NavItem[] = [
+  { path: '/live', label: 'Live' },
+  { path: '/tournaments', label: 'Tournaments' },
+  { path: '/rankings', label: 'Rankings' },
+  { path: '/teams', label: 'Teams' },
+  { path: '/players', label: 'Players' },
+];
+
+// Behind "More" on desktop, and listed in full in the phone menu and footer.
+export const moreNav: { title: string; items: NavItem[] }[] = [
+  { title: 'Gamersify', items: [
+    { path: '/news', label: 'Transfer news' },
+    { path: '/about', label: 'About us' },
+    { path: '/contact', label: 'Contact us' },
+  ] },
+];
+
+const otherTitles: NavItem[] = [
+  { path: '/admin', label: 'Admin control room' },
+  { path: '/manager', label: 'Team Manager portal' },
+  { path: '/referee', label: 'Referee control room' },
+];
+
+export const isCurrent = (path: string, item: string) => path === item || path.startsWith(`${item}/`);
+
+export function pageTitle(path: string) {
+  const items = [...primaryNav, ...moreNav.flatMap(group => group.items), ...otherTitles];
+  const item = items.find(entry => isCurrent(path, entry.path));
+  return item ? `${item.label} | Gamersify` : 'Gamersify | CODM Esports Tournament Arena';
+}
+
+export const findPage = (path: string) => [...primaryNav, ...moreNav.flatMap(group => group.items)].find(item => item.path === path);

@@ -12,8 +12,8 @@ test.describe('Gamersify Africa production smoke tests', () => {
   test('public tournaments section loads', async ({ page }) => {
     await page.goto('/');
 
-    const tournamentsLink = page.getByRole('button', {
-      name: /Tournaments/i,
+    const tournamentsLink = page.locator('nav:visible').getByRole('link', {
+      name: 'Tournaments', exact: true,
     }).first();
 
     await expect(tournamentsLink).toBeVisible();
@@ -53,8 +53,8 @@ test.describe('Gamersify Africa production smoke tests', () => {
   test('public tournament detail can be opened when tournaments exist', async ({ page }) => {
     await page.goto('/');
 
-    const tournamentsLink = page.getByRole('button', {
-      name: /Tournaments/i,
+    const tournamentsLink = page.locator('nav:visible').getByRole('link', {
+      name: 'Tournaments', exact: true,
     }).first();
 
     await tournamentsLink.click();
