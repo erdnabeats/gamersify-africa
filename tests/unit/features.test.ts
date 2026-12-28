@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildCalendar } from '../../backend/features/ics';
 import { buildStats, headToHead, teamRecord, toPublicMatches } from '../../backend/features/match-stats';
+import { fantasyPoints, playerTotals, rankSquads, squadProblem } from '../../backend/features/player-rules';
 import { isOpen, leaderboard, pointsFor, possibleScores } from '../../backend/features/prediction-rules';
 import { buildVeto, DEFAULT_POOLS, playVeto } from '../../src/features/veto';
 
@@ -87,4 +88,23 @@ test('leaderboard scores exact, winner and wrong picks, and skips forfeits', () 
   assert.equal(pointsFor({ scoreA: 2, scoreB: 1 }, { ...result, status: 'forfeit' }), null);
   const rows = leaderboard([pick('Ada', 2, 1), pick('Bem', 2, 0), pick('Chi', 0, 2), pick('Dayo', 2, 0), pick('Ada', 2, 1, { ...result, status: 'live' })]);
   assert.deepEqual(rows.map(r => [r.rank, r.name, r.points, r.played]), [[1, 'Ada', 3, 1], [2, 'Bem', 1, 1], [2, 'Dayo', 1, 1], [4, 'Chi', 0, 1]]);
+});
+
+test('player totals add up matches and modes', () => {
+  const stat = (matchId: string, kills: number, deaths: number) => ({ playerId: 'p', name: 'Ace', teamId: 'a', teamName: 'Alpha', matchId, maps: 1, kills, deaths, assists: 1 });
+  const [ace] = playerTotals([stat('m1', 20, 10), stat('m1', 5, 0), stat('m2', 5, 10)]);
+  assert.deepEqual([ace.matches, ace.maps, ace.kills, ace.kd, ace.killsPerMap], [2, 3, 30, 1.5, 10]);
+  assert.equal(playerTotals([stat('m1', 4, 0)])[0].kd, 4);
+});
+
+test('fantasy squads follow the rules and share a rank on equal points', () => {
+  const teamOf = new Map([...'123456'].map(n => [n, Number(n) < 5 ? 'a' : 'b']));
+  assert.match(squadProblem(['1', '2', '3', '4', '5'], teamOf), /at most 3/);
+  assert.match(squadProblem(['1', '1', '2', '5', '6'], teamOf), /different/);
+  assert.match(squadProblem(['1', '2', '3', '5', 'x'], teamOf), /not in this tournament/);
+  assert.equal(squadProblem(['1', '2', '3', '5', '6'], teamOf), '');
+  assert.equal(fantasyPoints({ maps: 1, kills: 10, assists: 3, deaths: 8 }), 15);
+  const points = new Map([['1', 5], ['2', 5], ['3', -2]]);
+  const ranked = rankSquads([{ fanId: 'x', name: 'X', playerIds: ['3'] }, { fanId: 'y', name: 'Y', playerIds: ['1'] }, { fanId: 'z', name: 'Z', playerIds: ['2'] }], points);
+  assert.deepEqual(ranked.map(r => [r.fanId, r.rank, r.points]), [['y', 1, 5], ['z', 1, 5], ['x', 3, -2]]);
 });

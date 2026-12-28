@@ -13,6 +13,10 @@ const done = match('m2', { status: 'completed', scoreA: 3, scoreB: 1, winnerId: 
 const leader = [{ teamId: 'a', name: 'Alpha', logoUrl: '', played: 6, value: 4 }];
 const headToHead = { meetings: [done], winsA: 1, winsB: 0 };
 
+const statLine = (playerId: string, name: string, kills = 30) => ({ playerId, name, maps: 2, kills, deaths: 20, assists: 4 });
+const totals = (playerId: string, name: string, kills: number) => ({ ...statLine(playerId, name, kills), teamId: 'a', teamName: 'Alpha', matches: 1, kd: kills / 20, killsPerMap: kills / 2 });
+const squadTeam = (id: string, name: string) => ({ id, name, logoUrl: '', players: [1, 2, 3, 4].map(n => ({ id: `${id}${n}`, name: `${name} ${n}`, role: 'Main' })) });
+
 async function mockApi(page: Page) {
   const answers: Record<string, unknown> = {
     '/api/auth/me': { user: null, authenticated: false },
@@ -21,7 +25,7 @@ async function mockApi(page: Page) {
     '/api/public/transfer-news': { news: [] },
     '/api/public/live': { matches: [] },
     '/api/public/matches': { matches: [match('m1'), done] },
-    '/api/public/matches/m1': { match: match('m1'), teamA: { record: sides[0], players: [{ id: 'p', inGameName: 'Ace', role: 'Captain', country: '' }] }, teamB: { record: sides[1], players: [] }, headToHead },
+    '/api/public/matches/m1': { match: match('m1'), teamA: { record: sides[0], players: [{ id: 'p', inGameName: 'Ace', role: 'Captain', country: '' }] }, teamB: { record: sides[1], players: [] }, headToHead, playerStats: [{ ...statLine('p', 'Ace'), matchId: 'm1', teamId: 'a', mode: 'Hardpoint' }] },
     '/api/public/stats': { totals: { matchesPlayed: 6, teamsWithResults: 2, players: 10, tournamentsFinished: 1 }, minMatchesForWinRate: 5, leaders: { wins: leader, winRate: leader, streak: leader, titles: leader, played: leader }, biggestWins: [done] },
     '/api/public/compare': { teamA: sides[0], teamB: sides[1], headToHead },
     '/api/public/settings': { settings: { points: { Champion: 3, Final: 2 }, multipliers: { General: 1.5 } } },
@@ -32,6 +36,10 @@ async function mockApi(page: Page) {
     '/api/public/predictions/leaderboard': { top: [{ rank: 1, fanId: 'f', name: 'Ada', points: 3, exact: 1, played: 1 }], me: null },
     '/api/public/awards': { awards: [{ id: 'w', title: 'Player of the year', description: '', status: 'open', myVote: null, nominees: [{ id: 'n1', name: 'Ace', detail: 'Alpha', votes: null }, { id: 'n2', name: 'Bolt', detail: '', votes: null }] }] },
     '/api/public/organiser-applications': { ok: true },
+    '/api/public/player-stats': { players: [totals('p', 'Ace', 30), totals('q', 'Bolt', 25)] },
+    '/api/public/fantasy': { tournaments: [{ id: 't', name: 'Lagos Cup', date: null, open: true, squads: 0, mine: null, teams: [squadTeam('a', 'Alpha'), squadTeam('b', 'Bravo')] }] },
+    '/api/fan/fantasy/t': { ok: true },
+    '/api/public/board': { posts: [{ id: 'x', kind: 'player', title: 'A_Player_With_A_Very_Long_Name', role: 'Slayer', country: 'Ghana', details: '', playAt: null, createdAt: '2027-01-01T00:00:00Z', by: 'Ada', mine: false, contact: null }] },
     '/api/public/search': { teams: [{ id: 'a', name: 'Alpha', detail: 'Tier 1' }], players: [], tournaments: [] },
   };
   await page.route('**/api/**', route => {
@@ -103,9 +111,38 @@ test('an organiser can apply to run a tournament', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Application sent' })).toBeVisible();
 });
 
+test('a fantasy squad takes five players, three at most from one team', async ({ page }) => {
+  await page.goto('/fantasy');
+  for (const name of ['Alpha 1', 'Alpha 2', 'Alpha 3']) await page.getByRole('button', { name, exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Alpha 4', exact: true })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Save squad' })).toBeDisabled();
+  for (const name of ['Bravo 1', 'Bravo 2']) await page.getByRole('button', { name, exact: true }).click();
+  await page.getByRole('button', { name: 'Save squad' }).click();
+  await page.getByLabel('Name shown on the leaderboard').fill('Ada');
+  await page.getByLabel('Email').fill('ada@example.test');
+  await page.getByLabel(/^Password/).fill('long enough');
+  const saved = page.waitForRequest(r => r.method() === 'PUT' && r.url().endsWith('/api/fan/fantasy/t'));
+  await page.getByRole('button', { name: 'Create account' }).click();
+  expect((await saved).postDataJSON()).toEqual({ playerIds: ['a1', 'a2', 'a3', 'b1', 'b2'] });
+});
+
+test('two players can be compared', async ({ page }) => {
+  await page.goto('/player-stats');
+  await page.getByRole('button', { name: 'Compare players' }).click();
+  await page.getByLabel(/Add a player/).selectOption('p');
+  await page.getByLabel(/Add a player/).selectOption('q');
+  await expect(page.getByRole('row', { name: /K\/D 1.5 \(best\) 1.25/ })).toBeVisible();
+});
+
+test('contact details on the board need an account', async ({ page }) => {
+  await page.goto('/find-a-team');
+  await page.getByRole('button', { name: 'Get in touch' }).click();
+  await expect(page.getByRole('heading', { name: 'Sign in to get in touch' })).toBeVisible();
+});
+
 test('the new pages fit a small phone', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
-  for (const path of ['/matches', '/matches/m1', '/calendar', '/stats', '/compare', '/pick-and-ban', '/how-rankings-work', '/predictions', '/awards', '/widgets', '/account', '/run-a-tournament']) {
+  for (const path of ['/matches', '/matches/m1', '/calendar', '/stats', '/compare', '/pick-and-ban', '/how-rankings-work', '/predictions', '/awards', '/widgets', '/account', '/run-a-tournament', '/fantasy', '/find-a-team', '/watch', '/player-stats', '/guide']) {
     await page.goto(path);
     if (path === '/compare') {
       await page.getByLabel('First team').selectOption('a');

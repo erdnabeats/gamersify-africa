@@ -11,7 +11,7 @@ type Stats = {
 
 export function StatsPage({ onNavigate }: PageProps) {
   const { data, failed, reload } = useLoad<Stats>('/api/public/stats');
-  if (!data) return <><Heading title='Stats and records' /><Waiting failed={failed} onRetry={reload} /></>;
+  if (!data) return <><Heading title='Team records' /><Waiting failed={failed} onRetry={reload} /></>;
   const { totals, leaders } = data;
   const board = (title: string, list: Leader[], unit: (n: number) => string, note?: string) => (
     <section className={`${panel} min-w-0 p-5`}>
@@ -26,7 +26,7 @@ export function StatsPage({ onNavigate }: PageProps) {
   const plural = (one: string, many: string) => (n: number) => `${n} ${n === 1 ? one : many}`;
   return (
     <div>
-      <Heading title='Stats and records'>Who is on top across every Gamersify tournament so far.</Heading>
+      <Heading title='Team records'>Which teams are on top across every Gamersify tournament so far.</Heading>
       <dl className={`${panel} mb-6 flex flex-wrap gap-x-10 gap-y-4 p-5`}>
         {([['Matches played', totals.matchesPlayed], ['Tournaments finished', totals.tournamentsFinished], ['Teams with results', totals.teamsWithResults], ['Players', totals.players]] as const).map(([label, value]) => <div key={label} className='flex flex-col-reverse'><dt className='text-sm text-muted'>{label}</dt><dd className='font-display text-4xl font-black text-fg sm:text-5xl'>{value}</dd></div>)}
       </dl>

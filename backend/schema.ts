@@ -26,6 +26,9 @@ export const TABLES = {
   awards: 'codm_awards',
   awardVotes: 'codm_award_votes',
   organiserApplications: 'codm_organiser_applications',
+  playerMatchStats: 'codm_player_match_stats',
+  fantasySquads: 'codm_fantasy_squads',
+  boardPosts: 'codm_board_posts',
   adminApplications: 'codm_admin_applications',
 } as const;
 

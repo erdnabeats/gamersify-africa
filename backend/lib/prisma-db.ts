@@ -45,6 +45,9 @@ const MODEL_MAP: Record<string, string> = {
   codm_awards: 'award',
   codm_award_votes: 'awardVote',
   codm_organiser_applications: 'organiserApplication',
+  codm_player_match_stats: 'playerMatchStat',
+  codm_fantasy_squads: 'fantasySquad',
+  codm_board_posts: 'boardPost',
   codm_admin_applications: 'adminApplication',
 };
 

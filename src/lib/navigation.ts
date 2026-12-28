@@ -13,15 +13,20 @@ export const primaryNav: NavItem[] = [
 
 // Behind "More" on desktop, and listed in full in the phone menu and footer.
 export const moreNav: { title: string; items: NavItem[] }[] = [
-  { title: 'Fans', items: [
+  { title: 'Join in', items: [
     { path: '/predictions', label: 'Predictions' },
+    { path: '/fantasy', label: 'Fantasy' },
     { path: '/awards', label: 'Awards' },
+    { path: '/find-a-team', label: 'Find a team' },
+    { path: '/guide', label: 'Guides' },
     { path: '/account', label: 'Fan account' },
   ] },
   { title: 'Matches and stats', items: [
     { path: '/matches', label: 'Matches' },
+    { path: '/watch', label: 'Watch' },
     { path: '/calendar', label: 'Calendar' },
-    { path: '/stats', label: 'Stats and records' },
+    { path: '/player-stats', label: 'Player stats' },
+    { path: '/stats', label: 'Team records' },
     { path: '/compare', label: 'Compare teams' },
     { path: '/how-rankings-work', label: 'How rankings work' },
   ] },

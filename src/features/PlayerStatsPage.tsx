@@ -1,0 +1,59 @@
+import { useState } from 'react';
+import { PlayerAvatar } from '../components/ui';
+import { MODES, type PlayerTotals } from '../../backend/features/player-rules';
+import { field, Heading, Nothing, panel, useLoad, Waiting } from './ui';
+import type { PageProps } from './types';
+
+type Column = 'kd' | 'killsPerMap' | 'kills' | 'deaths' | 'assists' | 'maps' | 'matches';
+const COLUMNS: [Column, string][] = [['kd', 'K/D'], ['killsPerMap', 'Kills per map'], ['kills', 'Kills'], ['deaths', 'Deaths'], ['assists', 'Assists'], ['maps', 'Maps'], ['matches', 'Matches']];
+const SORTS: Column[] = ['kd', 'killsPerMap', 'kills', 'assists'];
+const MAX_COMPARED = 5;
+
+function Compare({ players }: { players: PlayerTotals[] }) {
+  const [ids, setIds] = useState<string[]>([]);
+  const chosen = ids.flatMap(id => players.find(p => p.playerId === id) ?? []);
+  const list = [...players].sort((a, b) => a.name.localeCompare(b.name));
+  const best = (key: Column) => (key === 'deaths' ? Math.min : Math.max)(...chosen.map(p => p[key]));
+  return <>
+    {ids.length < MAX_COMPARED && <label className='mb-5 block max-w-md text-sm font-semibold text-fg'>Add a player ({ids.length} of {MAX_COMPARED})<select value='' onChange={e => setIds([...ids, e.target.value])} className={`${field} mt-1`}><option value=''>Choose a player</option>{list.filter(p => !ids.includes(p.playerId)).map(p => <option key={p.playerId} value={p.playerId}>{p.name}{p.teamName && `, ${p.teamName}`}</option>)}</select></label>}
+    {!chosen.length ? <Nothing>Choose two to five players. The best number in each row stands out.</Nothing> : (
+      <div tabIndex={0} role='region' aria-label='Player comparison' className={`${panel} relative overflow-x-auto`}>
+        <table className='w-full border-collapse text-center'>
+          <thead><tr><td />{chosen.map(p => <th key={p.playerId} scope='col' className='min-w-28 px-3 py-4 text-fg'>{p.name}<button type='button' onClick={() => setIds(ids.filter(id => id !== p.playerId))} aria-label={`Remove ${p.name}`} className='mx-auto block min-h-11 px-2 text-sm font-normal text-muted underline'>Remove</button></th>)}</tr></thead>
+          <tbody>{COLUMNS.map(([key, label]) => <tr key={key} className='border-t border-line'><th scope='row' className='px-4 py-3 text-left text-sm font-normal text-muted'>{label}</th>{chosen.map(p => <td key={p.playerId} className={`px-3 py-3 font-display text-lg tabular-nums ${chosen.length > 1 && p[key] === best(key) ? 'font-black text-fg' : 'text-muted'}`}>{p[key]}{chosen.length > 1 && p[key] === best(key) && <span className='sr-only'> (best)</span>}</td>)}</tr>)}</tbody>
+        </table>
+      </div>
+    )}
+  </>;
+}
+
+export function PlayerStatsPage({ onNavigate }: PageProps) {
+  const [mode, setMode] = useState('');
+  const [sort, setSort] = useState<Column>('kd');
+  const [view, setView] = useState<'table' | 'compare'>('table');
+  const { data, failed, reload } = useLoad<{ players: PlayerTotals[] }>(`/api/public/player-stats?mode=${encodeURIComponent(mode)}`);
+  const rows = [...(data?.players ?? [])].sort((a, b) => b[sort] - a[sort] || b.kills - a.kills);
+  const choice = (label: string, on: boolean, act: () => void) => <button key={label} type='button' aria-pressed={on} onClick={act} className='choice'>{label}</button>;
+  return (
+    <div>
+      <Heading title='Player stats'>Kills, deaths and assists from every recorded match, by map mode.</Heading>
+      <div role='group' aria-label='Show' className='mb-3 flex flex-wrap gap-2'>{choice('Rankings', view === 'table', () => setView('table'))}{choice('Compare players', view === 'compare', () => setView('compare'))}</div>
+      <div className='mb-6 flex flex-wrap gap-3'>
+        <label className='text-sm font-semibold text-fg'>Mode<select value={mode} onChange={e => setMode(e.target.value)} className={`${field} mt-1`}><option value=''>All modes</option>{MODES.map(m => <option key={m}>{m}</option>)}</select></label>
+        {view === 'table' && <label className='text-sm font-semibold text-fg'>Sort by<select value={sort} onChange={e => setSort(e.target.value as Column)} className={`${field} mt-1`}>{COLUMNS.filter(([k]) => SORTS.includes(k)).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>}
+      </div>
+      {!data ? <Waiting failed={failed} onRetry={reload} />
+        : !rows.length ? <Nothing>No player stats yet. They appear here as admins record them after each match.</Nothing>
+          : view === 'compare' ? <Compare players={rows} />
+            : <div tabIndex={0} role='region' aria-label='Player rankings' className={`${panel} relative overflow-x-auto`}>
+              <table className='w-full border-collapse text-right tabular-nums'>
+                <thead><tr className='text-sm text-muted'><th scope='col' className='px-3 py-3 text-left font-semibold sm:px-5'>Player</th>{COLUMNS.map(([k, v]) => <th key={k} scope='col' aria-sort={k === sort ? 'descending' : undefined} className={`px-3 py-3 font-semibold whitespace-nowrap ${k === sort ? 'text-fg' : ''}`}>{v}</th>)}</tr></thead>
+                <tbody>{rows.map((p, i) => <tr key={p.playerId} className='border-t border-line'>
+                  <th scope='row' className='px-3 py-2 text-left sm:px-5'><button type='button' onClick={() => onNavigate(`/players/${p.playerId}`)} className='flex min-h-11 items-center gap-3 text-left'><span className='w-6 font-display text-muted'>{i + 1}</span><span className='hidden sm:block'><PlayerAvatar player={{ inGameName: p.name } as any} /></span><span className='max-w-32 min-w-0 sm:max-w-60'><b className='block truncate text-fg'>{p.name}</b><span className='block truncate text-sm font-normal text-muted'>{p.teamName || 'Free agent'}</span></span></button></th>
+                  {COLUMNS.map(([k]) => <td key={k} className={`px-3 py-2 ${k === sort ? 'font-display text-lg font-bold text-fg' : 'text-muted'}`}>{p[k]}</td>)}
+                </tr>)}</tbody>
+              </table>
+            </div>}
+    </div>
+  );
+}
