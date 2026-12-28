@@ -14,9 +14,12 @@ const require = __createRequire(import.meta.url);
 const __dirname = '/';
 const __filename = '/index.js';
 const __env = { ...__process.env };
+const __pid = __process.pid ?? 1 + Math.floor(Math.random() * 99999);
 const process = new Proxy(__process, {
   get(target, key) {
     if (key === 'env') return __env;
+    // Supabase has no process id, and Prisma uses one to keep new record ids unique.
+    if (key === 'pid') return __pid;
     const value = Reflect.get(target, key, target);
     return typeof value === 'function' ? value.bind(target) : value;
   },
