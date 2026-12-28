@@ -18,13 +18,33 @@
    | --- | --- | --- |
    | Secret | `SUPABASE_ACCESS_TOKEN` | A token from supabase.com/dashboard/account/tokens |
    | Secret | `SUPABASE_DB_PASSWORD` | The database password on its own, from the project's Database settings |
-   | Secret | `MAILGUN_API_KEY` | Needed for password reset emails |
-   | Variable | `MAILGUN_DOMAIN` | Needed for password reset emails |
-   | Variable | `MAILGUN_REGION` | `eu` if the Mailgun account is in Europe |
+   | Secret | `BREVO_API_KEY` | Turns on all emails. See Emails below |
+   | Variable | `MAIL_FROM` | Optional. Who emails come from, as `Gamersify Africa <gamersifyaf@gmail.com>` (the default). It must be a verified sender in Brevo |
    | Variable | `SUPABASE_PROJECT_REF` | The project's id. Add this last, because it turns deploys on |
 
 4. Run the **Deploy** workflow.
 5. Add an `ADMIN_PASSWORD` secret (a new password, 12 characters or more), run **Set admin password** with the admin's email, then delete the secret. This is for the owners, whose addresses are in `ADMIN_EMAILS` in `backend/index.ts`. Owners add other admins, and choose what each can do, under **Admins** in the admin area. The roles are in `backend/lib/staff.ts`.
+
+## Emails
+
+Nothing is emailed until `BREVO_API_KEY` is set.
+
+1. Create a free account at brevo.com with the address emails should come from, so that address is already a verified sender.
+2. In Brevo, open **SMTP & API > API keys**, create a key and save it as the `BREVO_API_KEY` secret.
+3. Leave "Block unknown IP addresses" off in Brevo's security settings, because Supabase's address changes.
+4. Run the **Deploy** workflow.
+
+| Email | Who gets it | When |
+| --- | --- | --- |
+| Admin application | The owners (`ADMIN_EMAILS`) | At once |
+| New tournament, transfer story | Subscribers who chose it | 10 to 20 minutes after it is published, so mistakes can be fixed first |
+| Rankings | Subscribers who chose it | Once a day after 18:00 Lagos, only if points changed |
+| Password reset, confirm address | The person who asked | At once |
+
+- People subscribe at `/email-updates` and must confirm from their inbox. Every update has a link to change or stop emails.
+- Brevo's free plan sends 300 emails a day. Updates stop at 250 a day (`EMAIL_DAILY_LIMIT` in `backend/features/email-updates.ts`) to leave room for the rest, and carry on the next day for up to 3 days.
+- Without a domain, Brevo sends from its own address with the Gamersify name, which is more likely to land in spam. With a domain, verify it in Brevo and set `MAIL_FROM`.
+- Mailgun works too: set `MAILGUN_API_KEY`, `MAILGUN_DOMAIN` and, in Europe, `MAILGUN_REGION` to `eu`, and leave `BREVO_API_KEY` out.
 
 ## Good to know
 

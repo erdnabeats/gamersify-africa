@@ -1,6 +1,7 @@
 import { error, json, type RouteContext } from '../lib/http';
 import { prisma } from '../lib/prisma-db';
 import { storage } from '../lib/storage';
+import { emailRoutes } from './email-routes';
 import { fanAuthRoutes, type RateLimit, type SendReset } from './fan-auth';
 import { fanRoutes } from './fan-routes';
 import { buildCalendar } from './ics';
@@ -36,6 +37,7 @@ const publicPlayer = (p: any) => ({ id: p.id, inGameName: p.inGameName, role: p.
 export function featureRoutes({ adminOnly, staffOnly, owners, audit, rateLimit, sendReset }: Options): Record<string, any[]> {
   return {
     ...fanAuthRoutes(rateLimit, sendReset),
+    ...emailRoutes(rateLimit),
     ...staffRoutes({ adminOnly, audit, rateLimit, owners }),
     ...fanRoutes({ adminOnly: staffOnly('Tournament Admin', 'News Editor'), audit, publicMatches: async () => (await loadMatches()).matches }),
 

@@ -7,6 +7,7 @@ import { ComparePage } from './ComparePage';
 import { FantasyPage } from './FantasyPage';
 import { GuidePage } from './GuidePage';
 import { HostPage } from './HostPage';
+import { EmailUpdatesPage } from './EmailUpdatesPage';
 import { MatchesPage } from './MatchesPage';
 import { MatchPage } from './MatchPage';
 import { PickBanPage } from './PickBanPage';
@@ -19,9 +20,10 @@ import { EmbedMatches, WidgetsPage } from './WidgetsPage';
 import type { PageProps } from './types';
 
 export { SiteSearch } from './SiteSearch';
+export { EmailUpdatesLink } from './EmailUpdatesPage';
 export { StaffManager } from './StaffManager';
 
-const PATHS = ['/matches', '/calendar', '/stats', '/compare', '/pick-and-ban', '/how-rankings-work', '/predictions', '/awards', '/widgets', '/account', '/run-a-tournament', '/become-an-admin', '/fantasy', '/find-a-team', '/watch', '/player-stats', '/guide'];
+const PATHS = ['/matches', '/calendar', '/stats', '/compare', '/pick-and-ban', '/how-rankings-work', '/predictions', '/awards', '/widgets', '/account', '/run-a-tournament', '/become-an-admin', '/fantasy', '/find-a-team', '/watch', '/player-stats', '/guide', '/email-updates'];
 
 // Shown on its own inside other sites, without the header and footer.
 export const EMBED_PATH = '/embed/matches';
@@ -51,6 +53,7 @@ export function FeaturePage({ path, isAdmin, sections, onNavigate }: PageProps &
     case '/watch': return <WatchPage onNavigate={onNavigate} />;
     case '/player-stats': return <PlayerStatsPage onNavigate={onNavigate} />;
     case '/guide': return <GuidePage />;
+    case '/email-updates': return <EmailUpdatesPage />;
     default: return null;
   }
 }

@@ -49,6 +49,8 @@ const MODEL_MAP: Record<string, string> = {
   codm_fantasy_squads: 'fantasySquad',
   codm_board_posts: 'boardPost',
   codm_admin_applications: 'adminApplication',
+  codm_email_subscribers: 'emailSubscriber',
+  codm_email_notices: 'emailNotice',
 };
 
 function model(table: string): any {
