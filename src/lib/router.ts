@@ -16,9 +16,14 @@ export function usePath() {
 }
 
 export function navigate(to: string, { replace = false } = {}) {
-  if (to !== window.location.pathname) window.history[replace ? 'replaceState' : 'pushState']({}, '', to);
-  window.dispatchEvent(new Event(changed));
-  window.scrollTo({ top: 0, behavior: 'instant' });
+  const go = () => {
+    if (to !== window.location.pathname) window.history[replace ? 'replaceState' : 'pushState']({}, '', to);
+    window.dispatchEvent(new Event(changed));
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  };
+  // Fade between pages where the browser can.
+  if (!('startViewTransition' in document) || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return go();
+  document.startViewTransition(go);
 }
 
 // A real link, so it can be shared, copied or opened in a new tab.

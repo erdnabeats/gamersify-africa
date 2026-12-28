@@ -1,15 +1,15 @@
 @import "tailwindcss";
 
-/* Quicksand shares the logo's round stroke ends and circular G. Onest is the
-   quieter text face, and stays clear at small sizes. */
+/* Unbounded has the logo's wide letters and round corners. Onest is the quieter
+   text face, and stays clear at small sizes. */
 @theme {
-  --font-display: 'Quicksand Variable', ui-rounded, system-ui, sans-serif;
+  --font-display: 'Unbounded Variable', 'Onest Variable', system-ui, sans-serif;
   --font-sans: 'Onest Variable', system-ui, sans-serif;
 
-  --color-ink: #110532;
-  --color-panel: #1c0d49;
-  --color-raised: #2a1763;
-  --color-line: #3a2680;
+  --color-ink: #0d0329;
+  --color-panel: #1b0b4b;
+  --color-raised: #2d176e;
+  --color-line: #40288f;
   --color-field: #7a66c4;
   --color-fg: #fbfaff;
   --color-muted: #bdb3e0;
@@ -47,9 +47,9 @@ html.light {
 /* The header, hero, menu and footer stay on the logo's indigo in both modes. */
 .on-brand {
   color-scheme: dark;
-  --color-ink: #16073f;
+  --color-ink: #120538;
   --color-panel: #210f55;
-  --color-raised: #311c70;
+  --color-raised: #331b78;
   --color-line: #43308a;
   --color-field: #7a66c4;
   --color-fg: #fbfaff;
@@ -80,10 +80,13 @@ html.light {
 
 @layer components {
   .button, .button-quiet {
-    display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 2.75rem;
-    padding: .625rem 1.25rem; border-radius: .5rem; font-weight: 600; line-height: 1.2; white-space: nowrap;
-    transition: background-color .15s ease, border-color .15s ease;
+    display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 3rem;
+    padding: .75rem 1.5rem; border-radius: 99rem; font-weight: 700; line-height: 1.2; white-space: nowrap;
+    transition: background-color .15s ease, border-color .15s ease, transform .15s ease;
   }
+  .button:active, .button-quiet:active { transform: scale(.97); }
+  .button.button-light { background: #fff; color: #180a40; }
+  .button.button-light:hover { background: #e8e3f7; }
   .button { background: var(--color-brand); color: #fff; }
   .button:hover, .button:active { background: var(--color-brand-hover); }
   .button-quiet { border: 1px solid var(--color-field); color: var(--color-fg); padding-inline: 1rem; }
@@ -91,15 +94,16 @@ html.light {
   .icon-button { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; flex-shrink: 0; border-radius: .5rem; color: var(--color-fg); }
   .icon-button:hover { background: var(--color-raised); }
 
-  .choice { min-height: 2.75rem; padding: .5rem 1rem; border-radius: .5rem; background: var(--color-panel); color: var(--color-fg); font-weight: 600; font-size: .9375rem; white-space: nowrap; transition: background-color .15s ease; }
+  .choice { min-height: 2.75rem; padding: .5rem 1.125rem; border-radius: 99rem; background: var(--color-panel); color: var(--color-fg); font-weight: 600; font-size: .9375rem; white-space: nowrap; transition: background-color .15s ease; }
   .choice:hover { background: var(--color-raised); }
   .choice[aria-pressed='true'] { background: var(--color-fg); color: var(--color-ink); }
 
   .text-link { display: inline-flex; align-items: center; min-height: 2.75rem; font-weight: 600; text-decoration: underline; text-decoration-color: var(--color-field); text-underline-offset: .25em; }
   .text-link:hover { text-decoration-color: currentColor; }
 
-  .card-link { display: block; border-radius: .75rem; background: var(--color-panel); padding: 1.25rem; transition: background-color .15s ease; }
-  .card-link:hover, a:hover > article { background: var(--color-raised); }
+  .card-link { display: block; border-radius: 1rem; background: var(--color-panel); padding: 1.25rem; transition: background-color .2s ease, transform .2s ease; }
+  .card-link:hover { background: var(--color-raised); }
+  .card-link:hover, a:hover > .match-card, a.poster:hover, a.versus:hover { transform: translateY(-4px); }
   .row-link { display: grid; align-items: center; gap: .875rem; width: 100%; padding: .75rem; border-radius: .5rem; text-align: left; transition: background-color .15s ease; }
   .row-link:hover { background: var(--color-raised); }
 
@@ -112,6 +116,52 @@ html.light {
   .footer-link { display: flex; align-items: center; min-height: 2.75rem; font-weight: 600; text-align: left; }
   .footer-link:hover { text-decoration: underline; text-underline-offset: .25em; }
 
+  /* Banner hexagon, used as a team crest. */
+  .crest { display: grid; place-items: center; flex-shrink: 0; clip-path: polygon(50% 0, 94% 25%, 94% 75%, 50% 100%, 6% 75%, 6% 25%); font-family: var(--font-display); font-weight: 800; letter-spacing: -.04em; }
+
+  .match-card { position: relative; isolation: isolate; overflow: hidden; border-radius: 1rem; background: var(--color-panel); transition: transform .2s ease; }
+  .match-card::before { content: ''; position: absolute; inset: 0; z-index: -1; opacity: .42; background: linear-gradient(115deg, var(--team-a) 5rem, transparent 5rem), linear-gradient(295deg, var(--team-b) 5rem, transparent 5rem); }
+  html.light .match-card::before { opacity: .2; }
+
+  .versus { position: relative; isolation: isolate; overflow: hidden; border-radius: 1.5rem; background: #0a0220; transition: transform .2s ease; }
+  .versus::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(108deg, var(--team-a) 36%, transparent 36%), linear-gradient(288deg, var(--team-b) 36%, transparent 36%); }
+
+  .versus .crest { background: #0a0220 !important; }
+
+  /* A red badge would vanish on a red team. */
+  .versus .bg-brand { background: #fff !important; color: #b51d27 !important; }
+
+  .poster { position: relative; isolation: isolate; overflow: hidden; border-radius: 1.5rem; color: #fff; transition: transform .2s ease; }
+  .poster svg { transition: transform .6s ease; }
+  a.poster:hover svg { transform: scale(1.08) rotate(3deg); }
+
+  .score-strip { border-block: 1px solid var(--color-line); background: var(--color-ink); color: var(--color-fg); }
+  .score-strip > div { scrollbar-width: none; }
+  .score-chip { display: inline-flex; align-items: center; gap: .625rem; flex-shrink: 0; min-height: 2.75rem; padding-inline: .875rem; border-radius: 99rem; background: var(--color-panel); font-size: .875rem; white-space: nowrap; }
+  .score-chip:hover { background: var(--color-raised); }
+
+  .podium { display: grid; grid-template-columns: 1fr 1.2fr 1fr; align-items: end; gap: .5rem; }
+  .podium-1 { order: 2; } .podium-2 { order: 1; } .podium-3 { order: 3; }
+  .podium-step { display: flex; flex-direction: column; align-items: center; justify-content: space-between; border-radius: 1.25rem 1.25rem 0 0; padding: 1.25rem .5rem; color: #fff; }
+  .podium-1 .podium-step { height: clamp(13rem, 30vw, 21rem); }
+  .podium-2 .podium-step { height: clamp(10rem, 22vw, 15.5rem); }
+  .podium-3 .podium-step { height: clamp(8.5rem, 17vw, 12rem); }
+
+  .bracket-slot { position: relative; display: flex; flex: 1; align-items: center; padding: .375rem 2rem .375rem 0; }
+  .bracket-feeds::after { content: ''; position: absolute; right: 0; width: 1rem; height: 50%; border: 2px solid var(--color-field); border-left: 0; margin-right: 1rem; }
+  .bracket-feeds:nth-child(odd)::after { top: 50%; border-bottom: 0; border-top-right-radius: .75rem; }
+  .bracket-feeds:nth-child(even)::after { bottom: 50%; border-top: 0; border-bottom-right-radius: .75rem; }
+  .bracket-feeds:nth-child(odd)::before { content: ''; position: absolute; right: 0; bottom: -1px; width: 1rem; border-top: 2px solid var(--color-field); }
+
+  .hero-title { font-size: clamp(1.75rem, 9.1vw, 7.25rem); line-height: .98; letter-spacing: -.035em; text-transform: uppercase; }
+
+  .swipe-row { display: grid; grid-auto-flow: column; grid-auto-columns: min(85%, 22rem); gap: 1rem; overflow-x: auto; scroll-snap-type: x mandatory; padding-block: .5rem; scrollbar-width: none; }
+  .swipe-row > * { scroll-snap-align: start; }
+
+  /* Light behind the top of every inner page. */
+  .page-stage { position: absolute; inset: 0 0 auto; z-index: -1; height: 34rem; overflow: hidden; opacity: .5; mask-image: linear-gradient(#000 20%, transparent); pointer-events: none; }
+  html.light .page-stage { opacity: .1; }
+
   .tab-bar { padding-bottom: env(safe-area-inset-bottom); }
   .tab-link { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .25rem; min-height: 3.75rem; font-size: .75rem; font-weight: 600; color: var(--color-muted); }
   .tab-link[aria-current] { color: var(--color-fg); }
@@ -122,8 +172,19 @@ html.light {
   .overlay { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; overflow-y: auto; padding: 1rem; background: rgb(8 2 26 / .8); }
   .skip-link { position: absolute; left: 1rem; top: -5rem; z-index: 100; border-radius: .5rem; background: var(--color-brand); color: #fff; padding: .75rem 1.25rem; font-weight: 600; }
   .skip-link:focus { top: .75rem; }
-  .logo-a { display: inline-block; height: .74em; width: auto; margin-right: .03em; vertical-align: -.03em; color: var(--color-brand); }
+  .logo-a { display: inline-block; height: .76em; width: auto; margin-right: .02em; vertical-align: -.02em; color: var(--color-brand); }
 }
+
+/* Page and section titles share one size everywhere. */
+main h1.font-display:not(.hero-title) { font-size: clamp(1.75rem, 1rem + 3.6vw, 4rem); font-weight: 800; line-height: 1.05; letter-spacing: -.03em; text-transform: uppercase; }
+main h2.font-display, main h3.font-display { letter-spacing: -.02em; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .arrive { animation: arrive .4s cubic-bezier(.2, .8, .2, 1) both; }
+  ::view-transition-old(root) { animation-duration: .12s; }
+  ::view-transition-new(root) { animation-duration: .22s; }
+}
+@keyframes arrive { from { opacity: 0; transform: translateY(1rem); } }
 
 @media (max-width: 1023px) {
   .site { padding-bottom: calc(3.75rem + env(safe-area-inset-bottom)); }

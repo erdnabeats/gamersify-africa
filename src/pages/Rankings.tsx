@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Choices, Empty, Loading, PageHead, PlayerAvatar, TeamAvatar } from '../components/ui';
+import { Podium } from '../components/match-night';
 import { api } from '../lib/api';
 import { withTier } from '../lib/format';
 import { Link } from '../lib/router';
@@ -84,6 +85,8 @@ export function Rankings() {
           </ol>
         ) : <Empty text='No players are ranked for this selection yet.' />
       ) : data.teams.length ? (
+        <>
+        {data.teams.length > 2 && <div className='mx-auto mb-10 max-w-4xl'><Podium teams={data.teams} /></div>}
         <ol className='rounded-xl bg-panel p-2'>
           {data.teams.map(withTier).map((t: any, i: number) => (
             <li key={t.id}>
@@ -97,6 +100,7 @@ export function Rankings() {
             </li>
           ))}
         </ol>
+        </>
       ) : <Empty text='No teams are ranked for this selection yet.' />}
     </div>
   );

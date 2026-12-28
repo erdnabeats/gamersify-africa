@@ -3,6 +3,7 @@ import { BackLink, Choices, Empty, Loading, PageHead, PlayerAvatar, Status, Team
 import { Facts, SearchField } from '../components/page-parts';
 import { api } from '../lib/api';
 import { formatDateTime, withTier } from '../lib/format';
+import { splitColors, versusColors } from '../lib/team-colors';
 import { Link } from '../lib/router';
 import type { Team, TeamDetailData } from '../lib/types';
 
@@ -25,7 +26,7 @@ export function Teams({ teams, loading }: { teams: Team[]; loading: boolean }) {
         <ul className='grid gap-4 md:grid-cols-2 xl:grid-cols-3'>
           {visible.map(t => (
             <li key={t.id}>
-              <Link to={`/teams/${t.id}`} className='card-link h-full'>
+              <Link to={`/teams/${t.id}`} style={versusColors(t.name)} className='card-link match-card h-full'>
                 <span className='flex items-center gap-4'>
                   <TeamAvatar team={t} large />
                   <span className='min-w-0 flex-1'><b className='block truncate text-lg'>{t.name}</b><span className='text-sm text-muted'>{t.region || 'Africa'}, {t.tier}</span></span>
@@ -63,11 +64,11 @@ export function TeamDetail({ id }: { id: string }) {
     <div className='space-y-12'>
       <div>
         {back}
-        <div className='flex flex-wrap items-center gap-5'>
-          <TeamAvatar team={team} large />
+        <div style={{ background: splitColors(team.name, 115, 64) }} className='poster flex flex-wrap items-center gap-6 p-6 sm:p-10'>
+          <span className='rounded-2xl bg-black/30 p-3'><TeamAvatar team={team} size='h-24 w-24 text-3xl sm:h-32 sm:w-32 sm:text-5xl' /></span>
           <div className='min-w-0 flex-1'>
             <h1 className='font-display text-4xl font-bold wrap-anywhere sm:text-5xl'>{team.name}</h1>
-            <p className='mt-2 text-muted'>{team.region || 'Africa'}, {team.tier}</p>
+            <p className='mt-2 text-lg font-semibold'>{team.region || 'Africa'}, {team.tier}</p>
           </div>
         </div>
       </div>
@@ -95,7 +96,7 @@ export function TeamDetail({ id }: { id: string }) {
               {stats.mapWinRates.map(item => (
                 <li key={item.mode}>
                   <div className='flex items-baseline justify-between gap-3'><b>{item.mode}</b><span className='text-sm text-muted'>{item.wins} of {item.mapsPlayed} maps, <b className='text-fg tabular-nums'>{item.winRate}%</b></span></div>
-                  <div className='mt-2 h-2 overflow-hidden rounded-full bg-raised'><div className='h-full rounded-full bg-fg' style={{ width: `${Math.min(100, item.winRate)}%` }} /></div>
+                  <div className='mt-2 h-2 overflow-hidden rounded-full bg-raised'><div className='h-full rounded-full bg-brand' style={{ width: `${Math.min(100, item.winRate)}%` }} /></div>
                 </li>
               ))}
             </ul>
