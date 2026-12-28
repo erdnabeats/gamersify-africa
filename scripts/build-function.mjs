@@ -4,6 +4,24 @@ import { build } from 'esbuild';
 
 const here = file => path.resolve(import.meta.dirname, '../backend/supabase', file);
 
+// Node features the bundled packages expect. Supabase does not let a function
+// change its environment, so the bundle works on a copy.
+const banner = `
+import { createRequire as __createRequire } from 'node:module';
+import { Buffer } from 'node:buffer';
+import __process from 'node:process';
+const require = __createRequire(import.meta.url);
+const __dirname = '/';
+const __filename = '/index.js';
+const __env = { ...__process.env };
+const process = new Proxy(__process, {
+  get(target, key) {
+    if (key === 'env') return __env;
+    const value = Reflect.get(target, key, target);
+    return typeof value === 'function' ? value.bind(target) : value;
+  },
+});`;
+
 const result = await build({
   entryPoints: [here('function.ts')],
   outfile: 'supabase/functions/api/index.js',
@@ -15,7 +33,7 @@ const result = await build({
   metafile: true,
   alias: { argon2: here('argon2.ts'), ioredis: here('ioredis.ts') },
   external: ['pg-native'],
-  banner: { js: "import { createRequire as __createRequire } from 'node:module'; import { Buffer } from 'node:buffer'; import process from 'node:process'; const require = __createRequire(import.meta.url); const __dirname = '/'; const __filename = '/index.js';" },
+  banner: { js: banner },
   plugins: [{
     name: 'supabase-storage',
     setup(b) {
