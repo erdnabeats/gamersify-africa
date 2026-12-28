@@ -22,6 +22,7 @@ export type PublicMatch = {
   // When to list the match: its own time, or its tournament's date if no time is set yet.
   date: string | null;
   timeConfirmed: boolean;
+  mapResults: { mode: string; teamAWins: number; teamBWins: number }[];
 };
 
 export type TeamRecord = {
@@ -80,6 +81,11 @@ export function toPublicMatches(rows: any[], teams: any[], tournaments: any[]): 
         completedAt: iso(m.completedAt),
         date: iso(m.scheduledAt || finishedAt || tournament.date),
         timeConfirmed: Boolean(m.scheduledAt || finishedAt),
+        mapResults: (Array.isArray(m.mapResults) ? m.mapResults : []).map((r: any) => ({
+          mode: String(r.mode ?? ''),
+          teamAWins: Number(r.teamAWins) || 0,
+          teamBWins: Number(r.teamBWins) || 0,
+        })),
       };
     })
     .sort((a, b) => String(a.date ?? '9').localeCompare(String(b.date ?? '9')) || a.matchNumber.localeCompare(b.matchNumber, undefined, { numeric: true }));

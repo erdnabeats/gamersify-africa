@@ -8,7 +8,7 @@ type MatchData = { match: PublicMatch; teamA: Side; teamB: Side; headToHead: { m
 
 export function Form({ results }: { results: ('W' | 'L')[] }) {
   if (!results.length) return <span className='text-muted'>No matches yet</span>;
-  return <span className='inline-flex gap-1'>{results.map((r, i) => <span key={i} title={r === 'W' ? 'Won' : 'Lost'} className={`grid h-7 w-7 place-items-center rounded-md text-xs font-bold ${r === 'W' ? 'bg-emerald-700 text-white' : 'bg-raised text-muted'}`}>{r}</span>)}</span>;
+  return <span className='inline-flex flex-wrap justify-center gap-1'>{results.map((r, i) => <span key={i} title={r === 'W' ? 'Won' : 'Lost'} className={`grid h-7 w-7 place-items-center rounded-md text-xs font-bold ${r === 'W' ? 'bg-emerald-700 text-white' : 'bg-raised text-muted'}`}>{r}</span>)}</span>;
 }
 
 function ScheduleForm({ match, onSaved }: { match: PublicMatch; onSaved: () => void }) {
@@ -38,6 +38,7 @@ export function MatchPage({ matchId, isAdmin, onNavigate }: PageProps & { matchI
   const back = <button type='button' onClick={() => onNavigate('/matches')} className={`${plainButton} mb-5`}>All matches</button>;
   if (!data) return <>{back}<Waiting failed={failed} onRetry={reload} /></>;
   const { match: m, teamA, teamB, headToHead } = data;
+  const maps = m.mapResults.filter(r => r.teamAWins || r.teamBWins);
   const started = isFinished(m) || ['live', 'pending-result'].includes(m.status);
 
   const team = (name: string, logo: string, id: string | null) => (
@@ -76,6 +77,7 @@ export function MatchPage({ matchId, isAdmin, onNavigate }: PageProps & { matchI
         <p className='mt-6 text-center text-fg'>{m.timeConfirmed && m.date ? `${formatDay(m.date)}, ${formatTime(m.date)}` : 'Time to be set'}</p>
       </section>
       {isAdmin && !isFinished(m) && <ScheduleForm match={m} onSaved={reload} />}
+      {maps.length > 0 && <section className='mb-6'><h2 className='mb-2 text-lg font-semibold text-fg'>Maps won by mode</h2><ul className={`${panel} divide-y divide-line`}>{maps.map(r => <li key={r.mode} className='flex items-center justify-between gap-3 px-4 py-3 text-fg'><strong className='w-8 tabular-nums'>{r.teamAWins}</strong><span className='text-muted'>{r.mode}</span><strong className='w-8 text-right tabular-nums'>{r.teamBWins}</strong></li>)}</ul></section>}
       <div className='mb-6 flex flex-col gap-4 md:flex-row'><div className='min-w-0 flex-1'>{details(m.teamAName, teamA)}</div><div className='min-w-0 flex-1'>{details(m.teamBName, teamB)}</div></div>
       {headToHead && <section><h2 className='mb-2 text-lg font-semibold text-fg'>Past meetings</h2>
         {headToHead.meetings.length ? <><p className='mb-3 text-muted'>{m.teamAName} {headToHead.winsA}, {m.teamBName} {headToHead.winsB}</p><div className={`${panel} overflow-hidden`}>{headToHead.meetings.slice(0, 10).map(x => <MatchRow key={x.id} match={x} onNavigate={onNavigate} />)}</div></> : <p className='text-muted'>These teams have not met before.</p>}

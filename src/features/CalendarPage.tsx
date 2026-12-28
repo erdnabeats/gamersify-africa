@@ -62,7 +62,7 @@ export function CalendarPage({ onNavigate }: PageProps) {
       </div>
 
       <div className='mt-6 space-y-5'>
-        {busy.map(d => <section key={d.getDate()}><h3 className='mb-2 font-semibold text-fg'>{formatDay(d)}</h3><div className={`${panel} overflow-hidden`}>{byDay.get(dayKey(d))!.map(e => <button key={e.key} type='button' onClick={() => onNavigate(e.path)} className='flex w-full gap-4 border-b border-line px-4 py-3 text-left last:border-0 hover:bg-raised'><span className='w-16 shrink-0 font-semibold text-fg'>{e.time}</span><span className='min-w-0'><span className='block font-semibold text-fg'>{e.title}</span><span className='block text-sm text-muted'>{e.detail}</span></span></button>)}</div></section>)}
+        {busy.map(d => <section key={d.getDate()}><h3 className='mb-2 font-semibold text-fg'>{formatDay(d)}</h3><div className={`${panel} overflow-hidden`}>{byDay.get(dayKey(d))!.map(e => <button key={e.key} type='button' onClick={() => onNavigate(e.path)} className='flex w-full gap-4 border-b border-line px-4 py-3 text-left last:border-0 hover:bg-raised'><span className='w-20 shrink-0 font-semibold text-fg'>{e.time}</span><span className='min-w-0'><span className='block font-semibold text-fg'>{e.title}</span><span className='block text-sm text-muted'>{e.detail}</span></span></button>)}</div></section>)}
         {!busy.length && <Nothing>Nothing is scheduled this month.</Nothing>}
       </div>
 

@@ -1,5 +1,6 @@
 import { error, json, type RouteContext } from '../lib/http';
 import { prisma } from '../lib/prisma-db';
+import { storage } from '../lib/storage';
 import { buildCalendar } from './ics';
 import { buildStats, headToHead, teamRecord, toPublicMatches } from './match-stats';
 
@@ -9,12 +10,14 @@ type Options = {
 };
 
 async function loadMatches() {
-  const [rows, teams, tournaments] = await Promise.all([
+  const [rows, savedTeams, tournaments] = await Promise.all([
     prisma.match.findMany({ where: { deletedAt: null } }),
     prisma.team.findMany({ where: { deletedAt: null } }),
     // A draft is still being prepared by an admin, so its matches stay private.
     prisma.tournament.findMany({ where: { deletedAt: null, status: { not: 'draft' } } }),
   ]);
+  // Uploaded logos are saved as a file path; turn it into an address the browser can load.
+  const teams = await Promise.all(savedTeams.map(async t => (t.logoPath ? { ...t, logoUrl: (await storage.url([t.logoPath]))[0]?.url ?? '' } : t)));
   return { matches: toPublicMatches(rows, teams, tournaments), teams, tournaments };
 }
 

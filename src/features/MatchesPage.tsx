@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useFollowedTeams } from './follow';
-import { dayKey, field, formatDay, Heading, isFinished, isLive, MatchRow, Nothing, panel, plainButton, useLoad, Waiting } from './ui';
+import { field, formatDay, Heading, isFinished, isLive, MatchRow, Nothing, panel, plainButton, useLoad, Waiting } from './ui';
 import type { PageProps, PublicMatch } from './types';
 
 const VIEWS = { upcoming: 'Upcoming', live: 'Live', results: 'Results' } as const;
@@ -9,7 +9,7 @@ const PAGE = 40;
 
 function belongsTo(view: View, m: PublicMatch) {
   if (view === 'live') return isLive(m);
-  if (view === 'results') return isFinished(m);
+  if (view === 'results') return isFinished(m) || m.status === 'disputed';
   return m.status === 'scheduled';
 }
 
