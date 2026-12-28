@@ -33,15 +33,15 @@ async function mockApi(page: Page, overrides: Record<string, unknown> = {}) {
 }
 
 const openTab = (page: Page, name: string) =>
-  page.locator('header nav:visible').getByRole('button', { name, exact: true }).click();
+  page.locator('nav:visible').getByRole('link', { name, exact: true }).first().click();
 
 test('a tier filter on Rankings does not hide teams on the home page', async ({ page }) => {
   await mockApi(page);
   await page.goto('/');
   await openTab(page, 'Rankings');
   await page.getByRole('button', { name: 'Tier 1', exact: true }).click();
-  await openTab(page, 'Home');
-  await expect(page.locator('main')).toContainText('Nigeria • Tier 2');
+  await page.getByRole('link', { name: 'Gamersify home' }).click();
+  await expect(page.locator('main')).toContainText('Nigeria, Tier 2');
 });
 
 test('brackets show team names and readable dates', async ({ page }) => {
@@ -74,4 +74,32 @@ test('header buttons fit on the screen', async ({ page }) => {
   const button = page.locator('header').getByRole('button', { name: 'Team Manager' });
   const box = (await button.boundingBox())!;
   expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize()!.width);
+});
+
+test('pages keep their address, and the back button works', async ({ page }) => {
+  await mockApi(page, {
+    '/api/public/tournaments/t': { tournament, participants: teams, matches: [match], standings: [], placements: [], prize: '' },
+  });
+  await page.goto('/tournaments/t');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Lagos Cup');
+  await page.getByRole('link', { name: 'All tournaments' }).click();
+  await expect(page).toHaveURL(/\/tournaments$/);
+  await page.goBack();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Lagos Cup');
+  await page.goto('/not-a-page');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('This page does not exist');
+});
+
+test('no page is wider than the screen', async ({ page }) => {
+  await mockApi(page, {
+    '/api/public/teams': { teams: [...teams, team('c', 'A Team With A Remarkably Long Registered Name', 'Tier 1', 10)] },
+    '/api/public/players': { players: [] },
+  });
+  await page.setViewportSize({ width: 320, height: 640 });
+  for (const path of ['/', '/live', '/tournaments', '/rankings', '/teams', '/players', '/news', '/about', '/contact', '/manager', '/admin']) {
+    await page.goto(path);
+    await expect(page.getByRole('heading').first()).toBeVisible();
+    await page.waitForLoadState('networkidle');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth), path).toBeLessThanOrEqual(320);
+  }
 });
