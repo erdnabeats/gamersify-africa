@@ -32,13 +32,19 @@ export function playerRoutes({ staffOnly, audit, loadMatches }: Options): Record
   return {
     'GET /api/public/player-stats': [async ({ query }: RouteContext) => {
       const mode = MODES.find(m => m === query.mode);
-      const { matches, teams } = await loadMatches();
-      const rows = await prisma.playerMatchStat.findMany({
-        where: { matchId: { in: matches.map(m => m.id) }, player: { deletedAt: null }, ...(mode && { mode }) },
+      const { matches, teams, tournaments } = await loadMatches();
+      const all = await prisma.playerMatchStat.findMany({
+        where: { matchId: { in: matches.map(m => m.id) }, player: { deletedAt: null } },
         include: { player: { select: { inGameName: true, teamId: true } } },
       });
+      const tournamentOf = new Map(matches.map(m => [m.id, m.tournamentId]));
+      const recorded = new Set(all.map(r => tournamentOf.get(r.matchId)));
+      const rows = all.filter(r => (!mode || r.mode === mode) && (!query.tournament || tournamentOf.get(r.matchId) === query.tournament));
       const teamName = (id: string | null) => teams.find(t => t.id === id)?.name ?? '';
-      return json({ players: playerTotals(rows.map(r => ({ ...r, name: r.player.inGameName, teamId: r.player.teamId, teamName: teamName(r.player.teamId) }))) });
+      return json({
+        tournaments: tournaments.filter(t => recorded.has(t.id)).sort((a, b) => String(b.date ?? '').localeCompare(String(a.date ?? ''))).map(t => ({ id: t.id, name: t.name })),
+        players: playerTotals(rows.map(r => ({ ...r, name: r.player.inGameName, teamId: r.player.teamId, teamName: teamName(r.player.teamId) }))),
+      });
     }],
 
     'PUT /api/admin/matches/:id/player-stats': [...staffOnly('Tournament Admin', 'Match Admin'), async ({ user, params, body }: RouteContext) => {

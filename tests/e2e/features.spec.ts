@@ -36,7 +36,7 @@ async function mockApi(page: Page) {
     '/api/public/predictions/leaderboard': { top: [{ rank: 1, fanId: 'f', name: 'Ada', points: 3, exact: 1, played: 1 }], me: null },
     '/api/public/awards': { awards: [{ id: 'w', title: 'Player of the year', description: '', status: 'open', myVote: null, nominees: [{ id: 'n1', name: 'Ace', detail: 'Alpha', votes: null }, { id: 'n2', name: 'Bolt', detail: '', votes: null }] }] },
     '/api/public/organiser-applications': { ok: true },
-    '/api/public/player-stats': { players: [totals('p', 'Ace', 30), totals('q', 'Bolt', 25)] },
+    '/api/public/player-stats': { tournaments: [{ id: 't', name: 'Lagos Cup' }], players: [totals('p', 'Ace', 30), totals('q', 'Bolt', 25)] },
     '/api/public/fantasy': { tournaments: [{ id: 't', name: 'Lagos Cup', date: null, open: true, squads: 0, mine: null, teams: [squadTeam('a', 'Alpha'), squadTeam('b', 'Bravo')] }] },
     '/api/fan/fantasy/t': { ok: true },
     '/api/public/board': { posts: [{ id: 'x', kind: 'player', title: 'A_Player_With_A_Very_Long_Name', role: 'Slayer', country: 'Ghana', details: '', playAt: null, createdAt: '2027-01-01T00:00:00Z', by: 'Ada', mine: false, contact: null }] },
