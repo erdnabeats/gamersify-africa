@@ -41,7 +41,7 @@ export function CalendarPage({ onNavigate }: PageProps) {
       <Heading title='Calendar'>Every tournament start and scheduled match, in your own time zone.</Heading>
       <div className='mb-4 flex flex-wrap items-center gap-3'>
         <button type='button' aria-label='Previous month' onClick={() => move(-1)} className={plainButton}><ChevronLeft size={18} /></button>
-        <h2 aria-live='polite' className='min-w-40 text-center text-lg font-semibold text-fg'>{month.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}</h2>
+        <h2 aria-live='polite' className='min-w-40 text-center text-lg font-display font-bold text-fg'>{month.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}</h2>
         <button type='button' aria-label='Next month' onClick={() => move(1)} className={plainButton}><ChevronRight size={18} /></button>
         {ids.length > 0 && <label className='flex min-h-11 items-center gap-2 text-sm text-fg'><input type='checkbox' checked={onlyFollowed} onChange={e => { setOnlyFollowed(e.target.checked); setCopied(''); }} className='h-5 w-5 accent-brand' />Only matches of teams I follow</label>}
       </div>
@@ -62,12 +62,12 @@ export function CalendarPage({ onNavigate }: PageProps) {
       </div>
 
       <div className='mt-6 space-y-5'>
-        {busy.map(d => <section key={d.getDate()}><h3 className='mb-2 font-semibold text-fg'>{formatDay(d)}</h3><div className={`${panel} overflow-hidden`}>{byDay.get(dayKey(d))!.map(e => <button key={e.key} type='button' onClick={() => onNavigate(e.path)} className='flex w-full gap-4 border-b border-line px-4 py-3 text-left last:border-0 hover:bg-raised'><span className='w-20 shrink-0 font-semibold text-fg'>{e.time}</span><span className='min-w-0'><span className='block font-semibold text-fg'>{e.title}</span><span className='block text-sm text-muted'>{e.detail}</span></span></button>)}</div></section>)}
+        {busy.map(d => <section key={d.getDate()}><h3 className='mb-2 font-display font-bold text-fg'>{formatDay(d)}</h3><div className={`${panel} overflow-hidden`}>{byDay.get(dayKey(d))!.map(e => <button key={e.key} type='button' onClick={() => onNavigate(e.path)} className='flex w-full gap-4 border-b border-line px-4 py-3 text-left last:border-0 hover:bg-raised'><span className='w-20 shrink-0 font-semibold text-fg'>{e.time}</span><span className='min-w-0'><span className='block font-semibold text-fg'>{e.title}</span><span className='block text-sm text-muted'>{e.detail}</span></span></button>)}</div></section>)}
         {!busy.length && <Nothing>Nothing is scheduled this month.</Nothing>}
       </div>
 
       <section className={`${panel} mt-8 p-5`}>
-        <h2 className='text-lg font-semibold text-fg'>Add it to your phone</h2>
+        <h2 className='text-lg font-display font-bold text-fg'>Add it to your phone</h2>
         <p className='mt-1 text-muted'>Your calendar app will pick up new matches and changed times by itself.</p>
         <div className='mt-4 flex flex-wrap gap-3'>
           <a href={`webcal://${feed}`} className={primaryButton}>Add to my calendar</a>

@@ -33,7 +33,7 @@ export function ComparePage({ onNavigate }: PageProps) {
             <tr><td className='py-3'><Form results={data.teamA.form} /></td><th scope='row' className='text-sm font-normal text-muted'>Last five results</th><td className='py-3'><Form results={data.teamB.form} /></td></tr>
           </tbody>
         </table>
-        <h2 className='mt-8 mb-2 text-lg font-semibold text-fg'>Past meetings</h2>
+        <h2 className='mt-8 mb-2 text-lg font-display font-bold text-fg'>Past meetings</h2>
         {data.headToHead.meetings.length ? <><p className='mb-3 text-muted'>{data.teamA.name} {data.headToHead.winsA}, {data.teamB.name} {data.headToHead.winsB}</p><div className={`${panel} overflow-hidden`}>{data.headToHead.meetings.map(m => <MatchRow key={m.id} match={m} onNavigate={onNavigate} />)}</div></> : <Nothing>These teams have not met yet.</Nothing>}
       </>}
     </div>

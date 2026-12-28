@@ -7,6 +7,7 @@ import { navigate, usePath } from './lib/router';
 import type { AdminSection, Dashboard, Match, Person, Team, Tier, Tournament, TransferNews } from './lib/types';
 import { SiteFooter, SiteHeader } from './components/SiteHeader';
 import { Empty, Input, Loading, SafeImage, Select, TeamAvatar } from './components/ui';
+import { FeaturePage, isFeaturePath, SiteSearch } from './features';
 import { Home } from './pages/Home';
 import { About, Contact, NotFound } from './pages/Info';
 import { Live } from './pages/Live';
@@ -285,6 +286,7 @@ function App() {
 
   const [section, id] = path.split('/').filter(Boolean).map(decodeURIComponent);
   const page = () => {
+    if (isFeaturePath(path)) return <FeaturePage path={path} isAdmin={signedIn} onNavigate={navigate} />;
     switch (section) {
       case 'live': return <Live />;
       case 'rankings': return <Rankings />;
@@ -304,7 +306,7 @@ function App() {
   return (
     <div className='site flex min-h-screen flex-col bg-ink text-fg'>
       <a href='#main' className='skip-link'>Skip to content</a>
-      <SiteHeader path={path} dark={darkMode} onToggleTheme={() => setDarkMode(v => !v)} account={account} />
+      <SiteHeader path={path} dark={darkMode} onToggleTheme={() => setDarkMode(v => !v)} account={account} search={<SiteSearch onNavigate={navigate} />} />
 
       <main id='main' tabIndex={-1} className='flex-1 outline-none'>
         {loadFailed && (

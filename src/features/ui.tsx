@@ -4,10 +4,10 @@ import { api } from '../lib/api';
 import { useFollowedTeams } from './follow';
 import type { Navigate, PublicMatch } from './types';
 
-export const panel = 'rounded-lg border border-line bg-panel';
-export const primaryButton = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-brand px-4 text-sm font-semibold text-white disabled:opacity-50';
-export const plainButton = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-line bg-panel px-4 text-sm font-semibold text-fg hover:bg-raised disabled:opacity-40';
-export const field = 'min-h-11 w-full min-w-0 rounded-lg border border-line bg-panel px-3 text-base text-fg';
+export const panel = 'rounded-xl bg-panel';
+export const primaryButton = 'button disabled:opacity-50';
+export const plainButton = 'button-quiet disabled:opacity-40';
+export const field = 'min-h-11 w-full min-w-0 rounded-lg border border-field bg-panel px-3 text-base text-fg';
 
 export function useLoad<T>(url: string | null, refreshMs = 0) {
   const [data, setData] = useState<T | null>(null);
@@ -29,7 +29,7 @@ export function useLoad<T>(url: string | null, refreshMs = 0) {
 }
 
 export function Heading({ title, children }: { title: string; children?: ReactNode }) {
-  return <div className='mb-6'><h1 className='font-display text-3xl text-fg sm:text-4xl'>{title}</h1>{children && <p className='mt-2 max-w-2xl text-base text-muted'>{children}</p>}</div>;
+  return <div className='mb-6'><h1 className='font-display text-4xl font-bold text-fg sm:text-5xl'>{title}</h1>{children && <p className='mt-2 max-w-2xl text-base text-muted'>{children}</p>}</div>;
 }
 
 export function Waiting({ failed, onRetry }: { failed: string; onRetry: () => void }) {
@@ -44,7 +44,7 @@ export function Nothing({ children }: { children: ReactNode }) {
 export function Logo({ name, url, size = 'h-8 w-8' }: { name: string; url?: string; size?: string }) {
   const [broken, setBroken] = useState(false);
   if (url && !broken) return <img src={url} alt='' onError={() => setBroken(true)} className={`${size} shrink-0 rounded-md object-cover`} />;
-  return <span aria-hidden='true' className={`${size} grid shrink-0 place-items-center rounded-md bg-raised text-xs font-bold text-muted`}>{name.slice(0, 2).toUpperCase()}</span>;
+  return <span aria-hidden='true' className={`${size} grid shrink-0 place-items-center rounded-md bg-violet text-xs font-bold text-white`}>{name.slice(0, 2).toUpperCase()}</span>;
 }
 
 export function FollowButton({ teamId, name }: { teamId: string; name: string }) {

@@ -9,17 +9,9 @@ import type { PageProps } from './types';
 
 export { SiteSearch } from './SiteSearch';
 
-// Menu order and labels for the pages in this folder.
-export const FEATURE_PAGES = [
-  { path: '/matches', label: 'Matches' },
-  { path: '/calendar', label: 'Calendar' },
-  { path: '/stats', label: 'Stats' },
-  { path: '/compare', label: 'Compare teams' },
-  { path: '/pick-and-ban', label: 'Pick and ban' },
-  { path: '/how-rankings-work', label: 'How rankings work' },
-];
+const PATHS = ['/matches', '/calendar', '/stats', '/compare', '/pick-and-ban', '/how-rankings-work'];
 
-export const isFeaturePath = (path: string) => FEATURE_PAGES.some(p => p.path === path) || /^\/matches\/[^/]+$/.test(path);
+export const isFeaturePath = (path: string) => PATHS.includes(path) || /^\/matches\/[^/]+$/.test(path);
 
 export function FeaturePage({ path, isAdmin, onNavigate }: PageProps & { path: string; isAdmin: boolean }) {
   const matchId = path.match(/^\/matches\/([^/]+)$/)?.[1];

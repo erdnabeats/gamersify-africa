@@ -48,9 +48,9 @@ export function MatchesPage({ onNavigate }: PageProps) {
     <div>
       <Heading title='Matches'>Fixtures, live games and results. Times are shown in your own time zone.</Heading>
       <div className='mb-5 flex flex-wrap items-center gap-3'>
-        <div role='group' aria-label='Show' className='flex w-full rounded-lg border border-line bg-panel p-1 sm:w-auto'>
+        <div role='group' aria-label='Show' className='flex w-full flex-wrap gap-2 sm:w-auto'>
           {(Object.keys(VIEWS) as View[]).map(v => (
-            <button key={v} type='button' aria-pressed={view === v} onClick={() => { setChosen(v); setLimit(PAGE); }} className={`min-h-11 flex-1 rounded-md px-4 text-sm font-semibold ${view === v ? 'bg-brand text-white' : 'text-muted hover:text-fg'}`}>{VIEWS[v]} {count(v)}</button>
+            <button key={v} type='button' aria-pressed={view === v} onClick={() => { setChosen(v); setLimit(PAGE); }} className='choice'>{VIEWS[v]} {count(v)}</button>
           ))}
         </div>
         <label className='w-full sm:w-64'><span className='sr-only'>Tournament</span>
@@ -63,7 +63,7 @@ export function MatchesPage({ onNavigate }: PageProps) {
         : !matches.length
           ? <Nothing>{view === 'live' ? 'No matches are being played right now.' : view === 'upcoming' ? 'No upcoming matches.' : 'No results yet.'}</Nothing>
           : groupByDay(matches.slice(0, limit)).map(([day, list]) => (
-            <section key={day} className='mb-6'><h2 className='mb-2 text-base font-semibold text-fg'>{day}</h2><div className={`${panel} overflow-hidden`}>{list.map(m => <MatchRow key={m.id} match={m} onNavigate={onNavigate} />)}</div></section>
+            <section key={day} className='mb-6'><h2 className='mb-2 text-base font-display font-bold text-fg'>{day}</h2><div className={`${panel} overflow-hidden`}>{list.map(m => <MatchRow key={m.id} match={m} onNavigate={onNavigate} />)}</div></section>
           ))}
       {matches.length > limit && <button type='button' onClick={() => setLimit(n => n + PAGE)} className={plainButton}>Show more matches</button>}
     </div>

@@ -15,7 +15,7 @@ export function StatsPage({ onNavigate }: PageProps) {
   const { totals, leaders } = data;
   const board = (title: string, list: Leader[], unit: (n: number) => string, note?: string) => (
     <section className={`${panel} min-w-0 p-5`}>
-      <h2 className='text-lg font-semibold text-fg'>{title}</h2>
+      <h2 className='text-lg font-display font-bold text-fg'>{title}</h2>
       {note && <p className='text-sm text-muted'>{note}</p>}
       {list.length ? <ol className='mt-3 divide-y divide-line'>{list.map(l => (
         <li key={l.teamId}><button type='button' onClick={() => onNavigate(`/teams/${l.teamId}`)} className='flex min-h-12 w-full items-center gap-3 py-2 text-left hover:bg-raised'>
@@ -28,7 +28,7 @@ export function StatsPage({ onNavigate }: PageProps) {
     <div>
       <Heading title='Stats and records'>Who is on top across every Gamersify tournament so far.</Heading>
       <dl className={`${panel} mb-6 flex flex-wrap gap-x-10 gap-y-4 p-5`}>
-        {([['Matches played', totals.matchesPlayed], ['Tournaments finished', totals.tournamentsFinished], ['Teams with results', totals.teamsWithResults], ['Players', totals.players]] as const).map(([label, value]) => <div key={label} className='flex flex-col-reverse'><dt className='text-sm text-muted'>{label}</dt><dd className='font-display text-3xl text-fg'>{value}</dd></div>)}
+        {([['Matches played', totals.matchesPlayed], ['Tournaments finished', totals.tournamentsFinished], ['Teams with results', totals.teamsWithResults], ['Players', totals.players]] as const).map(([label, value]) => <div key={label} className='flex flex-col-reverse'><dt className='text-sm text-muted'>{label}</dt><dd className='font-display text-3xl font-bold text-fg'>{value}</dd></div>)}
       </dl>
       {!totals.matchesPlayed && <div className='mb-6'><Nothing>Records will fill in as match results are saved.</Nothing></div>}
       <div className='gap-4 space-y-4 md:grid md:grid-cols-2 md:space-y-0'>
@@ -37,7 +37,7 @@ export function StatsPage({ onNavigate }: PageProps) {
         {board('Most wins', leaders.wins, plural('win', 'wins'))}
         {board('Best win rate', leaders.winRate, n => `${n}%`, `Teams with at least ${data.minMatchesForWinRate} matches`)}
       </div>
-      {data.biggestWins.length > 0 && <section className='mt-8'><h2 className='mb-2 text-lg font-semibold text-fg'>Biggest wins</h2><div className={`${panel} overflow-hidden`}>{data.biggestWins.map(m => <MatchRow key={m.id} match={m} onNavigate={onNavigate} />)}</div></section>}
+      {data.biggestWins.length > 0 && <section className='mt-8'><h2 className='mb-2 text-lg font-display font-bold text-fg'>Biggest wins</h2><div className={`${panel} overflow-hidden`}>{data.biggestWins.map(m => <MatchRow key={m.id} match={m} onNavigate={onNavigate} />)}</div></section>}
       <button type='button' onClick={() => onNavigate('/compare')} className={`${plainButton} mt-6`}>Compare two teams</button>
     </div>
   );
