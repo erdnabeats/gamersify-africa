@@ -109,10 +109,11 @@ test('light mode makes the header, first screen and footer light, from the first
   await page.addInitScript(() => localStorage.setItem('gamersify_theme', 'light'));
   await page.goto('/', { waitUntil: 'commit' });
   await expect(page.locator('html')).toHaveClass(/light/);
-  const colours = await page.locator('header, main > section:first-child, footer').evaluateAll(parts => parts.map(part => {
+  const parts = page.locator('header, main > section:first-child, footer');
+  await expect(parts).toHaveCount(3);
+  const colours = await parts.evaluateAll(parts => parts.map(part => {
     const [r, g, b] = getComputedStyle(part).backgroundColor.match(/\d+/g)!.map(Number);
     return Math.min(r, g, b);
   }));
-  expect(colours).toHaveLength(3);
   for (const darkest of colours) expect(darkest).toBeGreaterThan(200);
 });
