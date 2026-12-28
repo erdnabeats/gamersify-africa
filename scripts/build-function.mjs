@@ -9,7 +9,9 @@ const here = file => path.resolve(import.meta.dirname, '../backend/supabase', fi
 const banner = `
 import { createRequire as __createRequire } from 'node:module';
 import { Buffer } from 'node:buffer';
+import { clearImmediate, clearInterval, clearTimeout, setImmediate, setInterval, setTimeout } from 'node:timers';
 import __process from 'node:process';
+const global = globalThis;
 const require = __createRequire(import.meta.url);
 const __dirname = '/';
 const __filename = '/index.js';
