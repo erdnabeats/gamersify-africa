@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { api } from '../lib/api';
-import { splitColors, versusColors } from '../lib/team-colors';
+import { versusColors } from '../lib/team-colors';
 import { POINTS, possibleScores, type Score, type Standing } from '../../backend/features/prediction-rules';
 import { FanForm, useFan } from './fan';
+import { FanTable } from './FanTable';
 import { formatDay, formatTime, Heading, Logo, Nothing, panel, plainButton, useLoad, Waiting } from './ui';
 import type { PageProps, PublicMatch } from './types';
 
@@ -44,14 +45,10 @@ function OpenMatch({ item, onPick }: { item: Open; onPick: (score: Score) => voi
 function Leaderboard({ fanId }: { fanId?: string }) {
   const [period, setPeriod] = useState<'month' | 'all'>('month');
   const { data, failed, reload } = useLoad<{ top: Standing[]; me: Standing | null }>(`/api/public/predictions/leaderboard?period=${period}`);
-  const line = (r: Standing) => <li key={r.fanId} className={`flex items-center gap-4 px-4 py-3 ${r.fanId === fanId ? 'bg-raised' : ''}`}><span className='w-8 font-display text-lg font-bold text-muted'>{r.rank}</span><span className='min-w-0 flex-1'><strong className='block truncate text-fg'>{r.name}{r.fanId === fanId && ' (you)'}</strong><span className='text-sm text-muted'>{r.exact} exact of {r.played}</span></span><strong className='text-lg text-fg'>{r.points}</strong></li>;
+  const row = (r: Standing) => ({ ...r, note: `${r.exact} exact of ${r.played}` });
   return <>
     <div role='group' aria-label='Period' className='mb-4 flex flex-wrap gap-2'>{([['month', 'This month'], ['all', 'All time']] as const).map(([k, v]) => <button key={k} type='button' aria-pressed={period === k} onClick={() => setPeriod(k)} className='choice'>{v}</button>)}</div>
-    {!data ? <Waiting failed={failed} onRetry={reload} /> : !data.top.length ? <Nothing>No points yet. The table fills in after the next result.</Nothing> : <>
-      {data.top.length > 2 && <ol aria-label='Top three' className='podium mx-auto mb-4 max-w-3xl'>{data.top.slice(0, 3).map((r, i) => <li key={r.fanId} className={`podium-${i + 1}`}><b className='mb-3 block px-1 text-center text-sm text-fg wrap-anywhere sm:text-xl'>{r.name}{r.fanId === fanId && ' (you)'}</b><span className='podium-step' style={{ background: splitColors(r.name, 160, 62) }}><b className='font-display text-4xl leading-none font-black sm:text-8xl'><span className='sr-only'>Rank </span>{r.rank}</b><span className='text-center text-sm font-semibold sm:text-base'><b className='block font-display text-sm whitespace-nowrap tabular-nums sm:text-2xl'>{r.points} {r.points === 1 ? 'pt' : 'pts'}</b><span className='sr-only sm:not-sr-only'>{r.exact} exact of {r.played}</span></span></span></li>)}</ol>}
-      {data.top.length !== 3 && <ol className={`${panel} divide-y divide-line overflow-hidden`}>{data.top.slice(data.top.length > 2 ? 3 : 0).map(line)}</ol>}
-      {data.me && !data.top.some(r => r.fanId === data.me!.fanId) && <ol className={`${panel} mt-3 overflow-hidden`}>{line(data.me)}</ol>}
-    </>}
+    {!data ? <Waiting failed={failed} onRetry={reload} /> : <FanTable top={data.top.map(row)} me={data.me && row(data.me)} fanId={fanId} empty='No points yet. The table fills in after the next result.' />}
   </>;
 }
 

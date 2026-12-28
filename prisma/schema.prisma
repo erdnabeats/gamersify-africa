@@ -1,5 +1,5 @@
 generator client {
-  provider = "prisma-client-js"
+  provider      = "prisma-client-js"
   // Supabase limits the size of the API, and the default build is twice as large.
   compilerBuild = "small"
 }
@@ -75,23 +75,24 @@ model Team {
 }
 
 model Player {
-  id                 String    @id @default(cuid())
-  playerId           String    @unique
+  id                 String            @id @default(cuid())
+  playerId           String            @unique
   teamId             String?
   teamName           String?
   inGameName         String
   realName           String?
   role               String
   country            String?
-  status             String    @default("active")
+  status             String            @default("active")
   photoPath          String?
-  verificationStatus String    @default("unverified")
+  verificationStatus String            @default("unverified")
   verificationReason String?
   verifiedAt         DateTime?
-  createdAt          DateTime  @default(now())
-  updatedAt          DateTime  @updatedAt
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
   deletedAt          DateTime?
-  team               Team?     @relation(fields: [teamId], references: [id])
+  team               Team?             @relation(fields: [teamId], references: [id])
+  matchStats         PlayerMatchStat[]
 
   @@index([teamId])
   @@index([inGameName])
@@ -148,6 +149,7 @@ model Tournament {
   pointEvents          PointEvent[]
   pointLedger          PointLedger[]
   payouts              PrizePayout[]
+  squads               FantasySquad[]
   registrations        TournamentRegistration[]
   season               Season?                  @relation(fields: [seasonId], references: [id])
 
@@ -178,9 +180,9 @@ model TournamentRegistration {
 }
 
 model Match {
-  id               String     @id @default(cuid())
+  id               String            @id @default(cuid())
   tournamentId     String
-  bracket          String     @default("winners")
+  bracket          String            @default("winners")
   round            Int
   roundName        String
   slot             Int
@@ -190,23 +192,23 @@ model Match {
   teamBId          String?
   teamAName        String?
   teamBName        String?
-  scoreA           Int        @default(0)
-  scoreB           Int        @default(0)
+  scoreA           Int               @default(0)
+  scoreB           Int               @default(0)
   winnerId         String?
-  status           String     @default("scheduled")
-  bestOf           Int        @default(3)
-  roomId           String?    @map("lobbyId")
-  roomPassword     String?    @map("lobbyPassword")
+  status           String            @default("scheduled")
+  bestOf           Int               @default(3)
+  roomId           String?           @map("lobbyId")
+  roomPassword     String?           @map("lobbyPassword")
   serverRegion     String?
   streamUrl        String?
   checkInDeadline  DateTime?
-  teamAReady       Boolean    @default(false)
-  teamBReady       Boolean    @default(false)
-  technicalPause   Boolean    @default(false)
+  teamAReady       Boolean           @default(false)
+  teamBReady       Boolean           @default(false)
+  technicalPause   Boolean           @default(false)
   pauseReason      String?
   mapResults       Json?
   notes            String?
-  resultVersion    Int        @default(0)
+  resultVersion    Int               @default(0)
   refereeEmail     String?
   refereeNotes     String?
   scheduledAt      DateTime?
@@ -222,15 +224,16 @@ model Match {
   loserTargetSlot  Int?
   sourceType       String?
   sourceRound      Int?
-  createdAt        DateTime   @default(now())
-  updatedAt        DateTime   @updatedAt
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
   deletedAt        DateTime?
   disputes         Dispute[]
   predictions      Prediction[]
-  teamA            Team?      @relation("TeamAMatches", fields: [teamAId], references: [id])
-  teamB            Team?      @relation("TeamBMatches", fields: [teamBId], references: [id])
-  tournament       Tournament @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
-  winner           Team?      @relation("MatchWinners", fields: [winnerId], references: [id])
+  playerStats      PlayerMatchStat[]
+  teamA            Team?             @relation("TeamAMatches", fields: [teamAId], references: [id])
+  teamB            Team?             @relation("TeamBMatches", fields: [teamBId], references: [id])
+  tournament       Tournament        @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  winner           Team?             @relation("MatchWinners", fields: [winnerId], references: [id])
 
   @@index([tournamentId])
   @@index([teamAId])
@@ -290,20 +293,20 @@ model PointLedger {
 }
 
 model AdminUser {
-  id                String    @id @default(cuid())
-  email             String    @unique
-  passwordHash      String?
-  name              String?
-  role              String
-  teamId            String?
-  requestedTeamName String?
-  status            String?
-  message           String?
-  active            Boolean   @default(true)
-  scope             String?
-  createdAt         DateTime  @default(now())
-  updatedAt         DateTime  @updatedAt
-  deletedAt         DateTime?
+  id                     String    @id @default(cuid())
+  email                  String    @unique
+  passwordHash           String?
+  name                   String?
+  role                   String
+  teamId                 String?
+  requestedTeamName      String?
+  status                 String?
+  message                String?
+  active                 Boolean   @default(true)
+  scope                  String?
+  createdAt              DateTime  @default(now())
+  updatedAt              DateTime  @updatedAt
+  deletedAt              DateTime?
   passwordResetTokenHash String?
   passwordResetExpiresAt DateTime?
 
@@ -516,19 +519,21 @@ model Notification {
 }
 
 model Fan {
-  id             String       @id @default(cuid())
-  email          String       @unique
+  id             String         @id @default(cuid())
+  email          String         @unique
   passwordHash   String
   displayName    String
   // Lower-case copy, so two fans cannot use the same name in different case.
-  nameKey        String       @unique
+  nameKey        String         @unique
   resetTokenHash String?
   resetExpiresAt DateTime?
-  createdAt      DateTime     @default(now())
-  updatedAt      DateTime     @updatedAt
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
   sessions       FanSession[]
   predictions    Prediction[]
   votes          AwardVote[]
+  squads         FantasySquad[]
+  posts          BoardPost[]
 
   @@map("codm_fans")
 }
@@ -588,6 +593,22 @@ model AwardVote {
   @@map("codm_award_votes")
 }
 
+model OrganiserApplication {
+  id        String   @id @default(cuid())
+  name      String
+  email     String
+  phone     String   @default("")
+  eventName String
+  startDate String   @default("")
+  teams     Int
+  details   String   @default("")
+  status    String   @default("new")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("codm_organiser_applications")
+}
+
 // Waiting for an owner to answer. Accepting one turns it into an AdminUser.
 model AdminApplication {
   id        String   @id @default(cuid())
@@ -599,6 +620,61 @@ model AdminApplication {
   createdAt DateTime @default(now())
 
   @@map("codm_admin_applications")
+}
+
+// What one player did in one match, for one map mode.
+model PlayerMatchStat {
+  id       String @id @default(cuid())
+  matchId  String
+  playerId String
+  teamId   String
+  mode     String
+  maps     Int
+  kills    Int
+  deaths   Int
+  assists  Int    @default(0)
+  match    Match  @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  player   Player @relation(fields: [playerId], references: [id], onDelete: Cascade)
+
+  @@unique([matchId, playerId, mode])
+  @@index([playerId])
+  @@map("codm_player_match_stats")
+}
+
+// Five players a fan picked for one tournament.
+model FantasySquad {
+  id           String     @id @default(cuid())
+  fanId        String
+  tournamentId String
+  playerIds    String[]
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+  fan          Fan        @relation(fields: [fanId], references: [id], onDelete: Cascade)
+  tournament   Tournament @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+
+  @@unique([fanId, tournamentId])
+  @@index([tournamentId])
+  @@map("codm_fantasy_squads")
+}
+
+// A player looking for a team, a team looking for players, or a team looking for a practice match.
+model BoardPost {
+  id        String    @id @default(cuid())
+  fanId     String
+  kind      String
+  title     String
+  role      String    @default("")
+  country   String    @default("")
+  details   String    @default("")
+  contact   String
+  playAt    DateTime?
+  expiresAt DateTime
+  createdAt DateTime  @default(now())
+  fan       Fan       @relation(fields: [fanId], references: [id], onDelete: Cascade)
+
+  @@index([expiresAt])
+  @@index([fanId])
+  @@map("codm_board_posts")
 }
 
 // Someone who asked for news by email. They need no account; `token` in each
