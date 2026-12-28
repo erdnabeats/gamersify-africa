@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import { emailBody, sendEmail, siteLink } from '../lib/email';
 import { error, json, type RouteContext } from '../lib/http';
 import { prisma } from '../lib/prisma-db';
 import { isStaffRole, STAFF_ROLES, staffRoleList } from '../lib/staff';
@@ -17,12 +18,13 @@ const text = (value: unknown, max: number) => String(value ?? '').trim().slice(0
 const BAD_ROLE = 'Choose one of the admin roles.';
 
 // Emails do not send yet, so the owner passes this link on. It lets the new
-// admin choose a password once. Only its hash is stored.
-function newLink(email: string) {
+// admin or team manager choose a password once. Only its hash is stored.
+export function newLink(email: string, account: 'admin' | 'manager' = 'admin') {
   const token = crypto.randomBytes(32).toString('hex');
   const base = String(process.env.APP_BASE_URL || 'http://localhost').replace(/\/+$/, '');
   return {
-    link: `${base}/?${new URLSearchParams({ resetPassword: token, email, account: 'admin' })}`,
+    link: `${base}/?${new URLSearchParams({ resetPassword: token, email, account })}`,
+    days: LINK_DAYS,
     stored: {
       passwordResetTokenHash: crypto.createHash('sha256').update(token).digest('hex'),
       passwordResetExpiresAt: new Date(Date.now() + LINK_DAYS * DAY),
@@ -53,6 +55,19 @@ export function staffRoutes({ adminOnly, audit, rateLimit, owners }: Options): R
       if (!rateLimit(`admin-application:${req.headers['x-real-ip'] || req.socket.remoteAddress || ''}`, 5, DAY)) return error('Too many applications from this connection today. Try again tomorrow.', 429);
       const { count } = await prisma.adminApplication.createMany({ data, skipDuplicates: true });
       if (!count) return error('We already have an application from this email address. We will be in touch.', 409);
+      // The application is saved and listed under Admins, so a failed email must not fail it.
+      const sent = await Promise.allSettled(owners.map(to => sendEmail({
+        to,
+        replyTo: data.email,
+        subject: `New admin application from ${data.name}`,
+        ...emailBody({
+          title: 'New admin application',
+          paragraphs: [`${data.name} would like to be a ${data.role}.`, `Email: ${data.email}`, ...(data.phone ? [`Phone or WhatsApp: ${data.phone}`] : []), data.about],
+          action: { label: 'Review the application', url: siteLink('/admin') },
+          footer: 'You get this because you are a Gamersify owner. Accept or decline it under Admins.',
+        }),
+      })));
+      for (const result of sent) if (result.status === 'rejected') console.error('[EMAIL] Admin application:', result.reason);
       return json({ ok: true }, 201);
     }],
 

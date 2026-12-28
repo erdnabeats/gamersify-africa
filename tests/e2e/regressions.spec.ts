@@ -54,11 +54,11 @@ test('brackets show team names and readable dates', async ({ page }) => {
 
 test('a signed-in admin stays in the control room after a reload', async ({ page }) => {
   const user = { id: 'u', email: 'admin@example.test', role: 'Super Admin', sections: ['overview'] };
-  await mockApi(page, { '/api/auth/me': { user, authenticated: true }, '/api/admin/me': { user } });
+  await mockApi(page, { '/api/auth/me': { user, authenticated: true }, '/api/admin/me': { user }, '/api/admin/dashboard': { counts: { teams: 2, tournaments: 1, matches: 1, openMatches: 1, tiers: 2 }, attention: {}, upcomingTournaments: [], recentActivity: [] } });
   await page.goto('/');
   await page.locator('header').getByRole('button', { name: 'Admin', exact: true }).click();
   await page.reload();
-  await expect(page.locator('main')).toContainText(/Gamersify Africa \/ Operations/i);
+  await expect(page.getByRole('heading', { level: 1, name: 'Overview' })).toBeVisible();
 });
 
 test('failed requests show a notice instead of placeholder teams', async ({ page }) => {

@@ -1,3 +1,5 @@
+import type { AdminSection } from './types';
+
 export type NavItem = { path: string; label: string };
 
 // Always visible in the desktop header.
@@ -15,6 +17,7 @@ export const moreNav: { title: string; items: NavItem[] }[] = [
     { path: '/predictions', label: 'Predictions' },
     { path: '/awards', label: 'Awards' },
     { path: '/account', label: 'Fan account' },
+    { path: '/email-updates', label: 'Email updates' },
   ] },
   { title: 'Matches and stats', items: [
     { path: '/matches', label: 'Matches' },
@@ -34,6 +37,35 @@ export const moreNav: { title: string; items: NavItem[] }[] = [
   ] },
 ];
 
+// The admin menu. The server decides which sections each admin role can open.
+export const adminNav: { title: string; items: { id: AdminSection; label: string; about: string }[] }[] = [
+  { title: '', items: [
+    { id: 'overview', label: 'Overview', about: 'What needs doing now, and what is coming up.' },
+  ] },
+  { title: 'Competition', items: [
+    { id: 'tournaments', label: 'Tournaments', about: 'Create events, register teams and draw brackets.' },
+    { id: 'matches', label: 'Matches', about: 'Enter results, and set match times and stream links.' },
+    { id: 'disputes', label: 'Disputes', about: 'Problems that team managers have raised about a match.' },
+    { id: 'integrity', label: 'Integrity', about: 'Check teams and players, record sanctions and keep match evidence.' },
+    { id: 'seasons', label: 'Seasons', about: 'Group tournaments so rankings can be shown by season.' },
+    { id: 'settings', label: 'Ranking points', about: 'How many points each finish is worth.' },
+  ] },
+  { title: 'Teams and people', items: [
+    { id: 'teams', label: 'Teams', about: 'Team profiles, rosters and tiers.' },
+    { id: 'managers', label: 'Team managers', about: 'Accounts that let a manager look after their own team.' },
+    { id: 'admins', label: 'Admins', about: 'Who can work in this admin area, and what they can do.' },
+  ] },
+  { title: 'News and partners', items: [
+    { id: 'transfers', label: 'Transfer news', about: 'Write and publish player moves and signings.' },
+    { id: 'commercial', label: 'Prizes and sponsors', about: 'Record prize payouts and keep sponsor details.' },
+  ] },
+  { title: 'Records', items: [
+    { id: 'audit', label: 'Activity and exports', about: 'What admins have changed, and spreadsheets to download.' },
+  ] },
+];
+
+export const adminPath = (section: AdminSection, id = '') => `/admin${section === 'overview' ? '' : `/${section}`}${id && `/${id}`}`;
+
 const otherTitles: NavItem[] = [
   { path: '/admin', label: 'Admin control room' },
   { path: '/manager', label: 'Team Manager portal' },
@@ -43,6 +75,8 @@ const otherTitles: NavItem[] = [
 export const isCurrent = (path: string, item: string) => path === item || path.startsWith(`${item}/`);
 
 export function pageTitle(path: string) {
+  const adminItem = adminNav.flatMap(group => group.items).find(entry => entry.id !== 'overview' && isCurrent(path, adminPath(entry.id)));
+  if (adminItem) return `${adminItem.label}, Admin | Gamersify`;
   const items = [...primaryNav, ...moreNav.flatMap(group => group.items), ...otherTitles];
   const item = items.find(entry => isCurrent(path, entry.path));
   return item ? `${item.label} | Gamersify` : 'Gamersify | CODM Esports Tournament Arena';

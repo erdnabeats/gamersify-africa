@@ -1,6 +1,7 @@
 import { ArrowRightIcon } from '../components/icons';
 import { useState } from 'react';
 import { Choices, Empty, Loading, PageHead } from '../components/ui';
+import { EmailUpdatesLink } from '../features/EmailUpdatesPage';
 import { formatNewsDate } from '../lib/format';
 import type { TransferNews } from '../lib/types';
 
@@ -12,6 +13,7 @@ export function News({ news, loading }: { news: TransferNews[]; loading: boolean
     <div>
       <PageHead title='Transfer news' subtitle='Player moves, signings and roster changes.'>
         {categories.length > 1 && <Choices label='Category' value={filter} onChange={setFilter} options={[['All', 'All'], ...categories.map(c => [c, c.charAt(0).toUpperCase() + c.slice(1)] as [string, string])]} />}
+        <EmailUpdatesLink />
       </PageHead>
       {visible.length ? (
         <div className='grid items-start gap-4 lg:grid-cols-2'>
