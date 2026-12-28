@@ -1,6 +1,4 @@
 @import "tailwindcss";
-@import "@fontsource-variable/quicksand";
-@import "@fontsource-variable/onest";
 
 /* Quicksand shares the logo's round stroke ends and circular G. Onest is the
    quieter text face, and stays clear at small sizes. */
