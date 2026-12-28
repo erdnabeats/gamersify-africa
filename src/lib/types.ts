@@ -56,7 +56,7 @@ export type Match = {
   mapResults?: { mode: string; teamAWins: number; teamBWins: number }[] | null;
 };
 export type Tier = { id: string; name: string; maxTeams: number; active: boolean };
-export type AdminSection = 'overview' | 'teams' | 'tournaments' | 'matches' | 'transfers' | 'seasons' | 'settings' | 'managers' | 'admins' | 'disputes' | 'commercial' | 'integrity' | 'audit';
+export type AdminSection = 'overview' | 'teams' | 'tournaments' | 'solo' | 'matches' | 'transfers' | 'seasons' | 'settings' | 'managers' | 'admins' | 'disputes' | 'commercial' | 'integrity' | 'audit';
 export type TransferNews = { id: string; title: string; slug: string; summary: string; body: string; category: string; status: string; playerName: string; fromTeam: string; toTeam: string; publishedAt: string; createdAt: string; };
 export type Dashboard = { counts: { teams: number; tournaments: number; matches: number; openMatches: number; tiers: number }; attention: Partial<Record<AdminSection, number>>; upcomingTournaments: Tournament[]; recentActivity: AuditLog[] };
 export type AuditLog = { id: string; action: string; entity: string; entityId: string; adminEmail: string; reason?: string; timestamp: string };

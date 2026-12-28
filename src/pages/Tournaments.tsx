@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { BackLink, Bracket, Choices, Empty, Loading, PageHead, SectionHead, Status, TeamAvatar } from '../components/ui';
 import { Countdown, TournamentPoster, Versus } from '../components/match-night';
-import { Facts } from '../components/page-parts';
+import { Facts, TournamentKinds } from '../components/page-parts';
 import { EmailUpdatesLink } from '../features/EmailUpdatesPage';
 import { api } from '../lib/api';
 import { formatDateTime, inPlayOrder, withTeamNames, withTier } from '../lib/format';
@@ -27,6 +27,7 @@ export function Tournaments({ tournaments, teams, loading }: { tournaments: Tour
 
   return (
     <div>
+      <TournamentKinds current='/tournaments' />
       <PageHead title='Tournaments' subtitle='Enter an open event, follow one in progress, or look up past results.'>
         <Choices label='Stage' value={stage} onChange={setStage} options={[['all', 'All'], ['open', 'Open to enter'], ['playing', 'In progress'], ['finished', 'Finished']]} />
         <EmailUpdatesLink />

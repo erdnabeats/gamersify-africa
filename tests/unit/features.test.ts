@@ -5,6 +5,7 @@ import { newsContent, rankingsContent, sameStandings, standings, updateEmail, wi
 import { parseSender } from '../../backend/lib/email';
 import { buildStats, headToHead, teamRecord, toPublicMatches } from '../../backend/features/match-stats';
 import { isOpen, leaderboard, pointsFor, possibleScores } from '../../backend/features/prediction-rules';
+import { buildBracket, mapsForRound, readMaps, readResult, roundName } from '../../backend/features/solo-rules';
 import { buildVeto, DEFAULT_POOLS, playVeto } from '../../src/features/veto';
 
 const teams = [{ id: 'a', name: 'Alpha' }, { id: 'b', name: 'Bravo' }];
@@ -114,4 +115,44 @@ test('emails escape what people typed and carry the link to stop them', () => {
 test('the sender can have a name or be an address alone', () => {
   assert.deepEqual(parseSender('Gamersify <hi@example.test>'), { name: 'Gamersify', email: 'hi@example.test' });
   assert.deepEqual(parseSender('hi@example.test'), { name: 'Gamersify Africa', email: 'hi@example.test' });
+});
+
+test('a solo bracket takes any number of players and spreads the byes', () => {
+  for (let count = 2; count <= 70; count++) {
+    const players = Array.from({ length: count }, (_, i) => `p${i}`);
+    const matches = buildBracket(players);
+    const rounds = Math.max(...matches.map(m => m.round));
+    const byes = matches.filter(m => m.status === 'bye');
+    // Everyone but the champion loses once.
+    assert.equal(matches.length - byes.length, count - 1);
+    assert.equal(byes.length, 2 ** rounds - count);
+    const first = matches.filter(m => m.round === 1).flatMap(m => [m.playerAId, m.playerBId]).filter(Boolean);
+    assert.deepEqual([...first].sort(), [...players].sort());
+    for (const bye of byes) {
+      const next = matches.find(m => m.round === 2 && m.slot === Math.floor(bye.slot / 2))!;
+      assert.equal(bye.slot % 2 ? next.playerBId : next.playerAId, bye.winnerId);
+    }
+  }
+  assert.deepEqual([1, 2, 3, 4, 5].map(round => roundName(round, 5)), ['Round of 32', 'Round of 16', 'Quarter-final', 'Semi-final', 'Final']);
+});
+
+test('solo map lists must be odd, and later rounds can have their own', () => {
+  const list = (...names: string[]) => names.map(map => ({ map, mode: '' }));
+  assert.match(readMaps({ every: list('Rust', 'Crash') }) as string, /odd number/);
+  assert.match(readMaps({ every: list('Rust', ' ', 'Crash') }) as string, /Name every map/);
+  assert.match(readMaps({ every: [] }) as string, /at least one/);
+  const maps = readMaps({ every: list('Rust'), final: list('Rust', 'Crash', 'Raid') });
+  assert.ok(typeof maps !== 'string');
+  assert.deepEqual([1, 2, 3].map(round => mapsForRound(maps, round, 3).length), [1, 1, 3]);
+});
+
+test('a solo result ends when a player has most of the maps', () => {
+  const maps = ['Rust', 'Crash', 'Raid'].map(map => ({ map, mode: '' }));
+  const result = readResult(maps, [[20, 10], [5, 20], [20, 19]]);
+  assert.ok(typeof result !== 'string');
+  assert.deepEqual([result.scoreA, result.scoreB, result.results[1].map], [2, 1, 'Crash']);
+  assert.match(readResult(maps, [[20, 10], [20, 5], [20, 1]]) as string, /already won after map 2/);
+  assert.match(readResult(maps, [[20, 10]]) as string, /needs 2 maps/);
+  assert.match(readResult(maps, [[20, 20]]) as string, /level/);
+  assert.match(readResult(maps, [[20, null]]) as string, /both scores for map 1/);
 });

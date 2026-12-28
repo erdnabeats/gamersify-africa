@@ -1,5 +1,17 @@
 import { SearchIcon } from './icons';
 import type { ReactNode } from 'react';
+import { Link } from '../lib/router';
+
+// The kinds of tournament, each on its own page.
+const kinds: [string, string][] = [['/tournaments', 'Teams'], ['/solo', 'Solo 1v1']];
+
+export function TournamentKinds({ current }: { current: string }) {
+  return (
+    <nav aria-label='Kind of tournament' className='mb-6 flex gap-2 overflow-x-auto p-0.5'>
+      {kinds.map(([path, label]) => <Link key={path} to={path} aria-current={path === current ? 'page' : undefined} className='choice inline-flex shrink-0 items-center'>{label}</Link>)}
+    </nav>
+  );
+}
 
 // A row of figures about one team, player or tournament.
 export function Facts({ items }: { items: [string, ReactNode][] }) {

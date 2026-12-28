@@ -6,7 +6,7 @@ export const OWNER_ROLE = 'Super Admin';
 export const STAFF_ROLES: Record<string, { summary: string; sections: string[] }> = {
   'Tournament Admin': {
     summary: 'Runs competitions: teams, tournaments, matches, disputes, player checks and news.',
-    sections: ['overview', 'teams', 'tournaments', 'matches', 'transfers', 'disputes', 'integrity'],
+    sections: ['overview', 'teams', 'tournaments', 'solo', 'matches', 'transfers', 'disputes', 'integrity'],
   },
   'Match Admin': {
     summary: 'Enters scores, sets match times and stream links, and settles disputes.',
@@ -22,7 +22,7 @@ export const STAFF_ROLES: Record<string, { summary: string; sections: string[] }
   },
 };
 
-export const OWNER_SECTIONS = ['overview', 'teams', 'tournaments', 'matches', 'transfers', 'seasons', 'settings', 'managers', 'admins', 'disputes', 'commercial', 'integrity', 'audit'];
+export const OWNER_SECTIONS = ['overview', 'teams', 'tournaments', 'solo', 'matches', 'transfers', 'seasons', 'settings', 'managers', 'admins', 'disputes', 'commercial', 'integrity', 'audit'];
 
 export const isStaffRole = (role: unknown): role is string => typeof role === 'string' && Object.hasOwn(STAFF_ROLES, role);
 export const sectionsFor = (role: unknown) => (role === OWNER_ROLE ? OWNER_SECTIONS : isStaffRole(role) ? STAFF_ROLES[role].sections : []);

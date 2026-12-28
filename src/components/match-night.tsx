@@ -99,18 +99,21 @@ export function Countdown({ to }: { to: string }) {
   );
 }
 
-function Slots({ taken, size }: { taken: number; size: number }) {
+function Slots({ taken, size, unit }: { taken: number; size: number; unit: string }) {
   const left = Math.max(0, size - taken);
   return (
     <span className='block'>
-      <span className='flex justify-between gap-3 text-sm font-semibold'><span>{taken} of {size} teams in</span>{left > 0 && <span>{left} {left === 1 ? 'place' : 'places'} left</span>}</span>
+      <span className='flex justify-between gap-3 text-sm font-semibold'><span>{taken} of {size} {unit} in</span>{left > 0 && <span>{left} {left === 1 ? 'place' : 'places'} left</span>}</span>
       <span className='mt-2 block h-2 overflow-hidden rounded-full bg-black/35'><span className='block h-full rounded-full bg-white' style={{ width: `${Math.min(100, (taken / size) * 100)}%` }} /></span>
     </span>
   );
 }
 
 // Every tournament gets its own poster, coloured from its name.
-export function TournamentPoster({ tournament: t, feature = false }: { tournament: Tournament; feature?: boolean }) {
+type PosterEvent = Pick<Tournament, 'id' | 'name' | 'status' | 'format' | 'bracketSize'> & { date: string | null; participants?: unknown[] };
+
+// `to` and `unit` are for events that players enter alone, which have pages of their own.
+export function TournamentPoster({ tournament: t, feature = false, to = `/tournaments/${t.id}`, unit = 'teams' }: { tournament: PosterEvent; feature?: boolean; to?: string; unit?: string }) {
   const date = t.date ? new Date(t.date) : null;
   const dated = date && !Number.isNaN(date.getTime()) ? date : null;
   const art = (
@@ -142,11 +145,11 @@ export function TournamentPoster({ tournament: t, feature = false }: { tournamen
             <p className='mt-3 font-semibold'>{t.format}{dated ? `, starts ${dated.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}` : ''}</p>
           </div>
           <div className='space-y-6'>
-            {dated && <Countdown to={t.date} />}
-            <Slots taken={t.participants?.length || 0} size={t.bracketSize} />
+            {dated && <Countdown to={t.date!} />}
+            <Slots taken={t.participants?.length || 0} size={t.bracketSize} unit={unit} />
             <div className='flex flex-wrap gap-3'>
               {openTo.includes(t.status) && <Link to='/manager' className='button button-light'>Enter your team</Link>}
-              <Link to={`/tournaments/${t.id}`} className='button-quiet border-white/70'>See the tournament</Link>
+              <Link to={to} className='button-quiet border-white/70'>See the tournament</Link>
             </div>
           </div>
         </div>
@@ -154,13 +157,13 @@ export function TournamentPoster({ tournament: t, feature = false }: { tournamen
     );
   }
   return (
-    <Link to={`/tournaments/${t.id}`} style={style} className='poster on-brand flex min-h-80 flex-col justify-between gap-8 p-6'>
+    <Link to={to} style={style} className='poster on-brand flex min-h-80 flex-col justify-between gap-8 p-6'>
       {art}
       <span className='relative block'>{heading}</span>
       <span className='relative block'>
         <b className='block font-display text-2xl leading-tight font-extrabold wrap-anywhere'>{t.name}</b>
         <span className='mt-2 mb-5 block font-semibold'>{t.format}</span>
-        <Slots taken={t.participants?.length || 0} size={t.bracketSize} />
+        <Slots taken={t.participants?.length || 0} size={t.bracketSize} unit={unit} />
       </span>
     </Link>
   );

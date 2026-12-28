@@ -28,6 +28,9 @@ export const TABLES = {
   adminApplications: 'codm_admin_applications',
   emailSubscribers: 'codm_email_subscribers',
   emailNotices: 'codm_email_notices',
+  soloTournaments: 'codm_solo_tournaments',
+  soloPlayers: 'codm_solo_players',
+  soloMatches: 'codm_solo_matches',
 } as const;
 
 export const DEFAULT_SETTINGS = {

@@ -5,6 +5,7 @@ import { emailRoutes } from './email-routes';
 import { fanAuthRoutes, type RateLimit, type SendReset } from './fan-auth';
 import { fanRoutes } from './fan-routes';
 import { buildCalendar } from './ics';
+import { soloRoutes } from './solo-routes';
 import { staffRoutes } from './staff-routes';
 import { buildStats, headToHead, teamRecord, toPublicMatches } from './match-stats';
 
@@ -36,6 +37,7 @@ export function featureRoutes({ adminOnly, staffOnly, owners, audit, rateLimit, 
     ...fanAuthRoutes(rateLimit, sendReset),
     ...emailRoutes(rateLimit),
     ...staffRoutes({ adminOnly, audit, rateLimit, owners }),
+    ...soloRoutes({ staffOnly, audit, rateLimit }),
     ...fanRoutes({ adminOnly: staffOnly('Tournament Admin', 'News Editor'), audit, publicMatches: async () => (await loadMatches()).matches }),
 
     'GET /api/public/matches': [async () => {

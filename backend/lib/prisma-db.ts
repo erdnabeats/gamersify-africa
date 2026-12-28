@@ -47,6 +47,9 @@ const MODEL_MAP: Record<string, string> = {
   codm_admin_applications: 'adminApplication',
   codm_email_subscribers: 'emailSubscriber',
   codm_email_notices: 'emailNotice',
+  codm_solo_tournaments: 'soloTournament',
+  codm_solo_players: 'soloPlayer',
+  codm_solo_matches: 'soloMatch',
 };
 
 function model(table: string): any {

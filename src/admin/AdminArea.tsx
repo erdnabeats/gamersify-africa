@@ -17,15 +17,16 @@ import { News } from './News';
 import { Overview } from './Overview';
 import { RankingPoints } from './RankingPoints';
 import { Seasons } from './Seasons';
+import { Solo } from './Solo';
 import { Teams } from './Teams';
 import { Tournaments } from './Tournaments';
 
 const icons: Record<AdminSection, Icon> = {
-  overview: ClipboardIcon, teams: TeamsIcon, tournaments: TrophyIcon, matches: MatchIcon, transfers: NewsIcon, seasons: CalendarIcon, settings: MedalIcon,
+  overview: ClipboardIcon, teams: TeamsIcon, tournaments: TrophyIcon, solo: PlayerIcon, matches: MatchIcon, transfers: NewsIcon, seasons: CalendarIcon, settings: MedalIcon,
   managers: PlayerIcon, admins: SettingsIcon, disputes: BanIcon, commercial: StatsIcon, integrity: ShieldIcon, audit: DownloadIcon,
 };
 const pages: Record<Exclude<AdminSection, 'overview'>, ComponentType<{ id: string }>> = {
-  teams: Teams, tournaments: Tournaments, matches: Matches, transfers: News, seasons: Seasons, settings: RankingPoints,
+  teams: Teams, tournaments: Tournaments, solo: Solo, matches: Matches, transfers: News, seasons: Seasons, settings: RankingPoints,
   managers: Managers, admins: StaffManager, disputes: Disputes, commercial: Commercial, integrity: Integrity, audit: Activity,
 };
 

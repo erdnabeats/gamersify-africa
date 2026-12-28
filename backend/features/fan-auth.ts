@@ -100,7 +100,11 @@ export function fanAuthRoutes(rateLimit: RateLimit, sendReset: SendReset): Recor
     'DELETE /api/fan/me': [async ({ req, res }: RouteContext) => {
       const fan = await currentFan(req);
       if (!fan) return error('Sign in first.', 401);
-      await prisma.fan.delete({ where: { id: fan.id } });
+      // Their in-game name stays in brackets already drawn, but the host no longer needs to reach them.
+      await prisma.$transaction([
+        prisma.soloPlayer.updateMany({ where: { fanId: fan.id }, data: { contact: '', uid: '' } }),
+        prisma.fan.delete({ where: { id: fan.id } }),
+      ]);
       res.clearCookie(COOKIE, cookieOptions);
       return json({ ok: true });
     }],
