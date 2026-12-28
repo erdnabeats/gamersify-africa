@@ -2,28 +2,16 @@ import 'dotenv/config';
 import http from 'node:http';
 import path from 'node:path';
 
-import helmet from 'helmet';
 import express from 'express';
 
-import { handler } from './index';
+import { addApiRoutes, createApp } from './app';
 import { attachRealtime } from './realtime-subscribers';
 
 const PORT = Number(process.env.PORT || 4000);
 
-const app = express();
+const app = createApp();
 
-app.disable('x-powered-by');
-
-app.use(
-  helmet({
-    crossOriginResourcePolicy: false,
-  })
-);
-
-/*
- * API routes
- */
-app.use(handler);
+addApiRoutes(app);
 
 /*
  * Local uploaded-file storage.

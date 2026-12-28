@@ -1,8 +1,28 @@
-import { defineConfig } from 'vite';
+import { cpSync, mkdirSync } from 'node:fs';
+import { dirname } from 'node:path';
+import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
+import { moreNav, primaryNav } from './src/lib/navigation';
 
-export default defineConfig({
-  plugins: [react()],
+// GitHub Pages only serves files that exist. Give each page its own copy of the
+// app, and let 404.html open the rest, such as a single team or match.
+function githubPages(): Plugin {
+  const paths = [...primaryNav, ...moreNav.flatMap(group => group.items)].map(item => item.path);
+  return {
+    name: 'github-pages',
+    closeBundle() {
+      for (const path of [...paths, '/admin', '/manager', '/embed/matches']) {
+        const file = `dist${path}/index.html`;
+        mkdirSync(dirname(file), { recursive: true });
+        cpSync('dist/index.html', file);
+      }
+      cpSync('dist/index.html', 'dist/404.html');
+    },
+  };
+}
+
+export default defineConfig(({ mode }) => ({
+  plugins: [react(), mode === 'pages' && githubPages()],
 
   server: {
     port: 5173,
@@ -31,4 +51,4 @@ export default defineConfig({
       maxParallelFileOps: 128,
     },
   },
-});
+}));

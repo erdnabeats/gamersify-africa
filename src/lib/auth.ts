@@ -1,3 +1,5 @@
+import { apiFetch } from './site';
+
 type User = {
   id?: string;
   email?: string;
@@ -13,9 +15,7 @@ async function getUser(): Promise<User | null> {
   if (checked) return cachedUser;
 
   try {
-    const response = await fetch('/api/auth/me', {
-      credentials: 'include',
-    });
+    const response = await apiFetch('/api/auth/me');
 
     if (!response.ok) {
       cachedUser = null;
@@ -42,9 +42,8 @@ async function login(
   email: string,
   password: string
 ): Promise<User> {
-  const response = await fetch('/api/auth/login', {
+  const response = await apiFetch('/api/auth/login', {
     method: 'POST',
-    credentials: 'include',
     headers: {
       'Content-Type': 'application/json',
     },
@@ -76,9 +75,8 @@ return user;
 
 async function signOut() {
   try {
-    await fetch('/api/auth/logout', {
+    await apiFetch('/api/auth/logout', {
       method: 'POST',
-      credentials: 'include',
     });
   } finally {
     cachedUser = null;

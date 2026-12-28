@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ChevronRightIcon, CopyIcon } from '../components/icons';
 import { useFollowedTeams } from './follow';
 import { dayKey, formatDay, formatTime, Heading, Nothing, panel, plainButton, primaryButton, useLoad, Waiting } from './ui';
+import { apiUrl } from '../lib/site';
 import type { PageProps, PublicMatch } from './types';
 
 type Entry = { key: string; when: string; time: string; title: string; detail: string; path: string };
@@ -14,7 +15,7 @@ export function CalendarPage({ onNavigate }: PageProps) {
   const [onlyFollowed, setOnlyFollowed] = useState(false);
   const [copied, setCopied] = useState('');
 
-  const feed = `${window.location.host}/api/public/calendar.ics${onlyFollowed && ids.length ? `?teams=${ids.join(',')}` : ''}`;
+  const feed = `${apiUrl('/api/public/calendar.ics').replace(/^https?:\/\//, '')}${onlyFollowed && ids.length ? `?teams=${ids.join(',')}` : ''}`;
   const copy = () => navigator.clipboard.writeText(`https://${feed}`).then(() => setCopied('Link copied.'), () => setCopied(`Copy this link: https://${feed}`));
 
   if (!matches.data || !events.data) return <><Heading title='Calendar' /><Waiting failed={matches.failed || events.failed} onRetry={() => { matches.reload(); events.reload(); }} /></>;

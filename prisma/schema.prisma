@@ -1,5 +1,7 @@
 generator client {
   provider = "prisma-client-js"
+  // Supabase limits the size of the API, and the default build is twice as large.
+  compilerBuild = "small"
 }
 
 datasource db {

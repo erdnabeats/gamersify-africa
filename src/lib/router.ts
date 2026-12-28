@@ -1,4 +1,5 @@
 import { createElement, useSyncExternalStore, type AnchorHTMLAttributes, type MouseEvent } from 'react';
+import { currentPath, withBase } from './site';
 
 const changed = 'gamersify:navigate';
 
@@ -12,12 +13,12 @@ function subscribe(notify: () => void) {
 }
 
 export function usePath() {
-  return useSyncExternalStore(subscribe, () => window.location.pathname.replace(/\/+$/, '') || '/');
+  return useSyncExternalStore(subscribe, currentPath);
 }
 
 export function navigate(to: string, { replace = false } = {}) {
   const go = () => {
-    if (to !== window.location.pathname) window.history[replace ? 'replaceState' : 'pushState']({}, '', to);
+    if (to !== currentPath()) window.history[replace ? 'replaceState' : 'pushState']({}, '', withBase(to));
     window.dispatchEvent(new Event(changed));
     window.scrollTo({ top: 0, behavior: 'instant' });
   };
@@ -30,7 +31,7 @@ export function navigate(to: string, { replace = false } = {}) {
 export function Link({ to, onClick, ...rest }: { to: string } & Omit<AnchorHTMLAttributes<HTMLAnchorElement>, 'href'>) {
   return createElement('a', {
     ...rest,
-    href: to,
+    href: withBase(to),
     onClick: (event: MouseEvent<HTMLAnchorElement>) => {
       onClick?.(event);
       if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
