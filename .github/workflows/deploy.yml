@@ -58,6 +58,8 @@ jobs:
         env:
           ORIGIN: ${{ steps.pages.outputs.origin }}
           SITE_URL: ${{ steps.pages.outputs.base_url }}
+          BREVO_API_KEY: ${{ secrets.BREVO_API_KEY }}
+          MAIL_FROM: ${{ vars.MAIL_FROM }}
           MAILGUN_API_KEY: ${{ secrets.MAILGUN_API_KEY }}
           MAILGUN_DOMAIN: ${{ vars.MAILGUN_DOMAIN }}
           MAILGUN_REGION: ${{ vars.MAILGUN_REGION }}
@@ -69,6 +71,8 @@ jobs:
           WEB_ORIGINS=$ORIGIN
           APP_BASE_URL=$SITE_URL
           CRON_SECRET=$CRON_SECRET
+          BREVO_API_KEY=$BREVO_API_KEY
+          MAIL_FROM=$MAIL_FROM
           MAILGUN_API_KEY=$MAILGUN_API_KEY
           MAILGUN_DOMAIN=$MAILGUN_DOMAIN
           MAILGUN_REGION=$MAILGUN_REGION

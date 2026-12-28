@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildCalendar } from '../../backend/features/ics';
+import { newsContent, rankingsContent, sameStandings, standings, updateEmail, withMoves } from '../../backend/features/email-content';
+import { parseSender } from '../../backend/lib/email';
 import { buildStats, headToHead, teamRecord, toPublicMatches } from '../../backend/features/match-stats';
 import { isOpen, leaderboard, pointsFor, possibleScores } from '../../backend/features/prediction-rules';
 import { buildVeto, DEFAULT_POOLS, playVeto } from '../../src/features/veto';
@@ -87,4 +89,29 @@ test('leaderboard scores exact, winner and wrong picks, and skips forfeits', () 
   assert.equal(pointsFor({ scoreA: 2, scoreB: 1 }, { ...result, status: 'forfeit' }), null);
   const rows = leaderboard([pick('Ada', 2, 1), pick('Bem', 2, 0), pick('Chi', 0, 2), pick('Dayo', 2, 0), pick('Ada', 2, 1, { ...result, status: 'live' })]);
   assert.deepEqual(rows.map(r => [r.rank, r.name, r.points, r.played]), [[1, 'Ada', 3, 1], [2, 'Bem', 1, 1], [2, 'Dayo', 1, 1], [4, 'Chi', 0, 1]]);
+});
+
+test('rankings emails show who moved, and only count teams with points', () => {
+  const team = (id: string, points: number) => ({ id, name: id, points });
+  const before = standings([team('a', 5), team('b', 3), team('zero', 0)]);
+  const now = standings([team('a', 5), team('b', 8), team('c', 1), team('zero', 0)]);
+  assert.ok(sameStandings(before, standings([team('b', 3), team('a', 5), team('new-zero', 0)])));
+  assert.ok(!sameStandings(before, now));
+  const { rows, subject } = rankingsContent(withMoves(now, before));
+  assert.deepEqual(rows, [['1. b', '8 points', 'Up 1'], ['2. a', '5 points', 'Down 1'], ['3. c', '1 point', 'New']]);
+  assert.match(subject, /b leads Africa/);
+});
+
+test('emails escape what people typed and carry the link to stop them', () => {
+  const story = newsContent({ title: '<b>Ace</b> moves', summary: 'A & B', playerName: 'Ace', fromTeam: null, toTeam: 'Alpha' });
+  const email = updateEmail(story, 'news', 'key1');
+  assert.ok(!email.html.includes('<b>Ace'));
+  assert.match(email.html, /&#60;b&#62;Ace/);
+  assert.match(email.text, /Ace: Free agent to Alpha/);
+  assert.match(email.text, /\/email-updates\?key=key1/);
+});
+
+test('the sender can have a name or be an address alone', () => {
+  assert.deepEqual(parseSender('Gamersify <hi@example.test>'), { name: 'Gamersify', email: 'hi@example.test' });
+  assert.deepEqual(parseSender('hi@example.test'), { name: 'Gamersify Africa', email: 'hi@example.test' });
 });
