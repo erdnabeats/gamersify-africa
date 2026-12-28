@@ -163,3 +163,20 @@ test('the new pages fit a small phone', async ({ page }) => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth), path).toBeLessThanOrEqual(320);
   }
 });
+
+test('the site can be read in French and in Arabic, and remembers the choice', async ({ page }) => {
+  await page.goto('/how-rankings-work');
+  const pick = async (language: string) => {
+    if ((page.viewportSize()?.width ?? 0) < 1024) await page.locator('.tab-bar button').click();
+    await page.locator('select.language-select:visible').selectOption(language);
+  };
+  await pick('fr');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Fonctionnement du classement');
+  await pick('ar');
+  await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
+  await page.reload();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('كيف تعمل التصنيفات');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+  await pick('en');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('How rankings work');
+});

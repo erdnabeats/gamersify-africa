@@ -54,7 +54,7 @@ export function SiteSearch({ onNavigate }: { onNavigate: Navigate }) {
           {term.length < 2 && <p className='p-2 text-muted'>Type at least two letters.</p>}
           {failed && <p className='p-2 text-fg'>Search is not working right now. Try again in a moment.</p>}
           {empty && <p className='p-2 text-muted'>Nothing matches “{term}”.</p>}
-          {results && GROUPS.map(([key, label]) => results[key].length > 0 && <section key={key} className='mb-3'><h2 className='px-2 text-sm font-display font-bold text-muted'>{label}</h2>{results[key].map(hit => <button key={hit.id} type='button' onClick={() => open(`/${key}/${hit.id}`)} className='flex min-h-11 w-full items-center justify-between gap-3 rounded-lg px-2 text-left hover:bg-raised'><span className='truncate font-semibold'>{hit.name}</span><span className='shrink-0 text-sm text-muted'>{hit.detail}</span></button>)}</section>)}
+          {results && GROUPS.map(([key, label]) => results[key].length > 0 && <section key={key} className='mb-3'><h2 className='px-2 text-sm font-display font-bold text-muted'>{label}</h2>{results[key].map(hit => <button key={hit.id} type='button' onClick={() => open(`/${key}/${hit.id}`)} className='flex min-h-11 w-full items-center justify-between gap-3 rounded-lg px-2 text-start hover:bg-raised'><span className='truncate font-semibold'>{hit.name}</span><span className='shrink-0 text-sm text-muted'>{hit.detail}</span></button>)}</section>)}
         </div>
       </dialog>
     </>

@@ -1,3 +1,4 @@
+import { locale } from '../i18n';
 import type { Match, Team, TransferNews } from './types';
 
 // The API stores the tier as `tierName`; the UI reads `tier`.
@@ -29,14 +30,14 @@ export function normalizeNews(item: TransferNews & { content?: string }): Transf
 export function formatDateTime(value?: string | null) {
   if (!value) return 'Date TBA';
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+  return Number.isNaN(date.getTime()) ? value : date.toLocaleString(locale(), { dateStyle: 'medium', timeStyle: 'short' });
 }
 
 // Season dates are whole days saved as midnight UTC.
 export function formatDay(value?: string | null) {
   if (!value) return 'TBA';
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString(undefined, { dateStyle: 'medium', timeZone: 'UTC' });
+  return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString(locale(), { dateStyle: 'medium', timeZone: 'UTC' });
 }
 
 // <input type="datetime-local"> only accepts local time as yyyy-MM-ddThh:mm.
@@ -48,7 +49,7 @@ export function toDateTimeInput(value?: string | null) {
 
 export function formatNewsDate(value?: string | null) {
   const date = value ? new Date(value) : null;
-  return !date || Number.isNaN(date.getTime()) ? 'Latest' : date.toLocaleDateString(undefined, { dateStyle: 'medium' });
+  return !date || Number.isNaN(date.getTime()) ? 'Latest' : date.toLocaleDateString(locale(), { dateStyle: 'medium' });
 }
 
 export function newestFirst(news: TransferNews[]): TransferNews[] {

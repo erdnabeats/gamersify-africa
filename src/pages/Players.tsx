@@ -34,7 +34,7 @@ export function Players() {
               <Link to={`/players/${p.id}`} style={versusColors(p.teamName || p.inGameName)} className='card-link match-card flex h-full items-center gap-4'>
                 <PlayerAvatar player={p} size='h-14 w-14' />
                 <span className='min-w-0 flex-1'><b className='block truncate text-lg'>{p.inGameName}</b><span className='block truncate text-sm text-muted'>{p.teamName || 'Free agent'}</span></span>
-                <span className='text-right'><b className='font-display text-xl tabular-nums'>{p.stats?.winRate || 0}%</b><span className='block text-sm text-muted'>won of {p.stats?.matchesPlayed || 0}</span></span>
+                <span className='text-end'><b className='font-display text-xl tabular-nums'>{p.stats?.winRate || 0}%</b><span className='block text-sm text-muted'>won of {p.stats?.matchesPlayed || 0}</span></span>
               </Link>
             </li>
           ))}

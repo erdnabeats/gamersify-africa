@@ -30,7 +30,7 @@ export function Teams({ teams, loading }: { teams: Team[]; loading: boolean }) {
                 <span className='flex items-center gap-4'>
                   <TeamAvatar team={t} large />
                   <span className='min-w-0 flex-1'><b className='block truncate text-lg'>{t.name}</b><span className='text-sm text-muted'>{t.region || 'Africa'}, {t.tier}</span></span>
-                  <span className='text-right'><b className='font-display text-2xl tabular-nums'>{t.points}</b><span className='block text-sm text-muted'>points</span></span>
+                  <span className='text-end'><b className='font-display text-2xl tabular-nums'>{t.points}</b><span className='block text-sm text-muted'>points</span></span>
                 </span>
                 <span className='mt-4 line-clamp-2 block text-sm text-muted'>{t.roster?.length ? t.roster.map(p => p.inGameName).join(', ') : 'Roster not published yet'}</span>
               </Link>
@@ -113,7 +113,7 @@ export function TeamDetail({ id }: { id: string }) {
                 <li key={t.id}>
                   <Link to={`/tournaments/${t.id}`} className='row-link grid-cols-[minmax(0,1fr)_auto]'>
                     <span className='min-w-0'><b className='block truncate'>{t.name}</b><span className='text-sm text-muted'>{formatDateTime(t.date)}</span></span>
-                    <span className='text-right'>{t.status === 'completed' ? <b>{t.placement}</b> : <Status status={t.status} />}<span className='block text-sm text-muted'>{t.points} points</span></span>
+                    <span className='text-end'>{t.status === 'completed' ? <b>{t.placement}</b> : <Status status={t.status} />}<span className='block text-sm text-muted'>{t.points} points</span></span>
                   </Link>
                 </li>
               ))}

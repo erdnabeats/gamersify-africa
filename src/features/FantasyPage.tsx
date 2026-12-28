@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { t as translate } from '../i18n';
 import { api } from '../lib/api';
 import { siteUrl } from '../lib/site';
 import { splitColors } from '../lib/team-colors';
@@ -32,7 +33,7 @@ function Builder({ tournament: t, fan, onFan, onSaved }: { tournament: Tournamen
   const picture = async (send: boolean) => {
     const blob = await squadPicture(fan!.displayName, t.name, squad.map(p => ({ name: p.name, team: p.team })));
     if (!blob) return;
-    if (send) return setMessage(await share(`My Gamersify fantasy squad for ${t.name}`, siteUrl('/fantasy'), [new File([blob], 'gamersify-squad.png', { type: 'image/png' })]));
+    if (send) return setMessage(await share(translate(`My Gamersify fantasy squad for ${t.name}`), siteUrl('/fantasy'), [new File([blob], 'gamersify-squad.png', { type: 'image/png' })]));
     const link = document.createElement('a');
     link.href = URL.createObjectURL(blob);
     link.download = 'gamersify-squad.png';
@@ -43,7 +44,7 @@ function Builder({ tournament: t, fan, onFan, onSaved }: { tournament: Tournamen
     <section aria-label='Your squad' className={`${panel} mb-6 p-4 sm:p-6`}>
       <div className='mb-4 flex flex-wrap items-baseline justify-between gap-2'><h2 className='font-display text-xl font-extrabold text-fg'>Your squad</h2><span className='text-muted'>{squad.length} of {SQUAD_SIZE} players</span></div>
       <ol className='grid gap-2 sm:grid-cols-5'>{Array.from({ length: SQUAD_SIZE }, (_, i) => { const p = squad[i]; return <li key={i}>{p
-        ? <button type='button' onClick={() => toggle(p)} aria-label={`Remove ${p.name}`} style={{ background: splitColors(p.team, 160, 62) }} className='flex min-h-16 w-full items-center justify-between gap-3 rounded-2xl p-4 text-left text-white sm:min-h-40 sm:flex-col sm:items-start'><b className='font-display wrap-anywhere'>{p.name}</b><span className='text-sm font-semibold'>{p.team}</span></button>
+        ? <button type='button' onClick={() => toggle(p)} aria-label={`Remove ${p.name}`} style={{ background: splitColors(p.team, 160, 62) }} className='flex min-h-16 w-full items-center justify-between gap-3 rounded-2xl p-4 text-start text-white sm:min-h-40 sm:flex-col sm:items-start'><b className='font-display wrap-anywhere'>{p.name}</b><span className='text-sm font-semibold'>{p.team}</span></button>
         : <span className='grid min-h-16 w-full place-items-center rounded-2xl border-2 border-dashed border-line text-muted sm:min-h-40'>Player {i + 1}</span>}</li>; })}</ol>
       <div className='mt-4 flex flex-wrap gap-3'>
         <button type='button' disabled={squad.length !== SQUAD_SIZE || saved} onClick={() => (fan ? save() : setJoining(true))} className={primaryButton}>{saved ? 'Squad saved' : 'Save squad'}</button>
@@ -87,7 +88,7 @@ export function FantasyPage() {
         <div className='mb-6 flex flex-wrap items-end gap-3'>
           {data.tournaments.length > 1 ? <div role='group' aria-label='Tournament' className='flex flex-wrap gap-2'>{data.tournaments.map(x => <button key={x.id} type='button' aria-pressed={x.id === t.id} onClick={() => { setChosen(x.id); setView(null); }} className='choice max-w-full truncate'>{x.name}</button>)}</div> : <h2 className='font-display text-xl font-bold text-fg'>{t.name}</h2>}
         </div>
-        <p className='mb-4 text-muted'>{t.open ? `Squads lock when the first match starts${t.date ? `. The tournament begins ${formatDay(t.date)}` : ''}.` : 'Squads are locked for this tournament.'} {t.squads} {t.squads === 1 ? 'fan has' : 'fans have'} picked a squad.</p>
+        <p className='mb-4 text-muted'>{t.open ? `Squads lock when the first match starts${t.date ? `. The tournament begins ${formatDay(t.date)}` : ''}.` : 'Squads are locked for this tournament.'} <span>{t.squads} {t.squads === 1 ? 'fan has' : 'fans have'} picked a squad.</span></p>
         {t.open && <div role='group' aria-label='Show' className='mb-6 flex flex-wrap gap-2'>{([['squad', 'Pick my squad'], ['table', 'Leaderboard']] as const).map(([k, v]) => <button key={k} type='button' aria-pressed={showing === k} onClick={() => setView(k)} className='choice'>{v}</button>)}</div>}
         {showing === 'squad' ? <Builder key={`${t.id}-${t.mine}`} tournament={t} fan={fan} onFan={setFan} onSaved={reload} /> : <Table key={t.id} tournament={t} fanId={fan?.id} />}
       </>}

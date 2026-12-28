@@ -52,7 +52,7 @@ export function WidgetsPage() {
           <label className={label}>Tournament<select value={tournament} onChange={e => { setTournament(e.target.value); setCopied(''); }} className={`${field} mt-1`}><option value=''>All tournaments</option>{(data?.tournaments ?? []).filter(t => t.status !== 'draft').map(t => <option key={t.id} value={t.id}>{t.name}</option>)}</select></label>
           <label className={label}>Colours<select value={theme} onChange={e => { setTheme(e.target.value); setCopied(''); }} className={`${field} mt-1`}><option value='dark'>Dark</option><option value='light'>Light</option></select></label>
           <label className={label}>Code<textarea readOnly rows={6} value={code} onFocus={e => e.target.select()} className={`${field} mt-1 py-2 font-mono text-sm`} /></label>
-          <button type='button' onClick={copy} className={primaryButton}>Copy code</button>{copied && <span role='status' className='ml-3 text-muted'>{copied}</span>}
+          <button type='button' onClick={copy} className={primaryButton}>Copy code</button>{copied && <span role='status' className='ms-3 text-muted'>{copied}</span>}
           <p className='text-muted'>The widget updates itself every 30 seconds.</p>
         </div>
         <iframe key={src} src={src} title='Widget preview' className='h-[520px] w-full max-w-[420px] rounded-xl border border-line' />
