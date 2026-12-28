@@ -73,8 +73,9 @@ jobs:
           MAILGUN_DOMAIN=$MAILGUN_DOMAIN
           MAILGUN_REGION=$MAILGUN_REGION
           EOF
-          supabase secrets set --project-ref "$PROJECT_REF" --env-file "$RUNNER_TEMP/api.env"
-          supabase functions deploy api --project-ref "$PROJECT_REF" --no-verify-jwt
+          sed -i '/=$/d' "$RUNNER_TEMP/api.env"  # leave out settings that have no value yet
+          supabase secrets set --remote="$PROJECT_REF" --yes --env-file "$RUNNER_TEMP/api.env"
+          supabase functions deploy api --remote="$PROJECT_REF" --yes --no-verify-jwt
           psql -v ON_ERROR_STOP=1 -v api_url="https://$PROJECT_REF.supabase.co/functions/v1" -v cron_secret="$CRON_SECRET" -f supabase/storage-and-backup.sql
           curl --fail --silent --show-error --retry 5 --retry-all-errors "https://$PROJECT_REF.supabase.co/functions/v1/api/public/settings" > /dev/null
 
