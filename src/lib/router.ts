@@ -13,7 +13,7 @@ function subscribe(notify: () => void) {
 }
 
 export function usePath() {
-  return useSyncExternalStore(subscribe, currentPath);
+  return useSyncExternalStore(subscribe, currentPath, currentPath);
 }
 
 export function navigate(to: string, { replace = false } = {}) {

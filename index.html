@@ -7,13 +7,12 @@
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <meta name="description" content="Gamersify is the competitive CODM tournament platform for teams, brackets, results and rankings across Africa." />
-    <meta property="og:title" content="Gamersify | CODM Esports Tournament Arena" />
-    <meta property="og:description" content="Track CODM tournaments, brackets, results and rankings." />
-    <meta property="og:type" content="website" />
+    <!-- Each page gets its own title and search text here. See src/lib/seo.ts. -->
+    <!--seo--><title>CODM tournaments and African esports | Gamersify Africa</title><!--/seo-->
     <!-- Choose the colours before the first paint, so light mode does not flash dark. -->
     <script>try { if (localStorage.getItem('gamersify_theme') === 'light') document.documentElement.classList.add('light'); } catch {}</script>
-    <title>Gamersify | CODM Esports Tournament Arena</title>
+    <!-- The page files are in English. Readers of another language wait for the translation. -->
+    <script>try { const known = ['en', 'fr', 'pt', 'ar'], saved = localStorage.getItem('gamersify_language'); if (((known.includes(saved) && saved) || navigator.languages.map(code => code.slice(0, 2).toLowerCase()).find(code => known.includes(code)) || 'en') !== 'en') document.documentElement.classList.add('translating'); } catch {}</script>
   </head>
   <body>
     <div id="root"></div>

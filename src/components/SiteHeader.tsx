@@ -14,6 +14,9 @@ const tabs = [
   { path: '/rankings', label: 'Rankings', icon: RankingsIcon },
 ];
 
+// Also always visible on desktop. On phones it leads the Gamersify part of the menu.
+const about = { path: '/about', label: 'About us' };
+
 const current = (path: string, item: string) => (isCurrent(path, item) ? 'page' as const : undefined);
 
 export function SiteHeader({ path, dark, onToggleTheme, account, search }: {
@@ -48,7 +51,7 @@ export function SiteHeader({ path, dark, onToggleTheme, account, search }: {
           </Link>
 
           <nav aria-label='Main' className='me-auto hidden items-center lg:flex'>
-            {primaryNav.map(item => <Link key={item.path} to={item.path} aria-current={current(path, item.path)} className='nav-link'>{item.label}</Link>)}
+            {[...primaryNav, about].map(item => <Link key={item.path} to={item.path} aria-current={current(path, item.path)} className='nav-link'>{item.label}</Link>)}
             <div ref={more} className='relative'>
               <button type='button' aria-expanded={moreOpen} aria-controls='more-menu' onClick={() => setMoreOpen(open => !open)} className='nav-link gap-1'>
                 More<ChevronDownIcon size={16} aria-hidden='true' className={`transition-transform ${moreOpen ? 'rotate-180' : ''}`} />
@@ -59,7 +62,7 @@ export function SiteHeader({ path, dark, onToggleTheme, account, search }: {
                   {moreNav.map(group => (
                     <div key={group.title} className='w-48'>
                       <p className='px-3 pb-1 text-sm text-muted'>{group.title}</p>
-                      {group.items.map(item => <Link key={item.path} to={item.path} onClick={() => setMoreOpen(false)} aria-current={current(path, item.path)} className='menu-link'><PageIcon path={item.path} size={20} className='shrink-0' />{item.label}</Link>)}
+                      {group.items.filter(item => item.path !== about.path).map(item => <Link key={item.path} to={item.path} onClick={() => setMoreOpen(false)} aria-current={current(path, item.path)} className='menu-link'><PageIcon path={item.path} size={20} className='shrink-0' />{item.label}</Link>)}
                     </div>
                   ))}
                 </div>

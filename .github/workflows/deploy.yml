@@ -20,6 +20,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       base_path: ${{ steps.pages.outputs.base_path }}
+      base_url: ${{ steps.pages.outputs.base_url }}
     permissions:
       contents: read
       pages: read
@@ -105,6 +106,7 @@ jobs:
       - run: npm run build:pages -- --base "$BASE_PATH/"
         env:
           BASE_PATH: ${{ needs.api.outputs.base_path }}
+          SITE_URL: ${{ needs.api.outputs.base_url }}
           VITE_API_URL: https://${{ vars.SUPABASE_PROJECT_REF }}.supabase.co/functions/v1
       - uses: actions/upload-pages-artifact@v5
         with:

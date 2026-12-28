@@ -23,7 +23,7 @@ export function Production() {
   return (
     <div className='space-y-16 lg:space-y-28'>
       <div>
-        <PageHead title='We run the show and stream it' subtitle='Gamersify produces gaming events and broadcasts them live. Bring us yours, or an idea for one.'>
+        <PageHead title='We run the show and stream it' subtitle='Gamersify is an African esports organisation. We produce gaming events and broadcast them live. Bring us yours, or an idea for one.'>
           <a href={mailto} className='button'><MailIcon size={18} aria-hidden='true' />Email us about an event</a>
         </PageHead>
 

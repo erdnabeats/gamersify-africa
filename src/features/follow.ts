@@ -16,7 +16,7 @@ function subscribe(onChange: () => void) {
 const read = () => localStorage.getItem(KEY) ?? '';
 
 export function useFollowedTeams() {
-  const saved = useSyncExternalStore(subscribe, read);
+  const saved = useSyncExternalStore(subscribe, read, read);
   const ids = saved.split(',').filter(Boolean);
   const toggle = (id: string) => {
     const next = ids.includes(id) ? ids.filter(x => x !== id) : [...ids, id];

@@ -291,6 +291,8 @@ html.light .on-brand { --crest-rim: #fff; }
 
   .nav-link { position: relative; display: inline-flex; align-items: center; min-height: 2.75rem; padding-inline: .5rem; font-size: 1.125rem; white-space: nowrap; }
   @media (min-width: 1280px) { .nav-link { padding-inline: .875rem; } }
+  /* The longer French and Arabic words need the room on small laptops. */
+  @media (max-width: 1179px) { .nav-link { padding-inline: .25rem; font-size: 1rem; } }
   /* The red stroke is the I from the logo, laid flat. */
   .nav-link::after { content: ''; position: absolute; inset-inline: .5rem; bottom: .125rem; height: .25rem; background: var(--color-brand); transform: skewX(-18deg) scaleX(0); transform-origin: 0 50%; transition: transform .2s cubic-bezier(.2, .7, .2, 1); }
   .nav-link:is(:hover, [aria-current], [aria-expanded='true'])::after { transform: skewX(-18deg); }
@@ -406,8 +408,9 @@ html[lang='ar'] main h1.font-display { padding-bottom: .2em; }
 /* Room for the accents on French and Portuguese capitals. */
 html:is([lang='fr'], [lang='pt']) main h1.font-display { line-height: 1.15; }
 
+html.translating #root { visibility: hidden; }
 @media (prefers-reduced-motion: no-preference) {
-  .arrive { animation: arrive .4s cubic-bezier(.2, .8, .2, 1) both; }
+  #root:not(.already-shown) .arrive { animation: arrive .4s cubic-bezier(.2, .8, .2, 1) both; }
   ::view-transition-old(root) { animation-duration: .12s; }
   ::view-transition-new(root) { animation-duration: .22s; }
 }

@@ -11,11 +11,17 @@ import '@fontsource/saira-condensed/600.css';
 import '@fontsource/saira-condensed/700.css';
 import './index.css';
 
-const root = createRoot(document.getElementById('root')!);
+const holder = document.getElementById('root')!;
+// The page file already showed this page, so do not play its entrance again.
+if (holder.childElementCount && !document.documentElement.classList.contains('translating')) holder.classList.add('already-shown');
+const root = createRoot(holder);
 
 // The key starts the page again when the reader changes language.
-startLanguage(() => root.render(
+startLanguage(() => {
+  document.documentElement.classList.remove('translating');
+  root.render(
   <StrictMode key={chosenLanguage()}>
     {currentPath() === EMBED_PATH ? <EmbedMatches /> : <App />}
   </StrictMode>
-));
+  );
+});

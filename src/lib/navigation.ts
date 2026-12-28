@@ -1,3 +1,4 @@
+import { pageSeo } from './seo';
 import type { AdminSection } from './types';
 
 export type NavItem = { path: string; label: string };
@@ -36,13 +37,13 @@ export const moreNav: { title: string; items: NavItem[] }[] = [
     { path: '/how-rankings-work', label: 'How rankings work' },
   ] },
   { title: 'Gamersify', items: [
+    { path: '/about', label: 'About us' },
     { path: '/news', label: 'Transfer news' },
     { path: '/run-a-tournament', label: 'Run a tournament' },
     { path: '/pick-and-ban', label: 'Pick and ban' },
     { path: '/widgets', label: 'Score widgets' },
     { path: '/event-production', label: 'Event production' },
     { path: '/become-an-admin', label: 'Become an admin' },
-    { path: '/about', label: 'About us' },
     { path: '/contact', label: 'Contact us' },
   ] },
 ];
@@ -90,9 +91,11 @@ export const isCurrent = (path: string, item: string) => path === item || path.s
 export function pageTitle(path: string) {
   const adminItem = adminNav.flatMap(group => group.items).find(entry => entry.id !== 'overview' && isCurrent(path, adminPath(entry.id)));
   if (adminItem) return `${adminItem.label}, Admin | Gamersify`;
+  const page = pageSeo(path);
+  if (page) return page.title;
   const items = [...primaryNav, ...moreNav.flatMap(group => group.items), ...otherTitles];
   const item = items.find(entry => isCurrent(path, entry.path));
-  return item ? `${item.label} | Gamersify` : 'Gamersify | CODM Esports Tournament Arena';
+  return item ? `${item.label} | Gamersify` : pageSeo('/').title;
 }
 
 export const findPage = (path: string) => [...primaryNav, ...moreNav.flatMap(group => group.items)].find(item => item.path === path);

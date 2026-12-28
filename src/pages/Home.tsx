@@ -15,6 +15,14 @@ import type { Match, Team, Tournament, TransferNews } from '../lib/types';
 
 const eventOrder = ['ongoing', 'check-in', 'registration', 'draft', 'completed', 'cancelled'];
 
+const guide = [
+  ['/tournaments', 'Enter a CODM tournament'],
+  ['/rankings', 'See the African CODM rankings'],
+  ['/run-a-tournament', 'Host your own tournament'],
+  ['/event-production', 'Book event production and live streaming'],
+  ['/about', 'Read about Gamersify'],
+];
+
 const fanColors = ['#5636d6', '#b0186a', '#0a7f65', '#1170cc', '#8a1fc0', '#cf2630'];
 
 function Mark({ className }: { className: string }) {
@@ -66,7 +74,7 @@ export function Home({ tournaments, teams, news, matches, loading }: { tournamen
               <span className='sr-only'>Africa’s home of competition</span>
               <span aria-hidden='true'>{pageLanguage() === 'en' ? <><LogoA />frica’s<br />home of<br />competition</> : 'Africa’s home of competition'}</span>
             </h1>
-            <p className='mt-6 max-w-[44ch] text-lg sm:text-xl'>Matches, rankings, teams and tournament history for the African Call of Duty: Mobile scene.</p>
+            <p className='mt-6 max-w-[44ch] text-lg sm:text-xl'>Matches, rankings, teams and tournament history for the African Call of Duty: Mobile (CODM) scene.</p>
             <div className='mt-7 flex flex-wrap gap-3'>
               <Link to='/tournaments' className='button'>Find a tournament</Link>
               <Link to='/rankings' className='button-quiet bg-ink/60'>See the rankings</Link>
@@ -164,6 +172,16 @@ export function Home({ tournaments, teams, news, matches, loading }: { tournamen
           </section>
         )}
       </div>
+
+      <section className='container grid gap-8 pb-16 lg:grid-cols-[1fr_1.4fr] lg:gap-16 lg:pb-28'>
+        <h2 className='font-display text-2xl font-extrabold sm:text-4xl'>CODM esports in Africa, in one place</h2>
+        <div>
+          <p className='max-w-[60ch] text-lg text-muted'>Gamersify hosts Call of Duty: Mobile tournaments for African teams and solo players, and keeps the scores, rosters and rankings. We also run gaming events and stream them live.</p>
+          <ul className='mt-6 border-t border-line'>
+            {guide.map(([path, label]) => <li key={path} className='border-b border-line'><Link to={path} className='flex min-h-14 items-center justify-between gap-4 text-lg font-bold hover:underline'>{label}<ArrowRightIcon size={20} aria-hidden='true' className='shrink-0' /></Link></li>)}
+          </ul>
+        </div>
+      </section>
 
       <section className='relative isolate overflow-hidden bg-brand text-white'>
         <Mark className='absolute top-1/2 -right-[12%] -z-10 w-[70rem] max-w-none -translate-y-1/2 text-[#b51d27]' />
