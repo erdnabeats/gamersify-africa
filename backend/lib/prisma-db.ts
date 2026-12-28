@@ -45,6 +45,8 @@ const MODEL_MAP: Record<string, string> = {
   codm_awards: 'award',
   codm_award_votes: 'awardVote',
   codm_admin_applications: 'adminApplication',
+  codm_email_subscribers: 'emailSubscriber',
+  codm_email_notices: 'emailNotice',
 };
 
 function model(table: string): any {

@@ -3,6 +3,7 @@ import { AwardsPage } from './AwardsPage';
 import { BecomeAdminPage } from './BecomeAdminPage';
 import { CalendarPage } from './CalendarPage';
 import { ComparePage } from './ComparePage';
+import { EmailUpdatesPage } from './EmailUpdatesPage';
 import { MatchesPage } from './MatchesPage';
 import { MatchPage } from './MatchPage';
 import { PickBanPage } from './PickBanPage';
@@ -13,9 +14,10 @@ import { EmbedMatches, WidgetsPage } from './WidgetsPage';
 import type { PageProps } from './types';
 
 export { SiteSearch } from './SiteSearch';
+export { EmailUpdatesLink } from './EmailUpdatesPage';
 export { StaffManager } from './StaffManager';
 
-const PATHS = ['/matches', '/calendar', '/stats', '/compare', '/pick-and-ban', '/how-rankings-work', '/predictions', '/awards', '/widgets', '/account', '/become-an-admin'];
+const PATHS = ['/matches', '/calendar', '/stats', '/compare', '/pick-and-ban', '/how-rankings-work', '/predictions', '/awards', '/widgets', '/account', '/become-an-admin', '/email-updates'];
 
 // Shown on its own inside other sites, without the header and footer.
 export const EMBED_PATH = '/embed/matches';
@@ -39,6 +41,7 @@ export function FeaturePage({ path, isAdmin, sections, onNavigate }: PageProps &
     case '/widgets': return <WidgetsPage />;
     case '/account': return <AccountPage onNavigate={onNavigate} />;
     case '/become-an-admin': return <BecomeAdminPage />;
+    case '/email-updates': return <EmailUpdatesPage />;
     default: return null;
   }
 }

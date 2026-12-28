@@ -13,6 +13,7 @@ import { db, prisma } from './lib/prisma-db';
 import { DEFAULT_SETTINGS, TABLES } from './schema';
 import { notifySubscribers } from './realtime-subscribers';
 import { featureRoutes } from './features/routes';
+import { emailBody, sendEmail } from './lib/email';
 import { isStaffRole, OWNER_ROLE, sectionsFor } from './lib/staff';
 import { newLink } from './features/staff-routes';
 
@@ -30,42 +31,16 @@ function hashResetToken(token: string) {
 }
 
 async function sendManagerPasswordResetEmail(email: string, resetUrl: string, account = 'Team Manager') {
-  const apiKey = String(process.env.MAILGUN_API_KEY || '').trim();
-  const domain = String(process.env.MAILGUN_DOMAIN || '').trim();
-  const from = String(process.env.MAIL_FROM || `Gamersify Africa <postmaster@${domain}>`).trim();
-  const baseUrl = String(process.env.MAILGUN_BASE_URL || '').trim() ||
-    (String(process.env.MAILGUN_REGION || '').toLowerCase() === 'eu'
-      ? 'https://api.eu.mailgun.net'
-      : 'https://api.mailgun.net');
-
-  if (!apiKey || !domain) {
-    if (process.env.NODE_ENV !== 'production') {
-      console.warn(`[AUTH] Mailgun is not configured. Password reset URL: ${resetUrl}`);
-      return;
-    }
-    throw new Error('Password reset email service is not configured.');
-  }
-
-  const form = new URLSearchParams();
-  form.set('from', from);
-  form.set('to', email);
-  form.set('subject', 'Reset your Gamersify Africa password');
-  form.set('text', `You requested a password reset for your Gamersify Africa ${account} account.\n\nReset your password here:\n${resetUrl}\n\nThis link expires in 30 minutes and can only be used once.\n\nIf you did not request this, you can ignore this email.`);
-  form.set('html', `<p>You requested a password reset for your Gamersify Africa ${account} account.</p><p><a href="${resetUrl}">Reset your password</a></p><p>This link expires in 30 minutes and can only be used once.</p><p>If you did not request this, you can ignore this email.</p>`);
-
-  const response = await fetch(`${baseUrl}/v3/${domain}/messages`, {
-    method: 'POST',
-    headers: {
-      Authorization: `Basic ${Buffer.from(`api:${apiKey}`).toString('base64')}`,
-      'Content-Type': 'application/x-www-form-urlencoded',
-    },
-    body: form.toString(),
+  await sendEmail({
+    to: email,
+    subject: 'Reset your Gamersify Africa password',
+    ...emailBody({
+      title: 'Reset your password',
+      paragraphs: [`You requested a password reset for your Gamersify Africa ${account} account.`],
+      action: { label: 'Reset your password', url: resetUrl },
+      footer: 'This link expires in 30 minutes and can only be used once. If you did not request this, you can ignore this email.',
+    }),
   });
-
-  if (!response.ok) {
-    const detail = await response.text().catch(() => '');
-    throw new Error(`Could not send password reset email.${detail ? ` ${detail.slice(0, 240)}` : ''}`);
-  }
 }
 
 const requestBuckets = new Map<string, { count: number; resetAt: number }>();

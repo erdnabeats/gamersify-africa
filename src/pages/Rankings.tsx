@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Choices, Empty, Loading, PageHead, PlayerAvatar, TeamAvatar } from '../components/ui';
 import { Podium } from '../components/match-night';
+import { EmailUpdatesLink } from '../features/EmailUpdatesPage';
 import { api } from '../lib/api';
 import { withTier } from '../lib/format';
 import { Link } from '../lib/router';
@@ -44,6 +45,7 @@ export function Rankings() {
     <div>
       <PageHead title='Africa rankings' subtitle='Points earned by teams and players across Gamersify tournaments.'>
         <Choices label='Show' value={mode} onChange={setMode} options={[['teams', 'Teams'], ['players', 'Players'], ['history', 'Points history']]} />
+        <EmailUpdatesLink />
       </PageHead>
       <div className='mb-6 flex flex-wrap items-center gap-x-6 gap-y-3'>
         <Choices label='Tier' value={tier} onChange={setTier} options={[['All', 'All tiers'], ['Tier 1', 'Tier 1'], ['Tier 2', 'Tier 2']]} />
