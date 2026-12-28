@@ -1,4 +1,4 @@
-import { test, expect } from './fixtures';
+import { test, expect, openSection } from './fixtures';
 
 const PASSWORD = 'a-long-test-password';
 
@@ -18,7 +18,7 @@ test('an owner accepts an applicant, who can then only do what their role allows
   await expect(visitor.getByRole('heading', { name: 'Application sent' })).toBeVisible();
 
   // The owner gives a different role from the one asked for.
-  await owner.getByRole('button', { name: 'Admins' }).locator('visible=true').click();
+  await openSection(owner, 'Admins');
   const application = owner.getByRole('listitem').filter({ hasText: email });
   await expect(application.getByLabel('Role to give')).toHaveValue('News Editor');
   await application.getByLabel('Role to give').selectOption('Match Admin');
@@ -32,10 +32,13 @@ test('an owner accepts an applicant, who can then only do what their role allows
   const signIn = visitor.getByRole('dialog', { name: 'Sign in' });
   await signIn.getByLabel('Password').fill(PASSWORD);
   await signIn.getByRole('button', { name: 'Sign in' }).click();
-  await expect(visitor.locator('body')).toContainText('Operations, Match Admin');
-  await expect(visitor.getByRole('button', { name: 'Disputes' }).locator('visible=true')).toBeVisible();
-  await expect(visitor.getByRole('button', { name: 'Admins', exact: true })).toHaveCount(0);
-  await expect(visitor.getByRole('button', { name: 'Settings', exact: true })).toHaveCount(0);
+  await expect(visitor.locator('main')).toContainText('Match Admin');
+  await openSection(visitor, 'Disputes');
+  const links = visitor.getByRole('navigation', { name: 'Admin', exact: true, includeHidden: true }).getByRole('link', { includeHidden: true });
+  await expect(links).toHaveText(['Overview', 'Matches', 'Disputes']);
+  // An address the role does not cover opens the overview.
+  await visitor.goto('/admin/admins');
+  await expect(visitor.getByRole('heading', { level: 1, name: 'Overview' })).toBeVisible();
 
   // The server refuses too, whatever the page shows.
   const status = async (path: string) => (await visitor.request.get(path)).status();
