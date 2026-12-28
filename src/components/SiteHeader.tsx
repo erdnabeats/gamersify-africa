@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { ChevronDown, House, ListOrdered, Menu, Moon, Radio, Settings, Sun, Trophy, Users, X } from 'lucide-react';
+import { ChevronDownIcon, CloseIcon, HomeIcon, LiveIcon, MenuIcon, MoonIcon, RankingsIcon, SettingsIcon, SunIcon, TeamsIcon, TrophyIcon, PageIcon } from './icons';
 import { Link } from '../lib/router';
 import { isCurrent, moreNav, primaryNav } from '../lib/navigation';
 import { Logo } from './Logo';
@@ -7,10 +7,10 @@ import { Logo } from './Logo';
 type Account = { label: string; open: () => void };
 
 const tabs = [
-  { path: '/', label: 'Home', icon: House },
-  { path: '/live', label: 'Live', icon: Radio },
-  { path: '/tournaments', label: 'Tournaments', icon: Trophy },
-  { path: '/rankings', label: 'Rankings', icon: ListOrdered },
+  { path: '/', label: 'Home', icon: HomeIcon },
+  { path: '/live', label: 'Live', icon: LiveIcon },
+  { path: '/tournaments', label: 'Tournaments', icon: TrophyIcon },
+  { path: '/rankings', label: 'Rankings', icon: RankingsIcon },
 ];
 
 const current = (path: string, item: string) => (isCurrent(path, item) ? 'page' as const : undefined);
@@ -21,7 +21,7 @@ export function SiteHeader({ path, dark, onToggleTheme, account, search }: {
   const [moreOpen, setMoreOpen] = useState(false);
   const more = useRef<HTMLDivElement>(null);
   const menu = useRef<HTMLDialogElement>(null);
-  const AccountIcon = account.label === 'Admin' ? Settings : Users;
+  const AccountIcon = account.label === 'Admin' ? SettingsIcon : TeamsIcon;
   const themeLabel = dark ? 'Switch to light mode' : 'Switch to dark mode';
 
   useEffect(() => { setMoreOpen(false); menu.current?.close(); }, [path]);
@@ -50,14 +50,14 @@ export function SiteHeader({ path, dark, onToggleTheme, account, search }: {
             {primaryNav.map(item => <Link key={item.path} to={item.path} aria-current={current(path, item.path)} className='nav-link'>{item.label}</Link>)}
             <div ref={more} className='relative'>
               <button type='button' aria-expanded={moreOpen} aria-controls='more-menu' onClick={() => setMoreOpen(open => !open)} className='nav-link gap-1'>
-                More<ChevronDown size={16} aria-hidden='true' className={`transition-transform ${moreOpen ? 'rotate-180' : ''}`} />
+                More<ChevronDownIcon size={16} aria-hidden='true' className={`transition-transform ${moreOpen ? 'rotate-180' : ''}`} />
               </button>
               {moreOpen && (
                 <div id='more-menu' className='absolute right-0 top-full mt-2 flex gap-6 rounded-xl border border-line bg-panel p-4'>
                   {moreNav.map(group => (
                     <div key={group.title} className='w-48'>
                       <p className='px-3 pb-1 text-sm text-muted'>{group.title}</p>
-                      {group.items.map(item => <Link key={item.path} to={item.path} onClick={() => setMoreOpen(false)} aria-current={current(path, item.path)} className='menu-link'>{item.label}</Link>)}
+                      {group.items.map(item => <Link key={item.path} to={item.path} onClick={() => setMoreOpen(false)} aria-current={current(path, item.path)} className='menu-link'><PageIcon path={item.path} size={20} className='shrink-0' />{item.label}</Link>)}
                     </div>
                   ))}
                 </div>
@@ -67,7 +67,7 @@ export function SiteHeader({ path, dark, onToggleTheme, account, search }: {
 
           {search}
           <button type='button' onClick={onToggleTheme} aria-label={themeLabel} title={themeLabel} className='icon-button hidden lg:grid'>
-            {dark ? <Sun size={20} /> : <Moon size={20} />}
+            {dark ? <SunIcon size={20} /> : <MoonIcon size={20} />}
           </button>
           <button type='button' onClick={account.open} className='button-quiet'>
             <AccountIcon size={18} aria-hidden='true' /><span className='max-[380px]:sr-only'>{account.label}</span>
@@ -77,26 +77,26 @@ export function SiteHeader({ path, dark, onToggleTheme, account, search }: {
 
       <nav aria-label='Quick links' className='on-brand tab-bar fixed inset-x-0 bottom-0 z-50 grid grid-cols-5 border-t border-line bg-ink lg:hidden'>
         {tabs.map(({ path: to, label, icon: Icon }) => (
-          <Link key={to} to={to} aria-current={to === '/' ? (path === '/' ? 'page' : undefined) : current(path, to)} className='tab-link'><Icon size={22} aria-hidden='true' />{label}</Link>
+          <Link key={to} to={to} aria-current={to === '/' ? (path === '/' ? 'page' : undefined) : current(path, to)} className='tab-link'><Icon size={24} />{label}</Link>
         ))}
-        <button type='button' aria-haspopup='dialog' onClick={() => menu.current?.showModal()} className='tab-link'><Menu size={22} aria-hidden='true' />Menu</button>
+        <button type='button' aria-haspopup='dialog' onClick={() => menu.current?.showModal()} className='tab-link'><MenuIcon size={24} />Menu</button>
       </nav>
 
       <dialog ref={menu} aria-label='Menu' className='on-brand site-menu bg-ink text-fg' onClick={event => { if (event.target === menu.current) menu.current.close(); }}>
         <div className='flex items-center justify-between px-5 pt-4'>
           <Logo className='h-10 w-auto' />
-          <button type='button' aria-label='Close menu' onClick={() => menu.current?.close()} className='icon-button'><X size={22} /></button>
+          <button type='button' aria-label='Close menu' onClick={() => menu.current?.close()} className='icon-button'><CloseIcon size={22} /></button>
         </div>
         <div className='grid grid-cols-2 gap-x-4 gap-y-6 px-3 py-5'>
           {[{ title: 'Compete', items: primaryNav }, ...moreNav].map(group => (
             <div key={group.title}>
               <p className='px-3 pb-1 text-sm text-muted'>{group.title}</p>
-              {group.items.map(item => <Link key={item.path} to={item.path} onClick={() => menu.current?.close()} aria-current={current(path, item.path)} className='menu-link'>{item.label}</Link>)}
+              {group.items.map(item => <Link key={item.path} to={item.path} onClick={() => menu.current?.close()} aria-current={current(path, item.path)} className='menu-link'><PageIcon path={item.path} size={20} className='shrink-0' />{item.label}</Link>)}
             </div>
           ))}
         </div>
         <div className='px-5 pb-6'>
-          <button type='button' onClick={onToggleTheme} className='button-quiet w-full'>{dark ? <Sun size={18} aria-hidden='true' /> : <Moon size={18} aria-hidden='true' />}{themeLabel}</button>
+          <button type='button' onClick={onToggleTheme} className='button-quiet w-full'>{dark ? <SunIcon size={18} aria-hidden='true' /> : <MoonIcon size={18} aria-hidden='true' />}{themeLabel}</button>
         </div>
       </dialog>
     </>

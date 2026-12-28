@@ -1,4 +1,4 @@
-import { ArrowRight } from 'lucide-react';
+import { ArrowRightIcon } from '../components/icons';
 import { useState } from 'react';
 import { Choices, Empty, Loading, PageHead } from '../components/ui';
 import { formatNewsDate } from '../lib/format';
@@ -22,7 +22,7 @@ export function News({ news, loading }: { news: TransferNews[]; loading: boolean
               {(item.fromTeam || item.toTeam) && (
                 <p className='mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 font-semibold'>
                   {item.playerName && <span className='text-accent'>{item.playerName}</span>}
-                  <span>{item.fromTeam || 'Free agent'}</span><ArrowRight size={18} role='img' aria-label='to' /><span>{item.toTeam || 'Free agent'}</span>
+                  <span>{item.fromTeam || 'Free agent'}</span><ArrowRightIcon size={18} role='img' aria-label='to' /><span>{item.toTeam || 'Free agent'}</span>
                 </p>
               )}
               {item.summary !== item.body && !item.body.startsWith(item.summary.replace(/\.\.\.$/, '')) && <p className='mt-4 font-semibold'>{item.summary}</p>}

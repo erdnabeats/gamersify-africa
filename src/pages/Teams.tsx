@@ -65,7 +65,7 @@ export function TeamDetail({ id }: { id: string }) {
       <div>
         {back}
         <div style={{ background: splitColors(team.name, 115, 64) }} className='poster flex flex-wrap items-center gap-6 p-6 sm:p-10'>
-          <span className='rounded-2xl bg-black/30 p-3'><TeamAvatar team={team} size='h-24 w-24 text-3xl sm:h-32 sm:w-32 sm:text-5xl' /></span>
+          <span className='rounded-2xl bg-black/30 p-3'><TeamAvatar team={team} size='h-24 w-24 sm:h-32 sm:w-32' /></span>
           <div className='min-w-0 flex-1'>
             <h1 className='font-display text-4xl font-bold wrap-anywhere sm:text-5xl'>{team.name}</h1>
             <p className='mt-2 text-lg font-semibold'>{team.region || 'Africa'}, {team.tier}</p>

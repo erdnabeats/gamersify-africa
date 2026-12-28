@@ -1,4 +1,4 @@
-import { Mail } from 'lucide-react';
+import { MailIcon } from '../components/icons';
 import { PageHead } from '../components/ui';
 import { Link } from '../lib/router';
 
@@ -58,7 +58,7 @@ export function Contact() {
             <h2 className='font-display text-2xl font-bold sm:text-3xl'>Email the team</h2>
             <a href='mailto:gamersifyaf@gmail.com' className='mt-1 inline-block py-2 text-lg font-semibold underline underline-offset-4 wrap-anywhere sm:text-xl'>gamersifyaf@gmail.com</a>
           </div>
-          <a href='mailto:gamersifyaf@gmail.com' className='button self-start'><Mail size={18} aria-hidden='true' />Write an email</a>
+          <a href='mailto:gamersifyaf@gmail.com' className='button self-start'><MailIcon size={18} aria-hidden='true' />Write an email</a>
         </section>
         <div className='grid gap-4'>
           {channels.map(([name, handle, body, url]) => (

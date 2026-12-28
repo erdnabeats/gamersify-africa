@@ -1,7 +1,8 @@
 import { createContext, useContext, useState, type ReactNode } from 'react';
 import { bracketOrder } from '../lib/format';
 import { Link } from '../lib/router';
-import { initials, splitColors, versusColors } from '../lib/team-colors';
+import { splitColors, versusColors } from '../lib/team-colors';
+import { Crest } from './Crest';
 import type { Match, Person, Player, Team } from '../lib/types';
 
 // Match records carry ids and names only; this finds the uploaded logo.
@@ -69,7 +70,7 @@ export function MatchCard({ match, compact = false, children }: { match: Match; 
     const lost = match.status === 'completed' && Boolean(match.winnerId) && match.winnerId !== id;
     return (
       <div className={`flex items-center gap-3 ${lost ? 'text-muted' : 'text-fg'}`}>
-        <TeamAvatar team={{ id: id || '', name: name || 'TBD' } as Team} size={compact ? 'h-7 w-7 text-[.6rem]' : undefined} />
+        <TeamAvatar team={{ id: id || '', name: name || 'TBD' } as Team} size={compact ? 'h-7 w-7' : undefined} />
         <span className='min-w-0 flex-1 truncate font-semibold'>{name || 'TBD'}</span>
         <b className={`font-display tabular-nums ${compact ? 'text-lg' : 'text-2xl'}`}>{played ? score ?? 0 : '–'}</b>
       </div>
@@ -107,10 +108,9 @@ export function SafeImage({ src, alt, className, fallback }: { src?: string; alt
 // The uploaded logo, or a crest in the team's own colours.
 export function TeamAvatar({ team, large = false, size }: { team: Team; large?: boolean; size?: string }) {
   const teams = useContext(TeamsContext);
-  const box = size || (large ? 'h-16 w-16 text-xl' : 'h-11 w-11 text-sm');
+  const box = size || (large ? 'h-16 w-16' : 'h-11 w-11');
   const logo = team.logoUrl || (team.id && teams.find(t => t.id === team.id)?.logoUrl) || undefined;
-  if (team.name === 'TBD') return <span aria-hidden='true' className={`crest bg-raised text-muted ${box}`}>?</span>;
-  return <SafeImage src={logo} alt='' className={`shrink-0 rounded-xl object-cover ${box}`} fallback={<span aria-hidden='true' style={{ background: splitColors(team.name) }} className={`crest text-white ${box}`}>{initials(team.name)}</span>} />;
+  return <SafeImage src={logo} alt='' className={`shrink-0 rounded-xl object-cover ${box}`} fallback={<Crest name={team.name} className={box} />} />;
 }
 
 export function PlayerAvatar({ player, size = 'h-10 w-10' }: { player: Person | Player; size?: string }) {
