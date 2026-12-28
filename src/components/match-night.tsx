@@ -9,7 +9,7 @@ export function Versus({ match, title }: { match: Match; title?: string }) {
   const played = match.status !== 'scheduled';
   const side = (id: string | undefined, name: string | undefined, right: boolean) => (
     <div className={`flex min-w-0 flex-col items-center gap-3 text-center sm:gap-5 ${right ? 'sm:flex-row-reverse sm:text-right' : 'sm:flex-row sm:text-left'}`}>
-      <TeamAvatar team={{ id: id || '', name: name || 'TBD' } as Team} size='h-16 w-16 text-xl sm:h-20 sm:w-20 sm:text-2xl lg:h-24 lg:w-24 lg:text-3xl' />
+      <TeamAvatar team={{ id: id || '', name: name || 'TBD' } as Team} size='h-16 w-16 sm:h-20 sm:w-20 lg:h-24 lg:w-24' />
       <strong className='line-clamp-2 w-full font-display text-sm leading-tight font-bold wrap-anywhere sm:text-xl lg:text-2xl'>{name || 'TBD'}</strong>
     </div>
   );
@@ -58,7 +58,7 @@ export function Podium({ teams }: { teams: Team[] }) {
           <li key={t.id} className={`podium-${i + 1}`}>
             <Link to={`/teams/${t.id}`} className='group flex h-full flex-col justify-end'>
               <span className='mb-4 flex flex-col items-center gap-2 px-1 text-center'>
-                <TeamAvatar team={t} size={i ? 'h-14 w-14 text-lg sm:h-20 sm:w-20 sm:text-2xl' : 'h-20 w-20 text-2xl sm:h-28 sm:w-28 sm:text-4xl'} />
+                <TeamAvatar team={t} size={i ? 'h-14 w-14 sm:h-20 sm:w-20' : 'h-20 w-20 sm:h-28 sm:w-28'} />
                 <b className='line-clamp-2 text-sm leading-tight wrap-anywhere sm:text-xl'>{t.name}</b>
                 <span className='hidden text-sm text-muted sm:block'>{t.region || 'Africa'}</span>
               </span>

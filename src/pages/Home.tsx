@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRightIcon } from '../components/icons';
 import { InfinityField } from '../components/InfinityField';
 import { LogoA } from '../components/Logo';
 import { markPath } from '../components/logo-paths';
@@ -108,7 +108,7 @@ export function Home({ tournaments, teams, news, matches, loading }: { tournamen
             {fanPages.map(([path, title, text], i) => (
               <Link key={path} to={path} style={{ background: i ? '#b0186a' : '#5636d6' }} className='poster p-7 sm:p-10'>
                 <h2 className='font-display text-2xl font-extrabold sm:text-4xl'>{title}</h2>
-                <p className='mt-3 flex items-center justify-between gap-4 text-lg'>{text}<ArrowRight aria-hidden='true' className='shrink-0' /></p>
+                <p className='mt-3 flex items-center justify-between gap-4 text-lg'>{text}<ArrowRightIcon aria-hidden='true' className='shrink-0' /></p>
               </Link>
             ))}
           </section>
@@ -127,9 +127,9 @@ export function Home({ tournaments, teams, news, matches, loading }: { tournamen
               <Link to='/news' className='card-link flex flex-col justify-between gap-10 p-6 sm:p-10'>
                 {(lead.fromTeam || lead.toTeam) && (
                   <span className='flex items-center gap-4'>
-                    {lead.fromTeam && <TeamAvatar team={{ name: lead.fromTeam } as Team} size='h-16 w-16 text-xl sm:h-20 sm:w-20 sm:text-2xl' />}
-                    {lead.fromTeam && lead.toTeam && <ArrowRight size={36} aria-hidden='true' className='text-accent' />}
-                    {lead.toTeam && <TeamAvatar team={{ name: lead.toTeam } as Team} size='h-16 w-16 text-xl sm:h-20 sm:w-20 sm:text-2xl' />}
+                    {lead.fromTeam && <TeamAvatar team={{ name: lead.fromTeam } as Team} size='h-16 w-16 sm:h-20 sm:w-20' />}
+                    {lead.fromTeam && lead.toTeam && <ArrowRightIcon size={36} aria-hidden='true' className='text-fg' />}
+                    {lead.toTeam && <TeamAvatar team={{ name: lead.toTeam } as Team} size='h-16 w-16 sm:h-20 sm:w-20' />}
                   </span>
                 )}
                 <span>
@@ -153,7 +153,7 @@ export function Home({ tournaments, teams, news, matches, loading }: { tournamen
         <div className='container py-16 lg:py-28'>
           <h2 className='max-w-[16ch] font-display text-4xl leading-none font-black uppercase sm:text-6xl lg:text-7xl'>Bring your team</h2>
           <p className='mt-5 max-w-[48ch] text-lg'>Apply for a manager account to enter tournaments, update your roster and report results.</p>
-          <Link to='/manager' className='button button-light mt-8'>Go to team portal<ArrowRight size={18} aria-hidden='true' /></Link>
+          <Link to='/manager' className='button button-light mt-8'>Go to team portal<ArrowRightIcon size={18} aria-hidden='true' /></Link>
         </div>
       </section>
     </>

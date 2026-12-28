@@ -47,7 +47,7 @@ export function MatchPage({ matchId, isAdmin, onNavigate }: PageProps & { matchI
 
   const team = (name: string, logo: string, id: string | null) => (
     <div className='flex min-w-0 flex-col items-center gap-3 text-center'>
-      <Logo name={name} url={logo} size='h-20 w-20 text-2xl sm:h-28 sm:w-28 sm:text-4xl' />
+      <Logo name={name} url={logo} size='h-20 w-20 sm:h-28 sm:w-28' />
       <h2 className='line-clamp-3 w-full font-display text-sm font-bold text-fg wrap-anywhere sm:text-2xl'>{name}</h2>
       {id && <FollowButton teamId={id} name={name} />}
     </div>

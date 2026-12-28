@@ -6,10 +6,15 @@ const pairs: [string, string][] = [
   ['#0a7f65', '#07434f'], ['#0b7d99', '#123a7a'], ['#a02bd6', '#4b1191'], ['#2f5cf0', '#4a16a3'],
 ];
 
-export function colorPair(name: string): [string, string] {
+// The same name always gives the same number.
+export function hashName(name: string) {
   let hash = 2166136261;
   for (const char of name) hash = Math.imul(hash ^ char.charCodeAt(0), 16777619) >>> 0;
-  return pairs[((hash ^ (hash >>> 15)) >>> 0) % pairs.length];
+  return (hash ^ (hash >>> 15)) >>> 0;
+}
+
+export function colorPair(name: string): [string, string] {
+  return pairs[hashName(name) % pairs.length];
 }
 
 // Two flat colours meeting on a hard diagonal, like a split jersey.

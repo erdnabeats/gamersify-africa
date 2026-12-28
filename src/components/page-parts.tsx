@@ -1,4 +1,4 @@
-import { Search } from 'lucide-react';
+import { SearchIcon } from './icons';
 import type { ReactNode } from 'react';
 
 // A row of figures about one team, player or tournament.
@@ -18,7 +18,7 @@ export function Facts({ items }: { items: [string, ReactNode][] }) {
 export function SearchField({ label, placeholder, value, onChange }: { label: string; placeholder: string; value: string; onChange: (value: string) => void }) {
   return (
     <div className='relative w-full max-w-md'>
-      <Search size={18} aria-hidden='true' className='pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted' />
+      <SearchIcon size={18} aria-hidden='true' className='pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted' />
       <input type='search' aria-label={label} placeholder={placeholder} value={value} onChange={e => onChange(e.target.value)} className='min-h-12 w-full rounded-lg border border-field bg-panel pl-11 pr-4 text-fg' />
     </div>
   );

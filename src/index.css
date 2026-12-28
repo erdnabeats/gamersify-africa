@@ -111,13 +111,17 @@ html.light {
   .nav-link:hover, .menu-link:hover { background: var(--color-raised); }
   /* The red stroke is the I from the logo, laid flat. */
   .nav-link[aria-current]::after { content: ''; position: absolute; left: .875rem; right: .875rem; bottom: .125rem; height: .25rem; border-radius: 1rem; background: var(--color-brand); }
-  .menu-link { display: flex; align-items: center; min-height: 2.75rem; padding-inline: .75rem; border-radius: .5rem; font-weight: 600; }
+  .menu-link { display: flex; align-items: center; gap: .75rem; min-height: 2.75rem; padding-inline: .75rem; border-radius: .5rem; font-weight: 600; }
   .menu-link[aria-current] { background: var(--color-raised); }
   .footer-link { display: flex; align-items: center; min-height: 2.75rem; font-weight: 600; text-align: left; }
   .footer-link:hover { text-decoration: underline; text-underline-offset: .25em; }
 
-  /* Banner hexagon, used as a team crest. */
-  .crest { display: grid; place-items: center; flex-shrink: 0; clip-path: polygon(50% 0, 94% 25%, 94% 75%, 50% 100%, 6% 75%, 6% 25%); font-family: var(--font-display); font-weight: 800; letter-spacing: -.04em; }
+  /* The red part of each icon. It turns plain where red would not show. */
+  :root { --icon-accent: #f0414b; }
+  html.light { --icon-accent: #cf2630; }
+  html.light .on-brand { --icon-accent: #f0414b; }
+  .button, .bg-brand { --icon-accent: currentColor; }
+  .button.button-light { --icon-accent: #cf2630; }
 
   .match-card { position: relative; isolation: isolate; overflow: hidden; border-radius: 1rem; background: var(--color-panel); transition: transform .2s ease; }
   .match-card::before { content: ''; position: absolute; inset: 0; z-index: -1; opacity: .42; background: linear-gradient(115deg, var(--team-a) 5rem, transparent 5rem), linear-gradient(295deg, var(--team-b) 5rem, transparent 5rem); }
@@ -125,8 +129,6 @@ html.light {
 
   .versus { position: relative; isolation: isolate; overflow: hidden; border-radius: 1.5rem; background: #0a0220; transition: transform .2s ease; }
   .versus::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(108deg, var(--team-a) 36%, transparent 36%), linear-gradient(288deg, var(--team-b) 36%, transparent 36%); }
-
-  .versus .crest { background: #0a0220 !important; }
 
   /* A red badge would vanish on a red team. */
   .versus .bg-brand { background: #fff !important; color: #b51d27 !important; }
