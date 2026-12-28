@@ -32,6 +32,7 @@ test('a host runs a solo 1v1 knockout from entries to champion', async ({ adminP
   await expect(host.getByRole('heading', { name: 'Players, 2 of 10' })).toBeVisible();
 
   await visitor.reload();
+  await visitor.getByRole('button', { name: 'Enter this tournament' }).click();
   await visitor.getByLabel('Name shown on the leaderboard').fill(`Solo ${Date.now() % 1e9}`);
   await visitor.getByLabel('Email').fill(`solo-${Date.now()}@example.test`);
   await visitor.getByLabel(/^Password/).fill('a-long-password');

@@ -39,6 +39,7 @@ export function SoloPage() {
 function Entry({ tournament: t, entered, onChange }: { tournament: SoloTournament; entered: SoloPlayer | undefined; onChange: () => void }) {
   const { fan, setFan } = useFan();
   const [values, setValues] = useState({ inGameName: '', uid: '', contact: '', country: '' });
+  const [joining, setJoining] = useState(false);
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
   const field = (key: keyof typeof values) => ({ value: values[key], onChange: (value: string) => setValues(v => ({ ...v, [key]: value })) });
@@ -63,6 +64,7 @@ function Entry({ tournament: t, entered, onChange }: { tournament: SoloTournamen
   }
   if (t.playerCount >= t.maxPlayers) return <section className={`${panel} p-5 sm:p-6`}><h2 className='font-display text-xl font-bold text-fg'>Every place is taken</h2><p className='mt-1 text-muted'>Check back, because the host can add more places before the bracket is drawn.</p></section>;
   if (fan === undefined) return null;
+  if (!fan && !joining) return <button type='button' onClick={() => setJoining(true)} className={primaryButton}>Enter this tournament</button>;
   if (!fan) return <FanForm title='Sign in to enter' onDone={next => { setFan(next); onChange(); }}>Enter with your free Gamersify fan account.</FanForm>;
   return (
     <section className={`${panel} p-5 sm:p-6`}>
