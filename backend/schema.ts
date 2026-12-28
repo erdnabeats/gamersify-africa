@@ -32,6 +32,10 @@ export const TABLES = {
   adminApplications: 'codm_admin_applications',
   emailSubscribers: 'codm_email_subscribers',
   emailNotices: 'codm_email_notices',
+  royaleTournaments: 'codm_royale_tournaments',
+  royaleTeams: 'codm_royale_teams',
+  royaleGroups: 'codm_royale_groups',
+  royaleLobbies: 'codm_royale_lobbies',
 } as const;
 
 export const DEFAULT_SETTINGS = {
