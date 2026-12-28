@@ -133,16 +133,18 @@ html.light .on-brand { --crest-rim: #fff; }
   .card-link { display: block; border-radius: 1rem; background: var(--color-panel); padding: 1.25rem; transition: background-color .2s ease, transform .2s ease; }
   .card-link:hover { background: var(--color-raised); }
   .card-link:hover, a:hover > .match-card, a.poster:hover, a.versus:hover { transform: translateY(-4px); }
-  .row-link { display: grid; align-items: center; gap: .875rem; width: 100%; padding: .75rem; border-radius: .5rem; text-align: left; transition: background-color .15s ease; }
+  .row-link { display: grid; align-items: center; gap: .875rem; width: 100%; padding: .75rem; border-radius: .5rem; text-align: start; transition: background-color .15s ease; }
   .row-link:hover { background: var(--color-raised); }
 
-  .nav-link { position: relative; display: inline-flex; align-items: center; min-height: 2.75rem; padding-inline: .875rem; border-radius: .5rem; font-weight: 600; }
+  .nav-link { position: relative; display: inline-flex; align-items: center; min-height: 2.75rem; padding-inline: .5rem; border-radius: .5rem; font-weight: 600; white-space: nowrap; }
+  @media (min-width: 1280px) { .nav-link { padding-inline: .875rem; } }
   .nav-link:hover, .menu-link:hover { background: var(--color-raised); }
   /* The red stroke is the I from the logo, laid flat. */
-  .nav-link[aria-current]::after { content: ''; position: absolute; left: .875rem; right: .875rem; bottom: .125rem; height: .25rem; border-radius: 1rem; background: var(--color-brand); }
-  .menu-link { display: flex; align-items: center; gap: .75rem; min-height: 2.75rem; padding-inline: .75rem; border-radius: .5rem; font-weight: 600; }
+  .nav-link[aria-current]::after { content: ''; position: absolute; inset-inline: .5rem; bottom: .125rem; height: .25rem; border-radius: 1rem; background: var(--color-brand); }
+  .menu-link { display: flex; align-items: center; gap: .75rem; min-height: 2.75rem; padding: .375rem .75rem; line-height: 1.25; border-radius: .5rem; font-weight: 600; }
   .menu-link[aria-current] { background: var(--color-raised); }
-  .footer-link { display: flex; align-items: center; min-height: 2.75rem; font-weight: 600; text-align: left; }
+  .footer-link { display: flex; align-items: center; min-height: 2.75rem; font-weight: 600; text-align: start; }
+  .language-select { min-height: 2.75rem; padding-inline: .75rem; border: 1px solid var(--color-line); border-radius: 99rem; background: var(--color-ink); color: var(--color-fg); font-weight: 600; }
   .footer-link:hover { text-decoration: underline; text-underline-offset: .25em; }
 
   /* The red part of each icon. It turns plain where red would not show. */
@@ -189,11 +191,11 @@ html.light .on-brand { --crest-rim: #fff; }
   .podium-2 .podium-step { height: clamp(10rem, 22vw, 15.5rem); }
   .podium-3 .podium-step { height: clamp(8.5rem, 17vw, 12rem); }
 
-  .bracket-slot { position: relative; display: flex; flex: 1; align-items: center; padding: .375rem 2rem .375rem 0; }
-  .bracket-feeds::after { content: ''; position: absolute; right: 0; width: 1rem; height: 50%; border: 2px solid var(--color-field); border-left: 0; margin-right: 1rem; }
-  .bracket-feeds:nth-child(odd)::after { top: 50%; border-bottom: 0; border-top-right-radius: .75rem; }
-  .bracket-feeds:nth-child(even)::after { bottom: 50%; border-top: 0; border-bottom-right-radius: .75rem; }
-  .bracket-feeds:nth-child(odd)::before { content: ''; position: absolute; right: 0; bottom: -1px; width: 1rem; border-top: 2px solid var(--color-field); }
+  .bracket-slot { position: relative; display: flex; flex: 1; align-items: center; padding: .375rem 0; padding-inline-end: 2rem; }
+  .bracket-feeds::after { content: ''; position: absolute; inset-inline-end: 0; width: 1rem; height: 50%; border: 2px solid var(--color-field); border-inline-start: 0; margin-inline-end: 1rem; }
+  .bracket-feeds:nth-child(odd)::after { top: 50%; border-bottom: 0; border-start-end-radius: .75rem; }
+  .bracket-feeds:nth-child(even)::after { bottom: 50%; border-top: 0; border-end-end-radius: .75rem; }
+  .bracket-feeds:nth-child(odd)::before { content: ''; position: absolute; inset-inline-end: 0; bottom: -1px; width: 1rem; border-top: 2px solid var(--color-field); }
 
   .hero-title { font-size: clamp(1.75rem, 9.1vw, 7.25rem); line-height: .98; letter-spacing: -.035em; text-transform: uppercase; }
 
@@ -212,14 +214,28 @@ html.light .on-brand { --crest-rim: #fff; }
   .site-menu { position: fixed; inset: auto 0 0; width: 100%; max-width: 100%; max-height: 90dvh; margin: 0; overflow-y: auto; border-radius: 1rem 1rem 0 0; padding-bottom: env(safe-area-inset-bottom); }
   .site-menu::backdrop { background: rgb(8 2 26 / .75); }
   .overlay { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; overflow-y: auto; padding: 1rem; background: rgb(8 2 26 / .8); }
-  .skip-link { position: absolute; left: 1rem; top: -5rem; z-index: 100; border-radius: .5rem; background: var(--color-brand); color: #fff; padding: .75rem 1.25rem; font-weight: 600; }
+  .skip-link { position: absolute; inset-inline-start: 1rem; top: -5rem; z-index: 100; border-radius: .5rem; background: var(--color-brand); color: #fff; padding: .75rem 1.25rem; font-weight: 600; }
   .skip-link:focus { top: .75rem; }
   .logo-a { display: inline-block; height: .76em; width: auto; margin-right: .02em; vertical-align: -.02em; color: var(--color-brand); }
 }
 
+/* Arabic reads right to left, so team A and its colour start on the right. */
+[dir='rtl'] .match-card::before { background: linear-gradient(245deg, var(--team-a) 5rem, transparent 5rem), linear-gradient(65deg, var(--team-b) 5rem, transparent 5rem); }
+[dir='rtl'] .versus::before { background: linear-gradient(252deg, var(--team-a) 36%, transparent 36%), linear-gradient(72deg, var(--team-b) 36%, transparent 36%); }
+[dir='rtl'] :is(input[type='email'], input[type='url'], input[type='tel']):not(:placeholder-shown) { direction: ltr; }
+
 /* Page and section titles share one size everywhere. */
 main h1.font-display:not(.hero-title) { font-size: clamp(1.75rem, 1rem + 3.6vw, 4rem); font-weight: 800; line-height: 1.05; letter-spacing: -.03em; text-transform: uppercase; }
 main h2.font-display, main h3.font-display { letter-spacing: -.02em; }
+
+/* Unbounded and Onest have no Arabic letters. Arabic letters also join up, so they
+   can't be squeezed together, and they need taller lines. */
+html[lang='ar'] { --font-display: 'Unbounded Variable', 'Alexandria Variable', sans-serif; --font-sans: 'Onest Variable', 'Alexandria Variable', sans-serif; }
+html[lang='ar'] body * { letter-spacing: 0 !important; }
+html[lang='ar'] main .font-display:is(h1, h2, h3) { line-height: 1.5; }
+html[lang='ar'] main h1.font-display { padding-bottom: .2em; }
+/* Room for the accents on French and Portuguese capitals. */
+html:is([lang='fr'], [lang='pt']) main h1.font-display { line-height: 1.15; }
 
 @media (prefers-reduced-motion: no-preference) {
   .arrive { animation: arrive .4s cubic-bezier(.2, .8, .2, 1) both; }
@@ -233,8 +249,12 @@ main h2.font-display, main h3.font-display { letter-spacing: -.02em; }
 }
 @media (max-width: 359px) {
   .tab-link { font-size: .6875rem; letter-spacing: -.02em; }
+  .site-menu .language-select { padding-inline: .5rem; font-size: .875rem !important; }
+  .site-menu .menu-link { gap: .5rem; padding-inline: .5rem; font-size: .875rem; }
 }
 @media (max-width: 640px) {
+  /* Some translated buttons are too long for one line on a phone. */
+  main .button, main .button-quiet { white-space: normal; text-align: center; }
   /* Smaller text makes iPhones zoom in when a field is tapped. */
   input, select, textarea { font-size: 16px !important; }
 }

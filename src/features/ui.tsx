@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { StarIcon } from '../components/icons';
+import { locale } from '../i18n';
 import { api } from '../lib/api';
 import { TeamAvatar } from '../components/ui';
 import type { Team } from '../lib/types';
@@ -65,8 +66,8 @@ const STATUS: Record<string, string> = {
 };
 export const statusLabel = (status: string) => STATUS[status] ?? status;
 
-export const formatTime = (value: string) => new Date(value).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
-export const formatDay = (value: string | Date) => new Date(value).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+export const formatTime = (value: string) => new Date(value).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' });
+export const formatDay = (value: string | Date) => new Date(value).toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 // The visitor's own calendar day, not the UTC one.
 export const dayKey = (value: string | Date) => {
   const d = new Date(value);
@@ -83,7 +84,7 @@ export function MatchRow({ match: m, onNavigate }: { match: PublicMatch; onNavig
     </span>
   );
   return (
-    <button type='button' onClick={() => onNavigate(`/matches/${m.id}`)} className='flex w-full items-center gap-4 border-b border-line px-4 py-3 text-left last:border-0 hover:bg-raised'>
+    <button type='button' onClick={() => onNavigate(`/matches/${m.id}`)} className='flex w-full items-center gap-4 border-b border-line px-4 py-3 text-start last:border-0 hover:bg-raised'>
       <span className='w-20 shrink-0 text-sm sm:w-28'>
         <span className={`block font-semibold ${m.status === 'live' ? 'text-accent' : 'text-fg'}`}>{m.scheduledAt && !played ? formatTime(m.scheduledAt) : statusLabel(m.status)}</span>
         <span className='block truncate text-muted'>{m.roundName}</span>
@@ -92,7 +93,7 @@ export function MatchRow({ match: m, onNavigate }: { match: PublicMatch; onNavig
         {side(m.teamAName, m.teamALogo, m.teamAId, m.scoreA)}
         {side(m.teamBName, m.teamBLogo, m.teamBId, m.scoreB)}
       </span>
-      <span className='hidden w-44 shrink-0 text-right text-sm text-muted md:block'>{m.tournamentName}<br />Best of {m.bestOf}</span>
+      <span className='hidden w-44 shrink-0 text-end text-sm text-muted md:block'>{m.tournamentName}<br />Best of {m.bestOf}</span>
     </button>
   );
 }

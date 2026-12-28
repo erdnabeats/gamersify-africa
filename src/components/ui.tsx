@@ -30,7 +30,7 @@ export function SectionHead({ title, to, action }: { title: string; to?: string;
 }
 
 export function BackLink({ to, children }: { to: string; children: ReactNode }) {
-  return <Link to={to} className='text-link mb-4'><span aria-hidden='true' className='mr-2'>←</span>{children}</Link>;
+  return <Link to={to} className='text-link mb-4'><span aria-hidden='true' className='me-2 rtl:-scale-x-100'>←</span>{children}</Link>;
 }
 
 export function Empty({ text, children }: { text: string; children?: ReactNode }) {
@@ -65,9 +65,9 @@ export function Status({ status }: { status: string }) {
 
 // Both sides of a match as scoreboard lines. The winner stays bright.
 export function MatchCard({ match, compact = false, children }: { match: Match; compact?: boolean; children?: ReactNode }) {
-  const played = match.status !== 'scheduled';
+  const played = !['scheduled', 'walkover', 'bye'].includes(match.status);
   const side = (id?: string, name?: string, score?: number) => {
-    const lost = match.status === 'completed' && Boolean(match.winnerId) && match.winnerId !== id;
+    const lost = ['completed', 'walkover'].includes(match.status) && Boolean(match.winnerId) && match.winnerId !== id;
     return (
       <div className={`flex items-center gap-3 ${lost ? 'text-muted' : 'text-fg'}`}>
         <TeamAvatar team={{ id: id || '', name: name || 'TBD' } as Team} size={compact ? 'h-7 w-7' : undefined} />
@@ -128,7 +128,8 @@ export function PlayerAvatar({ player, size = 'h-10 w-10' }: { player: Person | 
   return <SafeImage src={player.photoUrl} alt={`${player.inGameName} profile`} className={`${size} shrink-0 rounded-full border border-line object-cover`} fallback={<div className={`${size} grid shrink-0 place-items-center rounded-full font-display text-sm font-bold text-white`} style={{ background: splitColors(player.inGameName) }}>{player.inGameName.slice(0,1).toUpperCase()}</div>} />;
 }
 
-export function Bracket({ matches }: { matches: Match[] }) {
+// `note` adds a line under a match, such as its map scores.
+export function Bracket({ matches, note }: { matches: Match[]; note?: (match: Match) => ReactNode }) {
   const [selected, setSelected] = useState('');
   if (!matches.length) return <Empty text='The bracket appears here once it has been drawn.' />;
   const groupMap = new Map<string, { bracket: string; round: number; name: string }>();
@@ -148,7 +149,7 @@ export function Bracket({ matches }: { matches: Match[] }) {
       </div>
       <div className='sm:hidden'>
         <div className='mb-3 flex items-center justify-between gap-2'><p className='truncate text-sm font-bold text-fg'>{active.name}</p>{multiple && <span className='shrink-0 text-xs capitalize text-muted'>{active.bracket}</span>}</div>
-        <div className='space-y-3'>{matches.filter(m => (m.bracket || 'winners') === active.bracket && m.round === active.round).map(m => <MatchCard key={m.id} match={m} compact />)}</div>
+        <div className='space-y-3'>{matches.filter(m => (m.bracket || 'winners') === active.bracket && m.round === active.round).map(m => <MatchCard key={m.id} match={m} compact>{note?.(m)}</MatchCard>)}</div>
       </div>
       <div className='hidden overflow-x-auto pb-2 sm:flex'>
         {groups.map((group, index) => {
@@ -159,9 +160,9 @@ export function Bracket({ matches }: { matches: Match[] }) {
           const feeds = next?.bracket === group.bracket && list.length === inGroup(next).length * 2;
           return (
             <div key={`${group.bracket}-${group.round}`} className='flex w-[300px] shrink-0 flex-col'>
-              <p className='mb-3 truncate pr-8 font-display text-sm font-bold text-fg'>{group.name}{multiple && <span className='ml-2 font-sans font-normal capitalize text-muted'>{group.bracket}</span>}</p>
+              <p className='mb-3 truncate pe-8 font-display text-sm font-bold text-fg'>{group.name}{multiple && <span className='ms-2 font-sans font-normal capitalize text-muted'>{group.bracket}</span>}</p>
               <div className='flex flex-1 flex-col'>
-                {list.map(m => <div key={m.id} className={`bracket-slot ${feeds ? 'bracket-feeds' : ''}`}><div className='w-full'><MatchCard match={m} compact /></div></div>)}
+                {list.map(m => <div key={m.id} className={`bracket-slot ${feeds ? 'bracket-feeds' : ''}`}><div className='w-full'><MatchCard match={m} compact>{note?.(m)}</MatchCard></div></div>)}
               </div>
             </div>
           );

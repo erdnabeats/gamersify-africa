@@ -1,5 +1,5 @@
 import { cpSync, mkdirSync } from 'node:fs';
-import { dirname } from 'node:path';
+import { dirname, resolve } from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { adminNav, adminPath, moreNav, primaryNav } from './src/lib/navigation';
@@ -22,7 +22,9 @@ function githubPages(): Plugin {
 }
 
 export default defineConfig(({ mode }) => ({
-  plugins: [react(), mode === 'pages' && githubPages()],
+  // Text in JSX is translated as it is drawn. See src/i18n/index.ts.
+  resolve: { alias: { '#i18n': resolve(import.meta.dirname, 'src/i18n') } },
+  plugins: [react({ jsxImportSource: '#i18n' }), mode === 'pages' && githubPages()],
 
   server: {
     port: 5173,
