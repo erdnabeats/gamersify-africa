@@ -25,29 +25,25 @@ test.describe('Gamersify Africa production smoke tests', () => {
   test('admin control room is protected', async ({ page }) => {
     await page.goto('/');
 
-    const adminLink = page.getByRole('button', {
-      name: /Admin Login|Admin/i,
-    }).first();
+    const adminLink = page.locator('header').getByRole('button', { name: 'Sign in' });
 
     await expect(adminLink).toBeVisible();
     await adminLink.click();
 
-    await expect(page.locator('body')).toContainText(/Admin Login/i);
-    await expect(page.getByRole('button', { name: 'Sign In' })).toBeVisible();
+    await expect(page.locator('body')).toContainText('For Gamersify admins');
+    await expect(page.getByRole('dialog').getByRole('button', { name: 'Sign in' })).toBeVisible();
   });
 
   test('team manager login is available', async ({ page }) => {
     await page.goto('/');
 
-    const managerLink = page.getByRole('button', {
-      name: /Team Manager|Manager/i,
-    }).first();
+    const managerLink = page.locator('header').getByRole('button', { name: 'Sign in' });
 
     await expect(managerLink).toBeVisible();
     await managerLink.click();
 
-    await expect(page.locator('body')).toContainText(/Team Manager Login/i);
-    await expect(page.getByRole('button', { name: 'Sign In' })).toBeVisible();
+    await expect(page.locator('body')).toContainText('team managers');
+    await expect(page.getByRole('dialog').getByRole('button', { name: 'Sign in' })).toBeVisible();
   });
 
   test('public tournament detail can be opened when tournaments exist', async ({ page }) => {

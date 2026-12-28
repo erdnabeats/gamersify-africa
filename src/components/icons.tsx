@@ -70,7 +70,7 @@ const pages: Record<string, Icon> = {
   '/': HomeIcon, '/live': LiveIcon, '/tournaments': TrophyIcon, '/rankings': RankingsIcon, '/teams': TeamsIcon, '/players': PlayerIcon,
   '/news': NewsIcon, '/about': MarkIcon, '/contact': MailIcon,
   '/predictions': TargetIcon, '/awards': MedalIcon, '/account': PlayerIcon, '/matches': MatchIcon, '/calendar': CalendarIcon, '/stats': StatsIcon,
-  '/compare': CompareIcon, '/how-rankings-work': InfoIcon, '/pick-and-ban': BanIcon, '/widgets': WidgetIcon,
+  '/compare': CompareIcon, '/how-rankings-work': InfoIcon, '/pick-and-ban': BanIcon, '/widgets': WidgetIcon, '/become-an-admin': ShieldIcon,
 };
 
 export function PageIcon({ path, ...props }: IconProps & { path: string }) {

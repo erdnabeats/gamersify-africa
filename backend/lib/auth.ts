@@ -2,6 +2,7 @@ import type { Request, Response } from 'express';
 import crypto from 'node:crypto';
 
 import { prisma } from './prisma-db';
+import { isStaffRole, OWNER_ROLE } from './staff';
 
 export type SessionUser = {
   userId: string;
@@ -143,9 +144,8 @@ export function requireAuth() {
   };
 }
 
-export function requireAdminEmailAllowlist(
-  emails: string[]
-) {
+// Lets in the owners, whatever role is saved for them, and admins with a staff role.
+export function requireStaff(owners: string[]) {
   return async ({ req }: { req: Request }) => {
     const user = await getSessionUser(req);
 
@@ -157,13 +157,9 @@ export function requireAdminEmailAllowlist(
       };
     }
 
-    const allowed = emails.some(
-      email =>
-        email.toLowerCase() ===
-        String(user.email || '').toLowerCase()
-    );
-
-    if (!allowed) {
+    if (owners.includes(user.email.toLowerCase())) {
+      user.role = OWNER_ROLE;
+    } else if (!isStaffRole(user.role)) {
       return {
         __type: 'error',
         message: 'Forbidden',

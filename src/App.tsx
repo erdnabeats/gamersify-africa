@@ -1,15 +1,15 @@
-import { useEffect, useMemo, useState } from 'react';
+import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { api } from './lib/api';
 import { auth } from './lib/auth';
 import { formatDateTime, formatDay, inPlayOrder, newestFirst, normalizeNews, toDateTimeInput, withTeamNames, withTier } from './lib/format';
 import { pageTitle } from './lib/navigation';
-import { navigate, usePath } from './lib/router';
+import { Link, navigate, usePath } from './lib/router';
 import type { AdminSection, Dashboard, Match, Person, Team, Tier, Tournament, TransferNews } from './lib/types';
 import { SiteFooter, SiteHeader } from './components/SiteHeader';
 import { BannerArt } from './components/Logo';
 import { ScoreStrip } from './components/match-night';
 import { Empty, Input, Loading, SafeImage, Select, TeamAvatar, TeamsContext } from './components/ui';
-import { FeaturePage, isFeaturePath, SiteSearch } from './features';
+import { FeaturePage, isFeaturePath, SiteSearch, StaffManager } from './features';
 import { Home } from './pages/Home';
 import { About, Contact, NotFound } from './pages/Info';
 import { Live } from './pages/Live';
@@ -20,6 +20,10 @@ import { TeamDetail, Teams } from './pages/Teams';
 import { TournamentDetail, Tournaments } from './pages/Tournaments';
 import { BanIcon, CalendarIcon, CameraIcon, ChevronRightIcon, ClipboardIcon, CloseIcon, DownloadIcon, EditIcon, LayersIcon, MatchIcon, NewsIcon, PlayerIcon, PlusIcon, RefreshIcon, SettingsIcon, ShieldIcon, SignOutIcon, StatsIcon, TeamsIcon, TrashIcon, TrophyIcon } from './components/icons';
 
+// What the server says the signed-in admin can do. It checks every action itself too.
+type Staff = { role: string; sections: AdminSection[] };
+const OwnerContext = createContext(false);
+
 function App() {
   const [darkMode, setDarkMode] = useState(() => localStorage.getItem('gamersify_theme') !== 'light');
   const path = usePath();
@@ -29,15 +33,17 @@ function App() {
   const [liveMatches, setLiveMatches] = useState<Match[]>([]);
   const [loadFailed, setLoadFailed] = useState(false);
   const [publicLoading, setPublicLoading] = useState(true);
-  const [signedIn, setSignedIn] = useState(false);
+  const [staff, setStaff] = useState<Staff | null>(null);
+  const signedIn = Boolean(staff);
+  const isOwner = staff?.role === 'Super Admin';
   const [managerSignedIn, setManagerSignedIn] = useState(false);
   const [authReady, setAuthReady] = useState(false);
   const [loginOpen, setLoginOpen] = useState(false);
-  const [loginType, setLoginType] = useState<'admin' | 'manager'>('admin');
   const [loginEmail, setLoginEmail] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
   const [loginLoading, setLoginLoading] = useState(false);
   const [passwordResetMode, setPasswordResetMode] = useState<'login' | 'forgot' | 'reset'>('login');
+  const [passwordResetAdmin, setPasswordResetAdmin] = useState(false);
   const [passwordResetToken, setPasswordResetToken] = useState('');
   const [passwordResetEmail, setPasswordResetEmail] = useState('');
   const [passwordResetNew, setPasswordResetNew] = useState('');
@@ -58,7 +64,7 @@ function App() {
       setPasswordResetToken(token);
       setPasswordResetEmail(email);
       setPasswordResetMode('reset');
-      setLoginType('manager');
+      setPasswordResetAdmin(params.get('account') === 'admin');
       setLoginOpen(true);
       window.history.replaceState({}, '', window.location.pathname);
     }
@@ -74,7 +80,7 @@ function App() {
         const isManager = user.role === 'Team Manager';
         const { data } = await api.get(isManager ? '/api/manager/me' : '/api/admin/me');
         if (!active || !data?.user) return;
-        setSignedIn(!isManager);
+        setStaff(isManager ? null : data.user);
         setManagerSignedIn(isManager);
       } catch {}
     };
@@ -133,16 +139,16 @@ function App() {
     setAdminMessage('');
 
     try {
-      await auth.login(loginEmail.trim(), loginPassword);
+      const user = await auth.login(loginEmail.trim(), loginPassword);
 
-      if (loginType === 'admin') {
+      if (user.role !== 'Team Manager') {
         const me = await api.get('/api/admin/me');
 
         if (!me.data?.user) {
           throw new Error('This account is not authorized as an administrator.');
         }
 
-        setSignedIn(true);
+        setStaff(me.data.user);
         setManagerSignedIn(false);
         setAdminSection('overview');
         navigate('/admin');
@@ -154,7 +160,7 @@ function App() {
         }
 
         setManagerSignedIn(true);
-        setSignedIn(false);
+        setStaff(null);
         navigate('/manager');
       }
 
@@ -164,10 +170,7 @@ function App() {
       await auth.signOut().catch(() => {});
 
       setAdminMessage(
-        e?.message ||
-        (loginType === 'admin'
-          ? 'Admin sign-in failed.'
-          : 'Manager sign-in failed.')
+        e?.message === 'Forbidden' ? 'This account cannot open the admin area.' : e?.message || 'Sign-in failed.'
       );
     } finally {
       setLoginLoading(false);
@@ -175,7 +178,6 @@ function App() {
   };
 
   const signIn = () => {
-    setLoginType('admin');
     setLoginEmail('');
     setLoginPassword('');
     setAdminMessage('');
@@ -185,14 +187,6 @@ function App() {
 
   const signInReferee = async () => { setAdminMessage(''); try { await auth.signIn({ scope: 'openid email profile offline_access' }); await api.get('/api/referee/me'); setRefereeSignedIn(true); navigate('/referee'); } catch (e:any) { setAdminMessage(e?.message || 'Referee sign-in failed.'); } };
 
-  const signInManager = () => {
-    setLoginType('manager');
-    setLoginEmail('');
-    setLoginPassword('');
-    setAdminMessage('');
-    setPasswordResetMode('login');
-    setLoginOpen(true);
-  };
   const closeLogin = () => {
     setLoginOpen(false);
     setAdminMessage('');
@@ -219,13 +213,14 @@ function App() {
     }
   };
 
+  const passwordMin = passwordResetAdmin ? 12 : 8;
   const submitManagerPasswordReset = async () => {
     if (!passwordResetNew || !passwordResetConfirm) {
       setAdminMessage('Enter and confirm your new password.');
       return;
     }
-    if (passwordResetNew.length < 8) {
-      setAdminMessage('Password must be at least 8 characters.');
+    if (passwordResetNew.length < passwordMin) {
+      setAdminMessage(`Password must be at least ${passwordMin} characters.`);
       return;
     }
     if (passwordResetNew !== passwordResetConfirm) {
@@ -256,20 +251,20 @@ function App() {
 
   const signOut = async () => {
     await auth.signOut();
-    setSignedIn(false);
+    setStaff(null);
     setManagerSignedIn(false);
     setRefereeSignedIn(false);
     navigate('/');
   };
 
   const openAdmin = () => (signedIn ? navigate('/admin') : signIn());
-  const account = signedIn ? { label: 'Admin', open: openAdmin }
-    : managerSignedIn ? { label: 'My team', open: () => navigate('/manager') }
-    : { label: 'Team Manager', open: signInManager };
+  const account = signedIn ? { label: 'Admin' as const, open: openAdmin }
+    : managerSignedIn ? { label: 'My team' as const, open: () => navigate('/manager') }
+    : { label: 'Sign in' as const, open: signIn };
 
   const [section, id] = path.split('/').filter(Boolean).map(decodeURIComponent);
   const page = () => {
-    if (isFeaturePath(path)) return <FeaturePage path={path} isAdmin={signedIn} onNavigate={navigate} />;
+    if (isFeaturePath(path)) return <FeaturePage path={path} isAdmin={isOwner} sections={staff?.sections ?? []} onNavigate={navigate} />;
     switch (section) {
       case 'live': return <Live />;
       case 'rankings': return <Rankings />;
@@ -280,14 +275,14 @@ function App() {
       case 'about': return <About />;
       case 'contact': return <Contact />;
       case 'referee': return <RefereePortal signedIn={refereeSignedIn} onSignIn={signInReferee} onSignOut={signOut} />;
-      case 'manager': return authReady ? <TeamManagerPortal teams={teams} signedIn={managerSignedIn} onSignIn={signInManager} onSignOut={signOut} onSignUp={() => setManagerSignupOpen(true)} /> : <Loading />;
-      case 'admin': return authReady ? <Admin signedIn={signedIn} onSignIn={signIn} onSignOut={signOut} section={adminSection} setSection={setAdminSection} teams={teams} tournaments={tournaments} matches={liveMatches} busy={busy} setBusy={setBusy} message={adminMessage} setMessage={setAdminMessage} refresh={refreshPublic} /> : <Loading />;
+      case 'manager': return authReady ? <TeamManagerPortal teams={teams} signedIn={managerSignedIn} onSignIn={signIn} onSignOut={signOut} onSignUp={() => setManagerSignupOpen(true)} /> : <Loading />;
+      case 'admin': return authReady ? <Admin staff={staff} onSignIn={signIn} onSignOut={signOut} section={adminSection} setSection={setAdminSection} teams={teams} tournaments={tournaments} matches={liveMatches} busy={busy} setBusy={setBusy} message={adminMessage} setMessage={setAdminMessage} refresh={refreshPublic} /> : <Loading />;
       default: return <NotFound />;
     }
   };
 
   return (
-    <TeamsContext value={teams}>
+    <TeamsContext value={teams}><OwnerContext value={isOwner}>
     <div className='site flex min-h-screen flex-col bg-ink text-fg'>
       <a href='#main' className='skip-link'>Skip to content</a>
       <SiteHeader path={path} dark={darkMode} onToggleTheme={() => setDarkMode(v => !v)} account={account} search={<SiteSearch onNavigate={navigate} />} />
@@ -307,7 +302,7 @@ function App() {
           : <Home tournaments={tournaments} teams={rankedTeams} news={transferNews} matches={liveMatches} loading={publicLoading} />}
       </main>
 
-      <SiteFooter onAdmin={openAdmin} adminLabel={signedIn ? 'Admin' : 'Admin Login'} />
+      <SiteFooter onAdmin={openAdmin} adminLabel={signedIn ? 'Admin' : 'Admin sign-in'} />
 
       {managerSignupOpen && <TeamManagerSignup onClose={() => setManagerSignupOpen(false)} />}
       {loginOpen && (
@@ -316,10 +311,10 @@ function App() {
             <div className='mb-6 flex items-start justify-between'>
               <div>
                 <h2 id='login-title' className='font-display text-2xl font-bold text-fg'>
-                  {loginType === 'admin' ? 'Admin Login' : 'Team Manager Login'}
+                  {passwordResetMode === 'reset' ? 'Choose a password' : 'Sign in'}
                 </h2>
                 <p className='mt-1 text-sm text-muted'>
-                  Sign in to continue to Gamersify.
+                  {passwordResetMode === 'reset' ? 'Then sign in with your email and this password.' : 'For Gamersify admins and team managers.'}
                 </p>
               </div>
 
@@ -335,9 +330,9 @@ function App() {
 
             {passwordResetMode === 'reset' ? (
               <div className='space-y-4'>
-                <p className='text-sm leading-6 text-muted'>Set a new password for your Team Manager account.</p>
+                <p className='text-sm leading-6 text-muted'>Set a new password for your {passwordResetAdmin ? 'admin' : 'Team Manager'} account.</p>
                 <label className='block text-sm font-medium'>Email<input type='email' value={passwordResetEmail} onChange={e=>setPasswordResetEmail(e.target.value)} className='mt-2 w-full rounded-xl border border-field bg-ink px-4 py-3 text-fg' /></label>
-                <label className='block text-sm font-medium'>New password (8+ characters)<input type='password' value={passwordResetNew} onChange={e=>setPasswordResetNew(e.target.value)} autoComplete='new-password' className='mt-2 w-full rounded-xl border border-field bg-ink px-4 py-3 text-fg' /></label>
+                <label className='block text-sm font-medium'>New password ({passwordMin}+ characters)<input type='password' value={passwordResetNew} onChange={e=>setPasswordResetNew(e.target.value)} autoComplete='new-password' className='mt-2 w-full rounded-xl border border-field bg-ink px-4 py-3 text-fg' /></label>
                 <label className='block text-sm font-medium'>Confirm new password<input type='password' value={passwordResetConfirm} onChange={e=>setPasswordResetConfirm(e.target.value)} autoComplete='new-password' className='mt-2 w-full rounded-xl border border-field bg-ink px-4 py-3 text-fg' /></label>
                 {adminMessage && <div className='rounded-xl border border-accent/50 bg-raised px-4 py-3 text-sm text-accent'>{adminMessage}</div>}
                 <button type='button' onClick={submitManagerPasswordReset} disabled={loginLoading} className='w-full rounded-xl bg-brand px-4 py-3 font-semibold text-white disabled:opacity-50'>{loginLoading?'Resetting...':'Set new password'}</button>
@@ -345,7 +340,7 @@ function App() {
               </div>
             ) : passwordResetMode === 'forgot' ? (
               <div className='space-y-4'>
-                <p className='text-sm leading-6 text-muted'>Enter your Team Manager email and we’ll send a password reset link.</p>
+                <p className='text-sm leading-6 text-muted'>Team managers: enter your email and we’ll send a password reset link. Admins: ask a Gamersify owner for a new password link.</p>
                 <label className='block text-sm font-medium'>Email<input type='email' value={loginEmail} onChange={e=>setLoginEmail(e.target.value)} placeholder='you@example.com' autoComplete='email' className='mt-2 w-full rounded-xl border border-field bg-ink px-4 py-3 text-fg' /></label>
                 {adminMessage && <div className='rounded-xl border border-accent/50 bg-raised px-4 py-3 text-sm text-accent'>{adminMessage}</div>}
                 <button type='button' onClick={requestManagerPasswordReset} disabled={loginLoading} className='w-full rounded-xl bg-brand px-4 py-3 font-semibold text-white disabled:opacity-50'>{loginLoading?'Sending...':'Send reset link'}</button>
@@ -370,16 +365,23 @@ function App() {
                 </label>
               </div>
               {adminMessage && <div className='rounded-xl border border-accent/50 bg-raised px-4 py-3 text-sm text-accent'>{adminMessage}</div>}
-              <button type='submit' disabled={loginLoading} className='w-full rounded-xl bg-brand px-4 py-3 font-semibold text-white transition hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-50'>{loginLoading ? 'Signing in...' : 'Sign In'}</button>
-              {loginType === 'manager' && <button type='button' onClick={()=>{setPasswordResetMode('forgot');setAdminMessage('');}} className='w-full text-center text-sm font-semibold text-accent hover:text-fg'>Forgot password?</button>}
-              {loginType === 'manager' && <p className='text-center text-sm text-muted'>No account yet? <button type='button' onClick={() => { closeLogin(); setManagerSignupOpen(true); }} className='text-link text-fg'>Apply for access</button></p>}
+              <button type='submit' disabled={loginLoading} className='w-full rounded-xl bg-brand px-4 py-3 font-semibold text-white transition hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-50'>{loginLoading ? 'Signing in...' : 'Sign in'}</button>
+              <button type='button' onClick={()=>{setPasswordResetMode('forgot');setAdminMessage('');}} className='w-full text-center text-sm font-semibold text-accent hover:text-fg'>Forgot password?</button>
+              <div className='border-t border-line pt-4 text-sm text-muted'>
+                <p>No account yet?</p>
+                <div className='flex flex-wrap gap-x-5'>
+                  <Link to='/become-an-admin' onClick={closeLogin} className='text-link text-fg'>Become an admin</Link>
+                  <button type='button' onClick={() => { closeLogin(); setManagerSignupOpen(true); }} className='text-link text-fg'>Manage a team</button>
+                  <Link to='/account' onClick={closeLogin} className='text-link text-fg'>Fan account</Link>
+                </div>
+              </div>
             </form>
             )}
           </div>
         </div>
       )}
     </div>
-    </TeamsContext>
+    </OwnerContext></TeamsContext>
   );
 }
 
@@ -403,16 +405,18 @@ function DisputeManagerPro({ busy, setBusy, setMessage }: { busy:boolean; setBus
   return <div className='space-y-5'><div className='border-b border-line pb-4'><p className='text-xs font-bold text-accent'>Match integrity</p><h3 className='mt-1 text-2xl font-bold'>Dispute desk</h3><p className='mt-1 text-sm text-muted'>Review match disputes raised by African team managers and record the decision.</p></div>{loading?<div className='rounded-2xl border border-line p-10 text-center text-muted'>Loading disputes...</div>:!items.length?<div className='rounded-2xl border border-dashed border-line p-12 text-center'><MatchIcon className='mx-auto text-fg' size={30}/><h4 className='mt-3 font-bold'>No disputes</h4><p className='mt-1 text-sm text-muted'>Open match disputes will appear here.</p></div>:<div className='space-y-3'>{items.map((d:any)=><article key={d.id} className='rounded-2xl border border-line bg-panel p-4 sm:p-5'><div className='flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between'><div className='min-w-0'><span className='text-xs font-bold text-accent'>DISPUTE · {d.status||'open'}</span><h4 className='mt-1 break-words text-lg font-bold'>Match {d.matchId}</h4><p className='mt-1 text-sm text-muted'>{d.reason||'No reason supplied.'}</p><p className='mt-2 text-xs text-muted'>{d.raisedBy||'Team Manager'} · {d.createdAt?new Date(d.createdAt).toLocaleString():''}</p>{d.evidenceUrl&&<a href={d.evidenceUrl} target='_blank' rel='noreferrer' className='mt-2 inline-block text-xs font-bold text-accent'>View evidence ↗</a>}</div><span className='shrink-0 rounded-full border border-accent px-3 py-1 text-xs font-bold text-accent'>{d.status||'open'}</span></div><div className='mt-4 grid gap-3 lg:grid-cols-[180px_1fr_auto] lg:items-end'><Select label='Decision' value={drafts[d.id]?.status||d.status||'open'} onChange={v=>setDrafts(x=>({...x,[d.id]:{...(x[d.id]||{}),status:v}}))} options={['open','resolved','rejected','escalated'].map(x=>[x,x])}/><Input label='Resolution / admin note' value={drafts[d.id]?.resolution||''} onChange={v=>setDrafts(x=>({...x,[d.id]:{...(x[d.id]||{}),resolution:v}}))}/><button disabled={busy||saving===d.id} onClick={()=>update(d)} className='rounded-xl bg-brand text-white px-4 py-3 text-sm font-bold'>{saving===d.id?'Saving...':'Save decision'}</button></div></article>)}</div>}</div>;
 }
 
-function Admin({ signedIn, onSignIn, onSignOut, section, setSection, teams, tournaments, matches, busy, setBusy, message, setMessage, refresh }: {
-  signedIn: boolean; onSignIn: () => void; onSignOut: () => void; section: AdminSection; setSection: (x: AdminSection) => void; teams: Team[]; tournaments: Tournament[]; matches: Match[]; busy: boolean; setBusy: (x: boolean) => void; message: string; setMessage: (x: string) => void; refresh: () => Promise<void>;
+function Admin({ staff, onSignIn, onSignOut, section, setSection, teams, tournaments, matches, busy, setBusy, message, setMessage, refresh }: {
+  staff: Staff | null; onSignIn: () => void; onSignOut: () => void; section: AdminSection; setSection: (x: AdminSection) => void; teams: Team[]; tournaments: Tournament[]; matches: Match[]; busy: boolean; setBusy: (x: boolean) => void; message: string; setMessage: (x: string) => void; refresh: () => Promise<void>;
 }) {
-  if (!signedIn) return <div className='mx-auto max-w-lg rounded-2xl border border-line bg-panel p-8 text-center'><ShieldIcon className='mx-auto mb-4 text-fg' size={42} /><h2 className='font-display text-2xl'>Admin control room</h2><p className='mt-3 text-muted'>Sign in with your authorized Gamersify administrator account.</p><button onClick={onSignIn} className='mt-6 rounded-xl bg-brand px-6 py-3 font-bold text-white hover:bg-brand-hover'>Sign in securely</button></div>;
-  const nav: [AdminSection, string][] = [['overview','Overview'],['teams','Teams'],['tournaments','Tournaments'],['matches','Matches'],['transfers','Transfers'],['seasons','Seasons'],['settings','Settings'],['managers','Managers'],['disputes','Disputes'],['commercial','Commercial'],['integrity','Integrity'],['audit','Audit & exports']];
-  const icons: Record<AdminSection, React.ReactNode> = { overview: <ClipboardIcon size={18}/>, teams: <TeamsIcon size={18}/>, tournaments: <TrophyIcon size={18}/>, matches: <MatchIcon size={18}/>, transfers: <NewsIcon size={18}/>, seasons: <CalendarIcon size={18}/>, settings: <SettingsIcon size={18}/>, managers: <PlayerIcon size={18}/>, disputes: <BanIcon size={18}/>, commercial: <StatsIcon size={18}/>, integrity: <ShieldIcon size={18}/>, audit: <DownloadIcon size={18}/> };
+  const isOwner = useContext(OwnerContext);
+  if (!staff) return <div className='mx-auto max-w-lg rounded-2xl border border-line bg-panel p-8 text-center'><ShieldIcon className='mx-auto mb-4 text-fg' size={42} /><h2 className='font-display text-2xl'>Admin control room</h2><p className='mt-3 text-muted'>Sign in with your authorized Gamersify administrator account.</p><button onClick={onSignIn} className='mt-6 rounded-xl bg-brand px-6 py-3 font-bold text-white hover:bg-brand-hover'>Sign in securely</button><p className='mt-4 text-sm text-muted'>Want to help run Gamersify? <Link to='/become-an-admin' className='text-link text-fg'>Become an admin</Link></p></div>;
+  const allSections: [AdminSection, string][] = [['overview','Overview'],['teams','Teams'],['tournaments','Tournaments'],['matches','Matches'],['transfers','Transfers'],['seasons','Seasons'],['settings','Settings'],['managers','Managers'],['admins','Admins'],['disputes','Disputes'],['commercial','Commercial'],['integrity','Integrity'],['audit','Audit & exports']];
+  const nav = allSections.filter(([id]) => staff.sections.includes(id));
+  const icons: Record<AdminSection, React.ReactNode> = { overview: <ClipboardIcon size={18}/>, teams: <TeamsIcon size={18}/>, tournaments: <TrophyIcon size={18}/>, matches: <MatchIcon size={18}/>, transfers: <NewsIcon size={18}/>, seasons: <CalendarIcon size={18}/>, settings: <SettingsIcon size={18}/>, managers: <PlayerIcon size={18}/>, admins: <ShieldIcon size={18}/>, disputes: <BanIcon size={18}/>, commercial: <StatsIcon size={18}/>, integrity: <ShieldIcon size={18}/>, audit: <DownloadIcon size={18}/> };
   const go = (id: AdminSection) => { setSection(id); setMessage(''); };
   const currentLabel = nav.find(([id]) => id === section)?.[1] || 'Overview';
   const content = <>{message && <div className='mb-5 flex items-start gap-3 rounded-2xl border border-accent bg-raised px-4 py-3 text-sm text-fg'><div className='mt-1 h-2 w-2 shrink-0 rounded-full bg-brand text-white'/><span className='min-w-0 flex-1'>{message}</span><button aria-label='Dismiss message' onClick={() => setMessage('')} className='shrink-0 rounded-lg p-1 hover:bg-raised'><CloseIcon size={16}/></button></div>}
-  {section === 'overview' && <AdminOverviewPro teams={teams} tournaments={tournaments} matches={matches} setSection={setSection} setMessage={setMessage} />}
+  {section === 'overview' && <AdminOverviewPro sections={staff.sections} teams={teams} tournaments={tournaments} matches={matches} setSection={setSection} setMessage={setMessage} />}
   {section === 'teams' && <TeamManagerPro teams={teams} busy={busy} setBusy={setBusy} setMessage={setMessage} refresh={refresh} />}
   {section === 'tournaments' && <TournamentManagerPro teams={teams} tournaments={tournaments} busy={busy} setBusy={setBusy} setMessage={setMessage} refresh={refresh} />}
   {section === 'matches' && <MatchManagerPro teams={teams} tournaments={tournaments} busy={busy} setBusy={setBusy} setMessage={setMessage} refresh={refresh} />}
@@ -420,6 +424,7 @@ function Admin({ signedIn, onSignIn, onSignOut, section, setSection, teams, tour
   {section === 'seasons' && <SeasonManagerPro busy={busy} setBusy={setBusy} setMessage={setMessage} />}
   {section === 'settings' && <SettingsManagerPro busy={busy} setBusy={setBusy} setMessage={setMessage} />}
   {section === 'managers' && <ManagerAccountsPro teams={teams} busy={busy} setBusy={setBusy} setMessage={setMessage} />}
+  {section === 'admins' && isOwner && <StaffManager />}
   {section === 'disputes' && <DisputeManagerPro busy={busy} setBusy={setBusy} setMessage={setMessage} />}
   {section === 'commercial' && <CommercialManagerPro teams={teams} tournaments={tournaments} busy={busy} setBusy={setBusy} setMessage={setMessage} />}
   {section === 'integrity' && <IntegrityManagerPro teams={teams} busy={busy} setBusy={setBusy} setMessage={setMessage} />}
@@ -427,10 +432,10 @@ function Admin({ signedIn, onSignIn, onSignOut, section, setSection, teams, tour
   return <div className='min-w-0 space-y-4 lg:space-y-5'>
     <div className='rounded-2xl border border-line bg-panel lg:rounded-2xl'>
       <div className='flex items-center justify-between gap-3 px-4 py-4 sm:px-5 lg:px-6 lg:py-5'>
-        <div className='min-w-0'><p className='text-xs font-bold text-accent'>Gamersify Africa / Operations</p><h1 className='mt-1 truncate text-xl font-bold text-fg sm:text-2xl'>{currentLabel}</h1><p className='mt-1 hidden text-xs text-muted sm:block'>Africa circuit operations, competition control and competitive data</p></div>
+        <div className='min-w-0'><p className='text-xs font-bold text-accent'>Gamersify Africa / Operations{!isOwner && `, ${staff.role}`}</p><h1 className='mt-1 truncate text-xl font-bold text-fg sm:text-2xl'>{currentLabel}</h1><p className='mt-1 hidden text-xs text-muted sm:block'>Africa circuit operations, competition control and competitive data</p></div>
         <button onClick={onSignOut} aria-label='Sign out' className='inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl border border-line bg-panel px-3 py-2 text-sm font-semibold text-fg hover:border-accent hover:text-fg'><SignOutIcon size={16}/><span className='hidden sm:inline'>Sign out</span></button>
       </div>
-      <div className='hidden border-t border-line lg:block'><div className='grid grid-cols-6 gap-1 p-2'>{nav.map(([id,label]) => <button key={id} onClick={() => go(id)} className={`group flex min-h-12 items-center justify-center gap-2 rounded-xl px-2 text-xs font-bold ${section===id ? 'bg-brand text-white' : 'text-muted hover:bg-raised hover:text-white'}`}>{icons[id]}<span>{label}</span></button>)}</div></div>
+      <div className='hidden border-t border-line lg:block'><div className='grid grid-cols-[repeat(auto-fit,minmax(8.5rem,1fr))] gap-1 p-2'>{nav.map(([id,label]) => <button key={id} onClick={() => go(id)} className={`group flex min-h-12 items-center justify-center gap-2 rounded-xl px-2 text-xs font-bold ${section===id ? 'bg-brand text-white' : 'text-muted hover:bg-raised hover:text-white'}`}>{icons[id]}<span>{label}</span></button>)}</div></div>
     </div>
     <div className='rounded-2xl border border-line bg-panel p-2 lg:hidden'><div className='flex snap-x gap-1 overflow-x-auto'>{nav.map(([id,label]) => <button key={id} onClick={() => go(id)} className={`flex min-h-11 shrink-0 snap-start items-center gap-2 rounded-xl px-3.5 text-xs font-bold ${section===id ? 'bg-brand text-white' : 'text-muted hover:bg-raised hover:text-white'}`}>{icons[id]}<span>{label}</span></button>)}</div></div>
     <div className='min-w-0'>{content}</div>
@@ -513,13 +518,13 @@ function SettingsManager({ busy, setBusy, setMessage }: { busy: boolean; setBusy
   return <div className='max-w-2xl rounded-2xl border border-line bg-panel p-6'><h3 className='text-xl font-bold'>Ranking configuration</h3><p className='mt-1 text-sm text-muted'>General must remain higher than Tier 2 Only.</p><div className='mt-5 grid gap-4 sm:grid-cols-3'><Input label='General multiplier' value={general} onChange={setGeneral} type='number' step='0.1' /><Input label='Tier 2 multiplier' value={tier2} onChange={setTier2} type='number' step='0.1' /><Input label='Champion base points' value={champion} onChange={setChampion} type='number' /></div><button disabled={busy} onClick={save} className='mt-5 rounded-xl bg-brand px-5 py-3 font-bold text-white disabled:opacity-50'>{busy ? 'Saving...' : 'Save settings'}</button></div>;
 }
 
-function AdminOverviewPro({ teams, tournaments, matches, setSection, setMessage }: { teams: Team[]; tournaments: Tournament[]; matches: Match[]; setSection: (x: AdminSection) => void; setMessage: (x: string) => void }) {
+function AdminOverviewPro({ sections, teams, tournaments, matches, setSection, setMessage }: { sections: AdminSection[]; teams: Team[]; tournaments: Tournament[]; matches: Match[]; setSection: (x: AdminSection) => void; setMessage: (x: string) => void }) {
   const [d, setD] = useState<Dashboard | null>(null);
   const load = async () => { try { const r = await api.get('/api/admin/dashboard'); setD(r.data); } catch (e: any) { setMessage(e?.message || 'Could not load dashboard.'); } };
   useEffect(() => { load(); }, []);
   const c = d?.counts || { teams: teams.length, tournaments: tournaments.length, matches: matches.length, openMatches: matches.filter(m => m.status === 'scheduled').length };
   const cards: [AdminSection,string,string,number,React.ReactNode][] = [['teams','Teams','Active teams',c.teams,<TeamsIcon size={19}/>],['tournaments','Tournaments','Tournament records',c.tournaments,<TrophyIcon size={19}/>],['matches','Matches','Stored match records',c.matches,<MatchIcon size={19}/>],['matches','Open matches','Scheduled or pending',c.openMatches,<ClipboardIcon size={19}/>]];
-  return <div className='space-y-5'><div className='flex items-center justify-between'><div><h3 className='text-xl font-bold'>League overview</h3><p className='text-sm text-muted'>Live counts, upcoming events and administrator activity.</p></div><button onClick={load} aria-label='Refresh overview' title='Refresh overview' className='grid h-11 w-11 place-items-center rounded-xl border border-line text-muted transition hover:border-accent hover:text-accent'><RefreshIcon size={15}/></button></div><div className='grid gap-4 sm:grid-cols-2 lg:grid-cols-4'>{cards.map(([id,title,sub,value,icon]) => <button key={title} onClick={() => setSection(id)} className='rounded-2xl border border-line bg-panel p-5 text-left hover:border-accent'><span className='grid h-10 w-10 place-items-center rounded-xl bg-raised text-fg'>{icon}</span><b className='mt-4 block'>{title}</b><span className='text-xs text-muted'>{sub}</span><strong className='mt-2 block text-2xl text-accent'>{value}</strong></button>)}</div><div className='grid gap-5 lg:grid-cols-2'><div className='rounded-2xl border border-line bg-panel p-5'><div className='flex items-center justify-between'><h3 className='font-bold'>Upcoming tournaments</h3><button onClick={() => setSection('tournaments')} className='text-sm text-accent'>Manage</button></div><div className='mt-4 space-y-2'>{(d?.upcomingTournaments || tournaments.slice(0,5)).map(t => <div key={t.id} className='flex items-center justify-between rounded-xl border border-line p-3'><div><b>{t.name}</b><div className='text-xs text-muted'>{formatDateTime(t.date)} • {t.status}</div></div><span className='text-xs text-muted'>{t.participants?.length || 0}/{t.bracketSize}</span></div>)}{!(d?.upcomingTournaments || tournaments).length && <Empty text='No upcoming tournaments.'/>}</div></div><div className='rounded-2xl border border-line bg-panel p-5'><div className='flex items-center justify-between'><h3 className='font-bold'>Recent activity</h3><button onClick={() => setSection('audit')} className='text-sm text-accent'>Audit log</button></div><div className='mt-4 space-y-2'>{(d?.recentActivity || []).slice(0,8).map((a,i) => <div key={a.id || i} className='rounded-xl border border-line p-3'><div className='flex justify-between gap-3'><b className='text-sm'>{a.action}</b><span className='text-xs text-muted'>{a.timestamp ? new Date(a.timestamp).toLocaleString() : ''}</span></div><div className='mt-1 text-xs text-muted'>{a.entity} • {a.entityId} {a.reason ? `• ${a.reason}` : ''}</div></div>)}{!(d?.recentActivity || []).length && <Empty text='No audit activity yet.'/>}</div></div></div></div>;
+  return <div className='space-y-5'><div className='flex items-center justify-between'><div><h3 className='text-xl font-bold'>League overview</h3><p className='text-sm text-muted'>Live counts and upcoming events.</p></div><button onClick={load} aria-label='Refresh overview' title='Refresh overview' className='grid h-11 w-11 place-items-center rounded-xl border border-line text-muted transition hover:border-accent hover:text-accent'><RefreshIcon size={15}/></button></div><div className='grid gap-4 sm:grid-cols-2 lg:grid-cols-4'>{cards.map(([id,title,sub,value,icon]) => <button key={title} disabled={!sections.includes(id)} onClick={() => setSection(id)} className='rounded-2xl border border-line bg-panel p-5 text-left enabled:hover:border-accent'><span className='grid h-10 w-10 place-items-center rounded-xl bg-raised text-fg'>{icon}</span><b className='mt-4 block'>{title}</b><span className='text-xs text-muted'>{sub}</span><strong className='mt-2 block text-2xl text-accent'>{value}</strong></button>)}</div><div className='grid gap-5 lg:grid-cols-2'><div className='rounded-2xl border border-line bg-panel p-5'><div className='flex items-center justify-between'><h3 className='font-bold'>Upcoming tournaments</h3>{sections.includes('tournaments') && <button onClick={() => setSection('tournaments')} className='text-sm text-accent'>Manage</button>}</div><div className='mt-4 space-y-2'>{(d?.upcomingTournaments || tournaments.slice(0,5)).map(t => <div key={t.id} className='flex items-center justify-between rounded-xl border border-line p-3'><div><b>{t.name}</b><div className='text-xs text-muted'>{formatDateTime(t.date)} • {t.status}</div></div><span className='text-xs text-muted'>{t.participants?.length || 0}/{t.bracketSize}</span></div>)}{!(d?.upcomingTournaments || tournaments).length && <Empty text='No upcoming tournaments.'/>}</div></div>{sections.includes('audit') && <div className='rounded-2xl border border-line bg-panel p-5'><div className='flex items-center justify-between'><h3 className='font-bold'>Recent activity</h3><button onClick={() => setSection('audit')} className='text-sm text-accent'>Audit log</button></div><div className='mt-4 space-y-2'>{(d?.recentActivity || []).slice(0,8).map((a,i) => <div key={a.id || i} className='rounded-xl border border-line p-3'><div className='flex justify-between gap-3'><b className='text-sm'>{a.action}</b><span className='text-xs text-muted'>{a.timestamp ? new Date(a.timestamp).toLocaleString() : ''}</span></div><div className='mt-1 text-xs text-muted'>{a.entity} • {a.entityId} {a.reason ? `• ${a.reason}` : ''}</div></div>)}{!(d?.recentActivity || []).length && <Empty text='No audit activity yet.'/>}</div></div>}</div></div>;
 }
 
 function TeamManagerPortal({ teams, signedIn, onSignIn, onSignOut, onSignUp }: { teams: Team[]; signedIn: boolean; onSignIn: () => void; onSignOut: () => void; onSignUp: () => void }) {
@@ -641,6 +646,7 @@ function ManagerAccountsPro({ teams, busy, setBusy, setMessage }: { teams: Team[
 }
 
 function TeamManagerPro({ teams, busy, setBusy, setMessage, refresh }: { teams: Team[]; busy: boolean; setBusy: (x: boolean) => void; setMessage: (x: string) => void; refresh: () => Promise<void> }) {
+  const isOwner=useContext(OwnerContext);
   const [tiers,setTiers]=useState<Tier[]>([]); const [editing,setEditing]=useState<Team|null>(null); const [name,setName]=useState(''); const [tierId,setTierId]=useState(''); const [region,setRegion]=useState('Nigeria'); const [status,setStatus]=useState('active'); const [roster,setRoster]=useState<Person[]>([]); const [logoPreview,setLogoPreview]=useState(''); const [logoFile,setLogoFile]=useState<File|null>(null); const [playerFiles,setPlayerFiles]=useState<Record<number,File>>({}); const [playerPreviews,setPlayerPreviews]=useState<Record<number,string>>({});
   const loadTiers=async()=>{try{const r=await api.get('/api/admin/tiers');const x=(r.data.tiers||[]).filter((t:Tier)=>t.active);setTiers(x);if(!tierId&&x[0])setTierId(x[0].id);}catch{}}; useEffect(()=>{loadTiers();},[]);
   const reset=()=>{setEditing(null);setName('');setTierId(tiers[0]?.id||'');setRegion('Nigeria');setStatus('active');setRoster([{inGameName:'',role:'Captain'},{inGameName:'',role:'Player'},{inGameName:'',role:'Player'},{inGameName:'',role:'Player'},{inGameName:'',role:'Player'}]);setLogoPreview('');setLogoFile(null);setPlayerFiles({});setPlayerPreviews({});};
@@ -663,18 +669,18 @@ function TeamManagerPro({ teams, busy, setBusy, setMessage, refresh }: { teams: 
           <section className='roster-editor mt-7'><div className='team-section-heading'><div><span className='team-section-kicker'>02</span><div><h4>Roster & player details</h4><p>One clear profile card per player. Keep IGN and role visible at the top.</p></div></div><button onClick={()=>roster.length<8&&setRoster([...roster,{inGameName:'',role:'Player'}])} disabled={roster.length>=8} className='add-roster-button'><PlusIcon size={15}/> Add member</button></div><div className='roster-summary-bar'><span><TeamsIcon size={15}/> {roster.length} roster {roster.length===1?'member':'members'}</span><span>Required: 1 Captain + 4–5 Players</span></div><div className='player-card-list'>{roster.map((p,i)=><article key={i} className='player-editor-card'><div className='player-card-topline'><div className='player-number'>{String(i+1).padStart(2,'0')}</div><div className='player-card-heading'><span>Roster member {i+1}</span><strong>{p.inGameName||'New player'}</strong></div><div className='player-card-actions'><span className={`player-role-badge role-${p.role.toLowerCase()}`}>{p.role}</span><button type='button' onClick={()=>removeMember(i)} className='remove-player-button'><TrashIcon size={14}/> Remove</button></div></div><div className='player-card-body'><div className='player-photo-column'><ImageDropzone label='Profile photo' hint='JPG, PNG or WebP • max 2MB' preview={playerPreviews[i]||p.photoUrl||''} onChange={(file,url)=>{setPlayerFiles(prev=>({...prev,[i]:file}));setPlayerPreviews(prev=>({...prev,[i]:url}));}} cropShape='circle'/></div><div className='player-details-grid'><Input label='In-game name (IGN)' value={p.inGameName} onChange={v=>updatePerson(i,'inGameName',v)}/><Select label='Role' value={p.role} onChange={v=>updatePerson(i,'role',v)} options={['Captain','Manager','Coach','Player','Substitute'].map(x=>[x,x])}/><Input label='Real name' value={p.realName||''} onChange={v=>updatePerson(i,'realName',v)}/><Input label='Country' value={p.country||''} onChange={v=>updatePerson(i,'country',v)}/><Select label='Player status' value={p.status||'active'} onChange={v=>updatePerson(i,'status',v)} options={['active','inactive'].map(x=>[x,x])}/></div></div></article>)}</div></section>
           <div className='team-save-bar'><div><span>Ready to publish</span><small>Check the roster rules before saving.</small></div><button disabled={busy} onClick={save} className='team-save-button'>{busy?'Saving team...':editing?'Save team changes':'Create team'}</button></div>
         </div>
-        <aside className='team-directory rounded-2xl border border-line bg-panel p-4 sm:p-5 lg:p-6'><div><p className='text-xs font-bold text-accent'>Directory</p><h3 className='mt-1 text-xl font-bold'>Registered teams</h3><p className='mt-1 text-sm leading-6 text-muted'>Edit or permanently delete teams without leaving the admin workspace.</p><div className='mt-5 space-y-2.5'>{teams.map(t=><div key={t.id} className='team-directory-row'><TeamAvatar team={t}/><div className='min-w-0 flex-1'><b className='block truncate'>{t.name}</b><div className='mt-0.5 text-xs text-muted'>{t.tier} • {t.roster?.length||0} members • {t.points} pts</div></div><div className='flex shrink-0 gap-1.5'><button aria-label={`Edit ${t.name}`} onClick={()=>edit(t)} className='directory-icon-button'><EditIcon size={14}/></button><button aria-label={`Delete ${t.name}`} onClick={()=>remove(t)} className='directory-icon-button danger'><TrashIcon size={14}/></button></div></div>)}{!teams.length&&<Empty text='No teams registered yet.'/>}</div></div></aside>
+        <aside className='team-directory rounded-2xl border border-line bg-panel p-4 sm:p-5 lg:p-6'><div><p className='text-xs font-bold text-accent'>Directory</p><h3 className='mt-1 text-xl font-bold'>Registered teams</h3><p className='mt-1 text-sm leading-6 text-muted'>Edit or permanently delete teams without leaving the admin workspace.</p><div className='mt-5 space-y-2.5'>{teams.map(t=><div key={t.id} className='team-directory-row'><TeamAvatar team={t}/><div className='min-w-0 flex-1'><b className='block truncate'>{t.name}</b><div className='mt-0.5 text-xs text-muted'>{t.tier} • {t.roster?.length||0} members • {t.points} pts</div></div><div className='flex shrink-0 gap-1.5'><button aria-label={`Edit ${t.name}`} onClick={()=>edit(t)} className='directory-icon-button'><EditIcon size={14}/></button>{isOwner&&<button aria-label={`Delete ${t.name}`} onClick={()=>remove(t)} className='directory-icon-button danger'><TrashIcon size={14}/></button>}</div></div>)}{!teams.length&&<Empty text='No teams registered yet.'/>}</div></div></aside>
       </div>
-      <TierManagerPro tiers={tiers} teams={teams} busy={busy} setBusy={setBusy} setMessage={setMessage} refresh={async()=>{await loadTiers();await refresh();}}/>
+      {isOwner && <TierManagerPro tiers={tiers} teams={teams} busy={busy} setBusy={setBusy} setMessage={setMessage} refresh={async()=>{await loadTiers();await refresh();}}/>}
     </div>
   );
 }
 function TierManagerPro({ tiers, teams, busy, setBusy, setMessage, refresh }: { tiers: Tier[]; teams: Team[]; busy: boolean; setBusy: (x: boolean) => void; setMessage: (x: string) => void; refresh: () => Promise<void> }) { const [name,setName]=useState('');const [max,setMax]=useState('10');const [editing,setEditing]=useState<Tier|null>(null);const save=async()=>{if(!name.trim()||Number(max)<1)return setMessage('Tier name and capacity are required.');setBusy(true);try{if(editing)await api.put(`/api/admin/tiers/${editing.id}`,{name,maxTeams:Number(max)});else await api.post('/api/admin/tiers',{name,maxTeams:Number(max),active:true});setMessage(editing?`${name} updated.`:`${name} created.`);setEditing(null);setName('');setMax('10');await refresh();}catch(e:any){setMessage(e?.message||'Could not save tier.');}finally{setBusy(false);}};const remove=async(t:Tier)=>{if(!confirm(`Delete ${t.name}?`))return;setBusy(true);try{await api.delete(`/api/admin/tiers/${t.id}`);setMessage(`${t.name} deleted.`);await refresh();}catch(e:any){setMessage(e?.message||'Could not delete tier.');}finally{setBusy(false);}};return <div className='rounded-2xl border border-line bg-panel p-6'><div className='flex items-center gap-2'><LayersIcon className='text-fg' size={19}/><h3 className='text-xl font-bold'>Tier management</h3></div><div className='mt-4 grid gap-3 md:grid-cols-[1fr_150px_auto]'><Input label='Tier name' value={name} onChange={setName}/><Input label='Max teams' value={max} onChange={setMax} type='number'/><button onClick={save} disabled={busy} className='self-end rounded-xl bg-brand text-white px-4 py-2.5 font-bold'>{editing?'Save tier':'Add tier'}</button></div><div className='mt-5 grid gap-2 md:grid-cols-2'>{tiers.filter(t=>t.active).map(t=><div key={t.id} className='flex items-center gap-3 rounded-xl border border-line p-3'><div className='flex-1'><b>{t.name}</b><div className='text-xs text-muted'>{teams.filter(x=>x.tierId===t.id||x.tier===t.name).length}/{t.maxTeams} teams</div></div><button onClick={()=>{setEditing(t);setName(t.name);setMax(String(t.maxTeams));}} className='rounded-lg border border-line p-2'><EditIcon size={14}/></button><button onClick={()=>remove(t)} className='rounded-lg border border-line p-2 text-accent'><TrashIcon size={14}/></button></div>)}</div></div>; }
 
-function TournamentManagerPro({ teams, tournaments, busy, setBusy, setMessage, refresh }: { teams: Team[]; tournaments: Tournament[]; busy: boolean; setBusy: (x: boolean) => void; setMessage: (x: string) => void; refresh: () => Promise<void> }) { const [editing,setEditing]=useState<Tournament|null>(null);const [name,setName]=useState('');const [type,setType]=useState('General');const [format,setFormat]=useState('Single Elimination');const [size,setSize]=useState('8');const [date,setDate]=useState('');const [status,setStatus]=useState('registration');const [multiplier,setMultiplier]=useState('1.5');const [selected,setSelected]=useState<Record<string,string>>({});const reset=()=>{setEditing(null);setName('');setType('General');setFormat('Single Elimination');setSize('8');setDate('');setStatus('registration');setMultiplier('1.5');};const edit=(t:Tournament)=>{setEditing(t);setName(t.name);setType(t.type);setFormat(t.format);setSize(String(t.bracketSize));setDate(toDateTimeInput(t.date));setStatus(t.status);setMultiplier(String(t.multiplier??1));};const save=async()=>{if(!name.trim())return setMessage('Tournament name is required.');setBusy(true);try{const p={name:name.trim(),type,format,bracketSize:Number(size),date:date?new Date(date).toISOString():editing?null:undefined,status,multiplier:Number(multiplier)};if(editing)await api.put(`/api/admin/tournaments/${editing.id}`,p);else await api.post('/api/admin/tournaments',p);setMessage(editing?`${name} updated.`:`${name} created.`);reset();await refresh();}catch(e:any){setMessage(e?.message||'Could not save tournament.');}finally{setBusy(false);}};const register=async(t:Tournament)=>{const teamId=selected[t.id];if(!teamId)return setMessage('Select a team first.');setBusy(true);try{await api.put(`/api/admin/tournaments/${t.id}/register`,{teamId});setMessage(`${teams.find(x=>x.id===teamId)?.name||'Team'} registered.`);setSelected({...selected,[t.id]:''});await refresh();}catch(e:any){setMessage(e?.message||'Registration failed.');}finally{setBusy(false);}};const generate=async(id:string)=>{setBusy(true);try{await api.post(`/api/admin/tournaments/${id}/generate-bracket`);setMessage('Bracket generated.');await refresh();}catch(e:any){setMessage(e?.message||'Bracket generation failed.');}finally{setBusy(false);}};const resetBracket=async(id:string)=>{if(!confirm('Reset this bracket? Match records will be cleared.'))return;setBusy(true);try{await api.post(`/api/admin/tournaments/${id}/reset-bracket`);setMessage('Bracket reset.');await refresh();}catch(e:any){setMessage(e?.message||'Could not reset bracket.');}finally{setBusy(false);}};const remove=async(t:Tournament)=>{if(!confirm(`Cancel ${t.name}?`))return;setBusy(true);try{await api.delete(`/api/admin/tournaments/${t.id}`);setMessage(`${t.name} cancelled.`);await refresh();}catch(e:any){setMessage(e?.message||'Could not cancel tournament.');}finally{setBusy(false);}};return <div className='space-y-5'><div className='grid gap-5 lg:grid-cols-[.8fr_1.2fr]'><div className='rounded-2xl border border-line bg-panel p-6'><div className='flex items-center justify-between'><h3 className='text-xl font-bold'>{editing?'Edit tournament':'Create tournament'}</h3>{editing&&<button onClick={reset} className='text-sm text-accent'>Cancel</button>}</div><div className='mt-5 space-y-3'><Input label='Name' value={name} onChange={setName}/><Select label='Type' value={type} onChange={setType} options={['General','Tier 2 Only','Tier 1 Only','Invitational','Custom'].map(x=>[x,x])}/><Select label='Format' value={format} onChange={setFormat} options={['Single Elimination','Double Elimination','Round Robin'].map(x=>[x,x])}/><Select label='Bracket size' value={size} onChange={setSize} options={['4','8','16','32','64'].map(x=>[x,x])}/><Input label='Date / time' value={date} onChange={setDate} type='datetime-local'/><Select label='Status' value={status} onChange={setStatus} options={['draft','registration','check-in','ongoing','completed','cancelled'].map(x=>[x,x])}/><Input label='Points multiplier' value={multiplier} onChange={setMultiplier} type='number' step='0.1'/><button disabled={busy} onClick={save} className='w-full rounded-xl bg-brand text-white px-4 py-3 font-bold'>{busy?'Saving...':editing?'Save changes':'Create tournament'}</button></div></div><div className='rounded-2xl border border-line bg-panel p-6'><h3 className='text-xl font-bold'>Tournament directory</h3><div className='mt-4 space-y-3'>{tournaments.map(t=><div key={t.id} className='rounded-xl border border-line p-4'><div className='flex items-start justify-between gap-3'><div className='min-w-0'><b className='block truncate'>{t.name}</b><div className='text-xs text-muted'>{t.type} • {t.format} • {t.participants?.length||0}/{t.bracketSize}</div></div><span className='rounded-full bg-raised px-2 py-1 text-xs'>{t.status}</span></div><div className='mt-3 flex flex-wrap gap-2'><button onClick={()=>edit(t)} className='inline-flex items-center gap-1 rounded-lg border border-line px-3 py-2 text-xs'><EditIcon size={13}/> Edit</button><button onClick={()=>generate(t.id)} disabled={busy} className='rounded-lg bg-violet text-white px-3 py-2 text-xs font-bold'>Generate</button><button onClick={()=>resetBracket(t.id)} disabled={busy} className='rounded-lg border border-line px-3 py-2 text-xs'>Reset</button><button onClick={()=>remove(t)} disabled={busy} className='rounded-lg border border-line px-3 py-2 text-xs text-accent'><TrashIcon size={13}/></button><select value={selected[t.id]||''} onChange={e=>setSelected({...selected,[t.id]:e.target.value})} className='rounded-lg border border-line bg-panel px-3 py-2 text-xs'><option value=''>Register team...</option>{teams.filter(team=>!(t.participants||[]).includes(team.id)).map(team=><option key={team.id} value={team.id}>{team.name}</option>)}</select><button disabled={busy||!selected[t.id]} onClick={()=>register(t)} className='rounded-lg border border-accent px-3 py-2 text-xs font-bold text-accent'>Register</button></div></div>)}</div>{!tournaments.length&&<Empty text='Create your first tournament.'/>}</div></div></div>; }
+function TournamentManagerPro({ teams, tournaments, busy, setBusy, setMessage, refresh }: { teams: Team[]; tournaments: Tournament[]; busy: boolean; setBusy: (x: boolean) => void; setMessage: (x: string) => void; refresh: () => Promise<void> }) { const isOwner=useContext(OwnerContext); const [editing,setEditing]=useState<Tournament|null>(null);const [name,setName]=useState('');const [type,setType]=useState('General');const [format,setFormat]=useState('Single Elimination');const [size,setSize]=useState('8');const [date,setDate]=useState('');const [status,setStatus]=useState('registration');const [multiplier,setMultiplier]=useState('1.5');const [selected,setSelected]=useState<Record<string,string>>({});const reset=()=>{setEditing(null);setName('');setType('General');setFormat('Single Elimination');setSize('8');setDate('');setStatus('registration');setMultiplier('1.5');};const edit=(t:Tournament)=>{setEditing(t);setName(t.name);setType(t.type);setFormat(t.format);setSize(String(t.bracketSize));setDate(toDateTimeInput(t.date));setStatus(t.status);setMultiplier(String(t.multiplier??1));};const save=async()=>{if(!name.trim())return setMessage('Tournament name is required.');setBusy(true);try{const p={name:name.trim(),type,format,bracketSize:Number(size),date:date?new Date(date).toISOString():editing?null:undefined,status,multiplier:Number(multiplier)};if(editing)await api.put(`/api/admin/tournaments/${editing.id}`,p);else await api.post('/api/admin/tournaments',p);setMessage(editing?`${name} updated.`:`${name} created.`);reset();await refresh();}catch(e:any){setMessage(e?.message||'Could not save tournament.');}finally{setBusy(false);}};const register=async(t:Tournament)=>{const teamId=selected[t.id];if(!teamId)return setMessage('Select a team first.');setBusy(true);try{await api.put(`/api/admin/tournaments/${t.id}/register`,{teamId});setMessage(`${teams.find(x=>x.id===teamId)?.name||'Team'} registered.`);setSelected({...selected,[t.id]:''});await refresh();}catch(e:any){setMessage(e?.message||'Registration failed.');}finally{setBusy(false);}};const generate=async(id:string)=>{setBusy(true);try{await api.post(`/api/admin/tournaments/${id}/generate-bracket`);setMessage('Bracket generated.');await refresh();}catch(e:any){setMessage(e?.message||'Bracket generation failed.');}finally{setBusy(false);}};const resetBracket=async(id:string)=>{if(!confirm('Reset this bracket? Match records will be cleared.'))return;setBusy(true);try{await api.post(`/api/admin/tournaments/${id}/reset-bracket`);setMessage('Bracket reset.');await refresh();}catch(e:any){setMessage(e?.message||'Could not reset bracket.');}finally{setBusy(false);}};const remove=async(t:Tournament)=>{if(!confirm(`Cancel ${t.name}?`))return;setBusy(true);try{await api.delete(`/api/admin/tournaments/${t.id}`);setMessage(`${t.name} cancelled.`);await refresh();}catch(e:any){setMessage(e?.message||'Could not cancel tournament.');}finally{setBusy(false);}};return <div className='space-y-5'><div className='grid gap-5 lg:grid-cols-[.8fr_1.2fr]'><div className='rounded-2xl border border-line bg-panel p-6'><div className='flex items-center justify-between'><h3 className='text-xl font-bold'>{editing?'Edit tournament':'Create tournament'}</h3>{editing&&<button onClick={reset} className='text-sm text-accent'>Cancel</button>}</div><div className='mt-5 space-y-3'><Input label='Name' value={name} onChange={setName}/><Select label='Type' value={type} onChange={setType} options={['General','Tier 2 Only','Tier 1 Only','Invitational','Custom'].map(x=>[x,x])}/><Select label='Format' value={format} onChange={setFormat} options={['Single Elimination','Double Elimination','Round Robin'].map(x=>[x,x])}/><Select label='Bracket size' value={size} onChange={setSize} options={['4','8','16','32','64'].map(x=>[x,x])}/><Input label='Date / time' value={date} onChange={setDate} type='datetime-local'/><Select label='Status' value={status} onChange={setStatus} options={['draft','registration','check-in','ongoing','completed','cancelled'].map(x=>[x,x])}/><Input label='Points multiplier' value={multiplier} onChange={setMultiplier} type='number' step='0.1'/><button disabled={busy} onClick={save} className='w-full rounded-xl bg-brand text-white px-4 py-3 font-bold'>{busy?'Saving...':editing?'Save changes':'Create tournament'}</button></div></div><div className='rounded-2xl border border-line bg-panel p-6'><h3 className='text-xl font-bold'>Tournament directory</h3><div className='mt-4 space-y-3'>{tournaments.map(t=><div key={t.id} className='rounded-xl border border-line p-4'><div className='flex items-start justify-between gap-3'><div className='min-w-0'><b className='block truncate'>{t.name}</b><div className='text-xs text-muted'>{t.type} • {t.format} • {t.participants?.length||0}/{t.bracketSize}</div></div><span className='rounded-full bg-raised px-2 py-1 text-xs'>{t.status}</span></div><div className='mt-3 flex flex-wrap gap-2'><button onClick={()=>edit(t)} className='inline-flex items-center gap-1 rounded-lg border border-line px-3 py-2 text-xs'><EditIcon size={13}/> Edit</button><button onClick={()=>generate(t.id)} disabled={busy} className='rounded-lg bg-violet text-white px-3 py-2 text-xs font-bold'>Generate</button><button onClick={()=>resetBracket(t.id)} disabled={busy} className='rounded-lg border border-line px-3 py-2 text-xs'>Reset</button>{isOwner&&<button onClick={()=>remove(t)} disabled={busy} className='rounded-lg border border-line px-3 py-2 text-xs text-accent'><TrashIcon size={13}/></button>}<select value={selected[t.id]||''} onChange={e=>setSelected({...selected,[t.id]:e.target.value})} className='rounded-lg border border-line bg-panel px-3 py-2 text-xs'><option value=''>Register team...</option>{teams.filter(team=>!(t.participants||[]).includes(team.id)).map(team=><option key={team.id} value={team.id}>{team.name}</option>)}</select><button disabled={busy||!selected[t.id]} onClick={()=>register(t)} className='rounded-lg border border-accent px-3 py-2 text-xs font-bold text-accent'>Register</button></div></div>)}</div>{!tournaments.length&&<Empty text='Create your first tournament.'/>}</div></div></div>; }
 
-function MatchManagerPro({ teams, tournaments, busy, setBusy, setMessage, refresh }: { teams: Team[]; tournaments: Tournament[]; busy: boolean; setBusy: (x: boolean) => void; setMessage: (x: string) => void; refresh: () => Promise<void> }) { const [selected,setSelected]=useState('');const [local,setLocal]=useState<Match[]>([]);const [scores,setScores]=useState<Record<string,[string,string]>>({});const [statuses,setStatuses]=useState<Record<string,string>>({});const [maps,setMaps]=useState<Record<string,Record<string,[string,string]>>>({});const load=async(id:string)=>{setSelected(id);if(!id)return setLocal([]);try{const r=await api.get(`/api/public/tournaments/${id}/bracket`);setLocal(withTeamNames(inPlayOrder(r.data.matches||[]),teams));}catch(e:any){setMessage(e?.message||'Could not load matches.');}};// The status sent is always the one on screen; typing a score proposes 'completed'.
-  const statusFor=(m:Match)=>statuses[m.id]||(scores[m.id]?'completed':m.status)||'scheduled';const finalStatuses=['completed','forfeit','no-show','disqualified'];const save=async(m:Match)=>{const status=statusFor(m);const p=scores[m.id]||[String(m.scoreA??''),String(m.scoreB??'')];const modeNames=['Hardpoint','Search and Destroy','Control'];const mapResults=modeNames.map(mode=>{const row=maps[m.id]?.[mode]||['',''] as [string,string];return {mode,teamAWins:Number(row[0]||0),teamBWins:Number(row[1]||0)}}).filter(x=>x.teamAWins+x.teamBWins>0);const isFinal=finalStatuses.includes(status);if(!window.confirm(`${isFinal?'Finalize':'Save'} ${m.teamAName||'Team A'} ${p[0]} - ${p[1]} ${m.teamBName||'Team B'} as ${status}?${isFinal?' This will advance the bracket and may finalize ranking points.':''}`))return;setBusy(true);try{await api.put(`/api/admin/matches/${m.id}`,{scoreA:Number(p[0]),scoreB:Number(p[1]),status,mapResults,reason:'Admin score update'});setMessage('Match result and map results saved.');await load(selected);await refresh();}catch(e:any){setMessage(e?.message||'Could not save match.');}finally{setBusy(false);}};const remove=async(m:Match)=>{if(!confirm('Cancel this match record?'))return;setBusy(true);try{await api.delete(`/api/admin/matches/${m.id}`);setMessage('Match record cancelled.');await load(selected);}catch(e:any){setMessage(e?.message||'Could not cancel match.');}finally{setBusy(false);}};return <div className='rounded-2xl border border-line bg-panel p-6'><div className='flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between'><div><h3 className='text-xl font-bold'>Match management</h3><p className='text-sm text-muted'>Update scores, forfeit/no-show status and cancel stale records.</p></div><div className='w-full sm:w-80'><Select label='Tournament' value={selected} onChange={load} options={[['','Select tournament'],...tournaments.map(t=>[t.id,t.name] as [string,string])]}/></div></div><div className='mt-5 space-y-3'>{local.map(m=>{const p=scores[m.id]||[String(m.scoreA??''),String(m.scoreB??'')];return <div key={m.id} className='rounded-xl border border-line p-4'><div className='grid gap-3 lg:grid-cols-[1fr_auto_auto_150px_auto] lg:items-center'><div><b>{m.teamAName||m.teamAId||'TBD'} <span className='text-muted'>vs</span> {m.teamBName||m.teamBId||'TBD'}</b><div className='text-xs text-muted'>{m.roundName} • {m.status}</div></div><input value={p[0]} onChange={e=>setScores({...scores,[m.id]:[e.target.value,p[1]]})} type='number' min='0' className='w-20 rounded-lg border border-line bg-ink px-3 py-2'/><input value={p[1]} onChange={e=>setScores({...scores,[m.id]:[p[0],e.target.value]})} type='number' min='0' className='w-20 rounded-lg border border-line bg-ink px-3 py-2'/><select value={statusFor(m)} onChange={e=>setStatuses({...statuses,[m.id]:e.target.value})} className='rounded-lg border border-line bg-ink px-3 py-2 text-sm'><option value='scheduled'>Scheduled</option><option value='check-in'>Check-in</option><option value='ready'>Ready</option><option value='live'>Live</option><option value='pending-result'>Pending result</option><option value='completed'>Completed</option><option value='forfeit'>Forfeit</option><option value='no-show'>No-show</option><option value='disqualified'>Disqualified</option><option value='disputed'>Disputed</option>{['bye','locked','cancelled'].includes(m.status)&&<option value={m.status}>{m.status}</option>}</select><div className='flex gap-2'><button disabled={busy} onClick={()=>save(m)} className='rounded-lg bg-brand text-white px-3 py-2 text-xs font-bold'>Save</button><button onClick={()=>remove(m)} className='rounded-lg border border-line p-2 text-accent'><TrashIcon size={14}/></button></div></div></div>})}{!local.length&&<Empty text='Select a tournament with a generated bracket.'/>}</div></div>; }
+function MatchManagerPro({ teams, tournaments, busy, setBusy, setMessage, refresh }: { teams: Team[]; tournaments: Tournament[]; busy: boolean; setBusy: (x: boolean) => void; setMessage: (x: string) => void; refresh: () => Promise<void> }) { const isOwner=useContext(OwnerContext); const [selected,setSelected]=useState('');const [local,setLocal]=useState<Match[]>([]);const [scores,setScores]=useState<Record<string,[string,string]>>({});const [statuses,setStatuses]=useState<Record<string,string>>({});const [maps,setMaps]=useState<Record<string,Record<string,[string,string]>>>({});const load=async(id:string)=>{setSelected(id);if(!id)return setLocal([]);try{const r=await api.get(`/api/public/tournaments/${id}/bracket`);setLocal(withTeamNames(inPlayOrder(r.data.matches||[]),teams));}catch(e:any){setMessage(e?.message||'Could not load matches.');}};// The status sent is always the one on screen; typing a score proposes 'completed'.
+  const statusFor=(m:Match)=>statuses[m.id]||(scores[m.id]?'completed':m.status)||'scheduled';const finalStatuses=['completed','forfeit','no-show','disqualified'];const save=async(m:Match)=>{const status=statusFor(m);const p=scores[m.id]||[String(m.scoreA??''),String(m.scoreB??'')];const modeNames=['Hardpoint','Search and Destroy','Control'];const mapResults=modeNames.map(mode=>{const row=maps[m.id]?.[mode]||['',''] as [string,string];return {mode,teamAWins:Number(row[0]||0),teamBWins:Number(row[1]||0)}}).filter(x=>x.teamAWins+x.teamBWins>0);const isFinal=finalStatuses.includes(status);if(!window.confirm(`${isFinal?'Finalize':'Save'} ${m.teamAName||'Team A'} ${p[0]} - ${p[1]} ${m.teamBName||'Team B'} as ${status}?${isFinal?' This will advance the bracket and may finalize ranking points.':''}`))return;setBusy(true);try{await api.put(`/api/admin/matches/${m.id}`,{scoreA:Number(p[0]),scoreB:Number(p[1]),status,mapResults,reason:'Admin score update'});setMessage('Match result and map results saved.');await load(selected);await refresh();}catch(e:any){setMessage(e?.message||'Could not save match.');}finally{setBusy(false);}};const remove=async(m:Match)=>{if(!confirm('Cancel this match record?'))return;setBusy(true);try{await api.delete(`/api/admin/matches/${m.id}`);setMessage('Match record cancelled.');await load(selected);}catch(e:any){setMessage(e?.message||'Could not cancel match.');}finally{setBusy(false);}};return <div className='rounded-2xl border border-line bg-panel p-6'><div className='flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between'><div><h3 className='text-xl font-bold'>Match management</h3><p className='text-sm text-muted'>Update scores, forfeit/no-show status and cancel stale records.</p></div><div className='w-full sm:w-80'><Select label='Tournament' value={selected} onChange={load} options={[['','Select tournament'],...tournaments.map(t=>[t.id,t.name] as [string,string])]}/></div></div><div className='mt-5 space-y-3'>{local.map(m=>{const p=scores[m.id]||[String(m.scoreA??''),String(m.scoreB??'')];return <div key={m.id} className='rounded-xl border border-line p-4'><div className='grid gap-3 lg:grid-cols-[1fr_auto_auto_150px_auto] lg:items-center'><div><b>{m.teamAName||m.teamAId||'TBD'} <span className='text-muted'>vs</span> {m.teamBName||m.teamBId||'TBD'}</b><div className='text-xs text-muted'>{m.roundName} • {m.status}</div></div><input value={p[0]} onChange={e=>setScores({...scores,[m.id]:[e.target.value,p[1]]})} type='number' min='0' className='w-20 rounded-lg border border-line bg-ink px-3 py-2'/><input value={p[1]} onChange={e=>setScores({...scores,[m.id]:[p[0],e.target.value]})} type='number' min='0' className='w-20 rounded-lg border border-line bg-ink px-3 py-2'/><select value={statusFor(m)} onChange={e=>setStatuses({...statuses,[m.id]:e.target.value})} className='rounded-lg border border-line bg-ink px-3 py-2 text-sm'><option value='scheduled'>Scheduled</option><option value='check-in'>Check-in</option><option value='ready'>Ready</option><option value='live'>Live</option><option value='pending-result'>Pending result</option><option value='completed'>Completed</option><option value='forfeit'>Forfeit</option><option value='no-show'>No-show</option><option value='disqualified'>Disqualified</option><option value='disputed'>Disputed</option>{['bye','locked','cancelled'].includes(m.status)&&<option value={m.status}>{m.status}</option>}</select><div className='flex gap-2'><button disabled={busy} onClick={()=>save(m)} className='rounded-lg bg-brand text-white px-3 py-2 text-xs font-bold'>Save</button>{isOwner&&<button onClick={()=>remove(m)} className='rounded-lg border border-line p-2 text-accent'><TrashIcon size={14}/></button>}</div></div></div>})}{!local.length&&<Empty text='Select a tournament with a generated bracket.'/>}</div></div>; }
 
 function TransferManagerPro({ teams, busy, setBusy, setMessage }: { teams: Team[]; busy: boolean; setBusy: (x: boolean) => void; setMessage: (x: string) => void }) {
   const [news,setNews]=useState<TransferNews[]>([]); const [editing,setEditing]=useState<TransferNews|null>(null); const [title,setTitle]=useState(''); const [category,setCategory]=useState('Transfer'); const [playerName,setPlayerName]=useState(''); const [fromTeam,setFromTeam]=useState(''); const [toTeam,setToTeam]=useState(''); const [summary,setSummary]=useState(''); const [body,setBody]=useState(''); const [status,setStatus]=useState('published');

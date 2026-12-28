@@ -1,5 +1,6 @@
 import { AccountPage } from './AccountPage';
 import { AwardsPage } from './AwardsPage';
+import { BecomeAdminPage } from './BecomeAdminPage';
 import { CalendarPage } from './CalendarPage';
 import { ComparePage } from './ComparePage';
 import { MatchesPage } from './MatchesPage';
@@ -12,8 +13,9 @@ import { EmbedMatches, WidgetsPage } from './WidgetsPage';
 import type { PageProps } from './types';
 
 export { SiteSearch } from './SiteSearch';
+export { StaffManager } from './StaffManager';
 
-const PATHS = ['/matches', '/calendar', '/stats', '/compare', '/pick-and-ban', '/how-rankings-work', '/predictions', '/awards', '/widgets', '/account'];
+const PATHS = ['/matches', '/calendar', '/stats', '/compare', '/pick-and-ban', '/how-rankings-work', '/predictions', '/awards', '/widgets', '/account', '/become-an-admin'];
 
 // Shown on its own inside other sites, without the header and footer.
 export const EMBED_PATH = '/embed/matches';
@@ -21,9 +23,10 @@ export { EmbedMatches };
 
 export const isFeaturePath = (path: string) => PATHS.includes(path) || /^\/matches\/[^/]+$/.test(path);
 
-export function FeaturePage({ path, isAdmin, onNavigate }: PageProps & { path: string; isAdmin: boolean }) {
+// `isAdmin` is an owner. `sections` are the parts of the admin area the signed-in admin's role covers.
+export function FeaturePage({ path, isAdmin, sections, onNavigate }: PageProps & { path: string; isAdmin: boolean; sections: string[] }) {
   const matchId = path.match(/^\/matches\/([^/]+)$/)?.[1];
-  if (matchId) return <MatchPage key={matchId} matchId={decodeURIComponent(matchId)} isAdmin={isAdmin} onNavigate={onNavigate} />;
+  if (matchId) return <MatchPage key={matchId} matchId={decodeURIComponent(matchId)} isAdmin={isAdmin || sections.includes('matches')} onNavigate={onNavigate} />;
   switch (path) {
     case '/matches': return <MatchesPage onNavigate={onNavigate} />;
     case '/calendar': return <CalendarPage onNavigate={onNavigate} />;
@@ -32,9 +35,10 @@ export function FeaturePage({ path, isAdmin, onNavigate }: PageProps & { path: s
     case '/pick-and-ban': return <PickBanPage />;
     case '/how-rankings-work': return <RankingsGuidePage onNavigate={onNavigate} />;
     case '/predictions': return <PredictionsPage onNavigate={onNavigate} />;
-    case '/awards': return <AwardsPage isAdmin={isAdmin} />;
+    case '/awards': return <AwardsPage isAdmin={isAdmin || sections.includes('transfers')} />;
     case '/widgets': return <WidgetsPage />;
     case '/account': return <AccountPage onNavigate={onNavigate} />;
+    case '/become-an-admin': return <BecomeAdminPage />;
     default: return null;
   }
 }
