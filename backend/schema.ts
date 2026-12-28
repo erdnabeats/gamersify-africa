@@ -3,6 +3,7 @@ export const TABLES = {
   tiers: 'codm_tiers',
   teams: 'codm_teams',
   tournaments: 'codm_tournaments',
+  tournamentRegistrations: 'codm_tournament_registrations',
   matches: 'codm_matches',
   pointEvents: 'codm_point_events',
   pointLedger: 'codm_point_ledger',
