@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ChevronDownIcon, CloseIcon, HomeIcon, LiveIcon, MenuIcon, MoonIcon, RankingsIcon, SettingsIcon, SunIcon, TeamsIcon, TrophyIcon, PageIcon } from './icons';
 import { Link } from '../lib/router';
-import { isCurrent, moreNav, primaryNav } from '../lib/navigation';
+import { DISCORD_URL, isCurrent, moreNav, primaryNav } from '../lib/navigation';
 import { Logo } from './Logo';
 
 type Account = { label: string; open: () => void };
@@ -109,6 +109,7 @@ export function SiteFooter({ onAdmin, adminLabel }: { onAdmin: () => void; admin
       <div className='container grid gap-10 py-12 md:grid-cols-[1.2fr_2fr]'>
         <div>
           <p className='max-w-[36ch] text-muted'>Call of Duty: Mobile tournaments, teams and rankings from across Africa.</p>
+          <a href={DISCORD_URL} target='_blank' rel='noreferrer' className='button mt-5'>Join our Discord</a>
         </div>
         <nav aria-label='Footer' className='grid grid-cols-2 gap-x-6 gap-y-8 sm:grid-cols-3'>
           {[{ title: 'Compete', items: primaryNav }, ...moreNav].map(group => (

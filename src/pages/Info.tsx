@@ -1,5 +1,6 @@
 import { MailIcon } from '../components/icons';
 import { PageHead } from '../components/ui';
+import { DISCORD_URL } from '../lib/navigation';
 import { Link } from '../lib/router';
 
 const services = [
@@ -44,6 +45,7 @@ export function About() {
 }
 
 const channels = [
+  ['Discord', 'Join the server', 'Chat with other players and fans.', DISCORD_URL],
   ['Instagram', '@Gamersify', 'Talent, events and community updates.', 'https://www.instagram.com/gamersify'],
   ['X (Twitter)', '@GamersifyAF', 'The conversation and esports updates.', 'https://x.com/GamersifyAF'],
 ];

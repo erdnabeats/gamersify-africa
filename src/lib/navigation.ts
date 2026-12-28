@@ -1,5 +1,7 @@
 export type NavItem = { path: string; label: string };
 
+export const DISCORD_URL = 'https://discord.gg/tXsvH49BxR';
+
 // Always visible in the desktop header.
 export const primaryNav: NavItem[] = [
   { path: '/live', label: 'Live' },
