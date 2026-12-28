@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api } from './lib/api';
 import { auth } from './lib/auth';
 import { formatDateTime, inPlayOrder, newestFirst, normalizeNews, withTeamNames, withTier } from './lib/format';
+import { applyDirection, t } from './i18n';
 import { pageTitle } from './lib/navigation';
 import { Link, navigate, usePath } from './lib/router';
 import type { Match, Person, Team, Tournament, TransferNews } from './lib/types';
@@ -85,7 +86,7 @@ function App() {
     return () => { active = false; };
   }, []);
 
-  useEffect(() => { document.title = pageTitle(path); }, [path]);
+  useEffect(() => { applyDirection(); document.title = t(pageTitle(path)); }, [path]);
 
   // A failed part keeps what is already on screen.
   const loadPublic = useCallback(async () => {

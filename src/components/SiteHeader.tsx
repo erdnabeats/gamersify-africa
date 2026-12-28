@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ChevronDownIcon, CloseIcon, HomeIcon, LiveIcon, MenuIcon, MoonIcon, RankingsIcon, SettingsIcon, SunIcon, PlayerIcon, TeamsIcon, TrophyIcon, PageIcon } from './icons';
 import { Link } from '../lib/router';
 import { DISCORD_URL, isCurrent, moreNav, primaryNav } from '../lib/navigation';
+import { LanguageSelect } from '../i18n/LanguageSelect';
 import { Logo } from './Logo';
 
 type Account = { label: 'Admin' | 'My events' | 'My team' | 'Sign in'; open: () => void };
@@ -42,18 +43,19 @@ export function SiteHeader({ path, dark, onToggleTheme, account, search }: {
     <>
       <header className='on-brand sticky top-0 z-50 bg-ink text-fg'>
         <div className='container flex h-16 items-center gap-2 lg:h-20'>
-          <Link to='/' className='mr-auto grid min-h-11 shrink-0 place-items-center rounded-md lg:mr-6' aria-label='Gamersify home'>
+          <Link to='/' className='me-auto grid min-h-11 shrink-0 place-items-center rounded-md lg:me-2 xl:me-6' aria-label='Gamersify home'>
             <Logo className='h-10 w-auto lg:h-13' />
           </Link>
 
-          <nav aria-label='Main' className='mr-auto hidden items-center lg:flex'>
+          <nav aria-label='Main' className='me-auto hidden items-center lg:flex'>
             {primaryNav.map(item => <Link key={item.path} to={item.path} aria-current={current(path, item.path)} className='nav-link'>{item.label}</Link>)}
             <div ref={more} className='relative'>
               <button type='button' aria-expanded={moreOpen} aria-controls='more-menu' onClick={() => setMoreOpen(open => !open)} className='nav-link gap-1'>
                 More<ChevronDownIcon size={16} aria-hidden='true' className={`transition-transform ${moreOpen ? 'rotate-180' : ''}`} />
               </button>
               {moreOpen && (
-                <div id='more-menu' className='absolute right-0 top-full mt-2 flex gap-6 rounded-xl border border-line bg-panel p-4'>
+                <div id='more-menu' className='absolute end-0 top-full mt-2 grid grid-cols-[repeat(3,12rem)] gap-x-6 rounded-xl border border-line bg-panel p-4'>
+                  <LanguageSelect className='col-span-3 mb-3 xl:hidden' />
                   {moreNav.map(group => (
                     <div key={group.title} className='w-48'>
                       <p className='px-3 pb-1 text-sm text-muted'>{group.title}</p>
@@ -66,6 +68,7 @@ export function SiteHeader({ path, dark, onToggleTheme, account, search }: {
           </nav>
 
           {search}
+          <LanguageSelect className='hidden xl:block' />
           <button type='button' onClick={onToggleTheme} aria-label={themeLabel} title={themeLabel} className='icon-button hidden lg:grid'>
             {dark ? <SunIcon size={20} /> : <MoonIcon size={20} />}
           </button>
@@ -85,6 +88,7 @@ export function SiteHeader({ path, dark, onToggleTheme, account, search }: {
       <dialog ref={menu} aria-label='Menu' className='on-brand site-menu bg-ink text-fg' onClick={event => { if (event.target === menu.current) menu.current.close(); }}>
         <div className='flex items-center justify-between px-5 pt-4'>
           <Logo className='h-10 w-auto' />
+          <LanguageSelect className='ms-auto me-1 min-w-0' />
           <button type='button' aria-label='Close menu' onClick={() => menu.current?.close()} className='icon-button'><CloseIcon size={22} /></button>
         </div>
         <div className='grid grid-cols-2 gap-x-4 gap-y-6 px-3 py-5'>

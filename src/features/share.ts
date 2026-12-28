@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { colorPair } from '../lib/team-colors';
 
 // Uses the phone's own share sheet, and copies the link where there is none.
@@ -18,7 +19,7 @@ export async function squadPicture(owner: string, tournament: string, players: {
   const write = (text: string, x: number, y: number, font: string, width: number, color = '#fbfaff') => { c.font = font; c.fillStyle = color; c.fillText(text, x, y, width); };
   c.fillStyle = '#16073f';
   c.fillRect(0, 0, 1080, 1080);
-  write('GAMERSIFY FANTASY', 64, 118, '900 52px "Unbounded Variable"', 950);
+  write(t('GAMERSIFY FANTASY'), 64, 118, '900 52px "Unbounded Variable"', 950);
   write(`${owner}, ${tournament}`, 64, 176, '600 34px "Onest Variable"', 950, '#c2b9e4');
   players.forEach((p, i) => {
     const y = 226 + i * 160;

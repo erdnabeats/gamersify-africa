@@ -30,7 +30,7 @@ export function SectionHead({ title, to, action }: { title: string; to?: string;
 }
 
 export function BackLink({ to, children }: { to: string; children: ReactNode }) {
-  return <Link to={to} className='text-link mb-4'><span aria-hidden='true' className='mr-2'>←</span>{children}</Link>;
+  return <Link to={to} className='text-link mb-4'><span aria-hidden='true' className='me-2 rtl:-scale-x-100'>←</span>{children}</Link>;
 }
 
 export function Empty({ text, children }: { text: string; children?: ReactNode }) {
@@ -160,7 +160,7 @@ export function Bracket({ matches, note }: { matches: Match[]; note?: (match: Ma
           const feeds = next?.bracket === group.bracket && list.length === inGroup(next).length * 2;
           return (
             <div key={`${group.bracket}-${group.round}`} className='flex w-[300px] shrink-0 flex-col'>
-              <p className='mb-3 truncate pr-8 font-display text-sm font-bold text-fg'>{group.name}{multiple && <span className='ml-2 font-sans font-normal capitalize text-muted'>{group.bracket}</span>}</p>
+              <p className='mb-3 truncate pe-8 font-display text-sm font-bold text-fg'>{group.name}{multiple && <span className='ms-2 font-sans font-normal capitalize text-muted'>{group.bracket}</span>}</p>
               <div className='flex flex-1 flex-col'>
                 {list.map(m => <div key={m.id} className={`bracket-slot ${feeds ? 'bracket-feeds' : ''}`}><div className='w-full'><MatchCard match={m} compact>{note?.(m)}</MatchCard></div></div>)}
               </div>
