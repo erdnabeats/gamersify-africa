@@ -136,6 +136,8 @@ model Tournament {
   pointsFinalized      Boolean                  @default(false)
   bracketGeneratedAt   DateTime?
   bracketVersion       Int                      @default(0)
+  checkIns             Json?
+  rosterLocks          Json?
   createdAt            DateTime                 @default(now())
   updatedAt            DateTime                 @updatedAt
   deletedAt            DateTime?
@@ -191,8 +193,19 @@ model Match {
   winnerId         String?
   status           String     @default("scheduled")
   bestOf           Int        @default(3)
-  lobbyId          String?
-  lobbyPassword    String?
+  roomId           String?    @map("lobbyId")
+  roomPassword     String?    @map("lobbyPassword")
+  serverRegion     String?
+  checkInDeadline  DateTime?
+  teamAReady       Boolean    @default(false)
+  teamBReady       Boolean    @default(false)
+  technicalPause   Boolean    @default(false)
+  pauseReason      String?
+  mapResults       Json?
+  notes            String?
+  resultVersion    Int        @default(0)
+  refereeEmail     String?
+  refereeNotes     String?
   scheduledAt      DateTime?
   startedAt        DateTime?
   completedAt      DateTime?
@@ -341,11 +354,16 @@ model TransferNews {
   id          String    @id @default(cuid())
   title       String
   slug        String?   @unique
-  content     String
+  summary     String    @default("")
+  body        String    @map("content")
+  category    String    @default("Transfer")
+  playerName  String?
+  fromTeam    String?
+  toTeam      String?
   imageUrl    String?
   status      String    @default("draft")
   publishedAt DateTime?
-  author      String?
+  createdBy   String?   @map("author")
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
   deletedAt   DateTime?

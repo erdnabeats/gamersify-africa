@@ -25,6 +25,7 @@ export const storage = {
       path: string;
       content: string;
       contentType?: string;
+      encoding?: BufferEncoding;
     }>
   ) {
     await ensureStorage();
@@ -38,7 +39,7 @@ export const storage = {
         recursive: true,
       });
 
-      await fs.writeFile(target, file.content, 'utf8');
+      await fs.writeFile(target, file.content, file.encoding || 'utf8');
 
       results.push(true);
     }

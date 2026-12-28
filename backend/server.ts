@@ -35,6 +35,11 @@ const storageRoot = path.resolve(
   process.env.STORAGE_ROOT || './storage'
 );
 
+// Backups hold account data and must never be served.
+app.use('/storage/backups', (_req, res) => {
+  res.status(404).end();
+});
+
 app.use(
   '/storage',
   express.static(storageRoot, {
