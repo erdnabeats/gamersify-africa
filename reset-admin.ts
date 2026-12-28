@@ -3,8 +3,16 @@ import { db } from './backend/lib/prisma-db';
 import { TABLES } from './backend/schema';
 
 async function main() {
-  const email = 'gamersifyaf@gmail.com';
-  const password = 'Gamersify@2026!';
+  const email = String(process.env.RESET_ADMIN_EMAIL || '').trim().toLowerCase();
+  const password = process.env.RESET_ADMIN_PASSWORD || '';
+
+  if (!email || !password) {
+    throw new Error('Set RESET_ADMIN_EMAIL and RESET_ADMIN_PASSWORD before running this script.');
+  }
+
+  if (password.length < 12) {
+    throw new Error('Password must be at least 12 characters.');
+  }
 
   const users = await db.list(TABLES.adminUsers, { limit: 100 });
 
