@@ -82,11 +82,10 @@ export const db = {
 
     const ORDER_FIELD_MAP: Record<string, string> = {
   codm_audit_logs: 'timestamp',
-  codm_match_maps: 'id',
-  codm_player_match_stats: 'id',
 };
 
-const orderField = ORDER_FIELD_MAP[table] ?? 'createdAt';
+// Some tables have no creation date, such as player stats and match maps.
+const orderField = ORDER_FIELD_MAP[table] ?? (delegate.fields.createdAt ? 'createdAt' : 'id');
 
 const items = await delegate.findMany({
   take: options.limit ?? 500,
