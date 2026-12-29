@@ -6,6 +6,7 @@ import { emailRoutes } from './email-routes';
 import { fanAuthRoutes, type RateLimit, type SendReset } from './fan-auth';
 import { bracketPickRoutes } from './bracket-pick-routes';
 import { puzzleRoutes } from './puzzle-routes';
+import { readingRoutes } from './reading-routes';
 import { fanRoutes } from './fan-routes';
 import { buildCalendar } from './ics';
 import { soloRoutes } from './solo-routes';
@@ -53,6 +54,7 @@ export function featureRoutes({ adminOnly, staffOnly, owners, audit, rateLimit, 
 
     ...bracketPickRoutes(rateLimit),
     ...puzzleRoutes(rateLimit),
+    ...readingRoutes({ staffOnly, rateLimit }),
     ...organiserRoutes({ adminOnly, audit, rateLimit, owners }),
     ...boardRoutes({ staffOnly, audit, rateLimit }),
     ...playerRoutes({ staffOnly, audit, loadMatches }),

@@ -64,6 +64,7 @@ jobs:
           MAILGUN_API_KEY: ${{ secrets.MAILGUN_API_KEY }}
           MAILGUN_DOMAIN: ${{ vars.MAILGUN_DOMAIN }}
           MAILGUN_REGION: ${{ vars.MAILGUN_REGION }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: |
           CRON_SECRET=$(openssl rand -hex 32)
           echo "::add-mask::$CRON_SECRET"
@@ -77,6 +78,7 @@ jobs:
           MAILGUN_API_KEY=$MAILGUN_API_KEY
           MAILGUN_DOMAIN=$MAILGUN_DOMAIN
           MAILGUN_REGION=$MAILGUN_REGION
+          GEMINI_API_KEY=$GEMINI_API_KEY
           EOF
           sed -i '/=$/d' "$RUNNER_TEMP/api.env"  # leave out settings that have no value yet
           supabase secrets set --remote="$PROJECT_REF" --yes --env-file "$RUNNER_TEMP/api.env"

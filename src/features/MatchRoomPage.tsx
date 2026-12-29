@@ -11,6 +11,8 @@ import { Link } from '../lib/router';
 import { versusColors } from '../lib/team-colors';
 import { Board } from './PickBanPage';
 import { kindName, ScreenshotPicker, Screenshots, type Shot } from './room-parts';
+import { likeness } from '../../backend/features/reading-rules';
+import { MapReader, SentNumbers, useReadings, type Reading } from './MapReading';
 import { Logo, panel, plainButton, primaryButton, statusLabel, useLoad, Waiting } from './ui';
 
 type PartProps = { room: Room; reload: () => void };
@@ -63,7 +65,7 @@ function Games({ room, games }: { room: Room; games: { game: number; mode: strin
   ))}</ol>;
 }
 
-type Line = { map: string; a: string; b: string; shots: Shot[] };
+type Line = { map: string; a: string; b: string; shots: Shot[]; read?: Reading };
 const number = (text: string) => (text.trim() === '' ? null : Number(text));
 
 function ScoreForm({ room, reload, onDone }: PartProps & { onDone: () => void }) {
@@ -77,14 +79,25 @@ function ScoreForm({ room, reload, onDone }: PartProps & { onDone: () => void })
     return { map: old?.map ?? '', a: old ? String(old.scoreA) : '', b: old ? String(old.scoreB) : '', shots: (submission?.paths[i] ?? []).map((path, n) => ({ path, url: old!.screenshots[n] })) };
   }));
   const [uploads, setUploads] = useState(0);
+  const readings = useReadings(m.id);
   const scores = lines.map(l => ({ scoreA: number(l.a), scoreB: number(l.b) }));
   const count = gamesToPlay(m.bestOf, scores);
   const wins = (a: boolean) => scores.slice(0, count).filter(({ scoreA, scoreB }) => scoreA !== null && scoreB !== null && (a ? scoreA > scoreB : scoreB > scoreA)).length;
   const set = (i: number, change: Partial<Line>) => setLines(all => all.map((l, n) => (n === i ? { ...l, ...change } : l)));
+  // The screenshot fills in what the manager has not typed yet.
+  const fill = (i: number, found: { scoreA: number | null; scoreB: number | null; map: string }) => setLines(all => all.map((l, n) => (n === i ? {
+    ...l,
+    ...(l.a === '' && l.b === '' && found.scoreA !== null && found.scoreB !== null && { a: String(found.scoreA), b: String(found.scoreB) }),
+    map: l.map || (room.pools[modes[i]].find(x => likeness(found.map, x) > 0.75) ?? ''),
+  } : l)));
   const save = async (event: FormEvent) => {
     event.preventDefault();
     const games = lines.slice(0, count).map((l, i) => ({ map: l.map, ...scores[i], screenshots: l.shots.map(s => s.path) }));
-    if (await send(() => api.put(`/api/manager/matches/${m.id}/result`, { games }))) onDone();
+    const sendAll = async () => {
+      for (const [i, { read }] of lines.slice(0, count).entries()) if (read) await api.put(`/api/manager/matches/${m.id}/readings/${i + 1}`, { screenshots: games[i].screenshots, lines: read.lines });
+      await api.put(`/api/manager/matches/${m.id}/result`, { games });
+    };
+    if (await send(sendAll)) onDone();
   };
   return (
     <form onSubmit={save} className='space-y-6'>
@@ -103,6 +116,7 @@ function ScoreForm({ room, reload, onDone }: PartProps & { onDone: () => void })
               <div className='mt-4'>
                 <ScreenshotPicker matchId={m.id} shots={lines[i].shots} max={MAX_MAP_SCREENSHOTS} label='Add result screenshot' onChange={shots => set(i, { shots })} onBusy={on => setUploads(n => n + (on ? 1 : -1))} />
                 {!lines[i].shots.length && <p className='mt-2 text-sm text-muted'>The end screen of this map, with every player's numbers.</p>}
+                <MapReader matchId={m.id} game={i + 1} teams={[m.teamA!, m.teamB!]} known={readings} shots={lines[i].shots} value={lines[i].read} onChange={read => set(i, { read })} onFound={found => fill(i, found)} />
               </div>
             </fieldset>
           </li>
@@ -125,10 +139,11 @@ function Result({ room, reload, onDispute }: PartProps & { onDispute: () => void
   const { busy, send, problem } = useSend(reload);
   const [editing, setEditing] = useState(false);
   const { match: m, submission: sent, teamId } = room;
+  const known = useReadings(m.id, !teamId, sent?.version);
   const rules = <p className='mb-5 text-muted'>Highest score on one map: Hardpoint {MAP_SCORE_LIMITS.Hardpoint}, Search and Destroy {MAP_SCORE_LIMITS['Search and Destroy']}, Control {MAP_SCORE_LIMITS.Control}.</p>;
   if (!m.teamA || !m.teamB) return <p className='text-muted'>Results open once both teams are known.</p>;
   const total = <p className='mb-4 font-display text-lg font-bold text-fg wrap-anywhere'>{m.teamA.name} <span className='tabular-nums'>{m.scoreA}</span>, {m.teamB.name} <span className='tabular-nums'>{m.scoreB}</span></p>;
-  const pictures = sent && <div className='flex flex-wrap gap-x-6'>{sent.games.map(g => <div key={g.game} className='mt-4'><h3 className='text-sm font-bold text-fg'>Map {g.game}</h3><Screenshots urls={g.screenshots} /></div>)}</div>;
+  const pictures = sent && <div className='flex flex-wrap gap-x-6'>{sent.games.map(g => <div key={g.game} className='mt-4'><h3 className='text-sm font-bold text-fg'>Map {g.game}</h3><Screenshots urls={g.screenshots} /><SentNumbers game={g.game} teams={[m.teamA!, m.teamB!]} known={known} /></div>)}</div>;
   if (room.final) return <>{total}<Games room={room} games={room.games} />{pictures}<p className='mt-4 text-muted'>This result is final.</p></>;
   if (sent && !editing) {
     const [own, other] = sent.teamId === m.teamA.id ? [m.teamA.name, m.teamB.name] : [m.teamB.name, m.teamA.name];

@@ -14,6 +14,7 @@ import { DEFAULT_SETTINGS, TABLES } from './schema';
 import { notifySubscribers } from './realtime-subscribers';
 import { featureRoutes } from './features/routes';
 import { afterDispute, publishGames, screenshotLinks } from './features/match-room-routes';
+import { publishReadings } from './features/reading-routes';
 import { emailBody, sendEmail } from './lib/email';
 import { canRun, isStaffRole, ORGANISER_ROLE, OWNER_ROLE, sectionsFor } from './lib/staff';
 import { newLink } from './features/staff-routes';
@@ -561,6 +562,8 @@ async function saveResult(user: any, matchId: string, body: any) {
   delete updated.id;
   await db.update(TABLES.matches, [{ id: match.id, record: updated }]);
   if (status === 'completed') await publishGames(match.id, scoreA, scoreB);
+  // Player numbers can be typed in later, so a problem here must not stop the bracket.
+  await publishReadings(match.id).catch(e => console.error('[READ] Publish:', e));
   if (winnerId) {
     await advanceWinner(match, winnerId);
     await settleByes(match.tournamentId);

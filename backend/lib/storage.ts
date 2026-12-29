@@ -75,6 +75,11 @@ export const storage = {
     return results;
   },
 
+  // A picture, or null if it is not there.
+  async bytes(filePath: string): Promise<Buffer | null> {
+    return fs.readFile(safePath(filePath)).catch(() => null);
+  },
+
   async url(paths: string[]) {
     return paths.map(filePath => ({
       url: `/storage/${filePath

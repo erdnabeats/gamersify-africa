@@ -246,6 +246,7 @@ model Match {
   playerStats      PlayerMatchStat[]
   maps             MatchMap[]
   pickBan          PickBan?
+  readings         MapReading[]
   submission       MatchSubmission?
   messages         MatchMessage[]
   teamA            Team?             @relation("TeamAMatches", fields: [teamAId], references: [id])
@@ -279,6 +280,24 @@ model PickBan {
   match        Match     @relation(fields: [matchId], references: [id], onDelete: Cascade)
 
   @@map("codm_pick_bans")
+}
+
+// The numbers read from one map's result screenshots. `key` names the pictures they came from, and
+// `published` is set once they count as player stats.
+model MapReading {
+  id        String   @id @default(cuid())
+  matchId   String
+  game      Int
+  teamId    String
+  key       String
+  lines     Json
+  published Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  match     Match    @relation(fields: [matchId], references: [id], onDelete: Cascade)
+
+  @@unique([matchId, game])
+  @@map("codm_map_readings")
 }
 
 // The map scores one team manager sent in. They count once the other manager confirms them, or an admin saves the result.
