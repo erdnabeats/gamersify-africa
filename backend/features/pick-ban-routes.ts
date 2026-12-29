@@ -14,7 +14,7 @@ type Options = {
   rateLimit: RateLimit;
 };
 
-const MANAGER = 'Team Manager';
+export const MANAGER = 'Team Manager';
 // Once play starts the maps are fixed.
 const BEFORE_PLAY = ['scheduled', 'check-in', 'ready'];
 
@@ -31,6 +31,12 @@ function toView(row: Row): PickBan {
   return { id, matchId, teams: [team(firstTeamId), team(secondTeamId)], bestOf, pools: row.pools as unknown as Pools, choices, done: Boolean(completedAt) };
 }
 
+// For the two teams' own page, and staff. Shows it from the first turn.
+export async function roomPickBan(matchId: string) {
+  const row = await prisma.pickBan.findUnique({ where: { matchId }, include });
+  return row && isCurrent(row) ? withMatch(row) : null;
+}
+
 const withMatch = (row: Row) => ({ ...toView(row), tournamentName: row.match.tournament.name, roundName: row.match.roundName });
 
 // Only the two teams see it while it is open. Everyone sees the maps once they are set.
@@ -39,17 +45,17 @@ export async function publicPickBan(matchId: string) {
   return row?.completedAt && isCurrent(row) ? toView(row) : null;
 }
 
-const managerOnly = [requireAuth(), ({ user }: RouteContext) => (user?.role === MANAGER && user.teamId ? undefined : error('Sign in as a team manager to pick and ban maps.', 403))];
+export const managerOnly = [requireAuth(), ({ user }: RouteContext) => (user?.role === MANAGER && user.teamId ? undefined : error('Sign in as a team manager first.', 403))];
 
 // Tells each team's manager. Says which teams could not be told, so the admin can reach them another way.
-async function tellManagers(row: Row) {
+async function tellManagers(row: Row, startedBy = '') {
   const { teams } = toView(row);
   const managers = await prisma.adminUser.findMany({ where: { role: MANAGER, active: true, deletedAt: null, teamId: { in: teams.map(t => t.id) } } });
   return Promise.all(teams.map(async (team, i) => {
     const people = managers.filter(m => m.teamId === team.id);
     if (!people.length) return { name: team.name, told: 'no-manager' as const };
     const rival = teams[1 - i].name;
-    const sent = await Promise.all(people.map(person => sendEmail({
+    const sent = await Promise.all(people.filter(person => person.id !== startedBy).map(person => sendEmail({
       to: person.email,
       subject: `Pick and ban is live: ${team.name} against ${rival}`,
       ...emailBody({
@@ -58,12 +64,30 @@ async function tellManagers(row: Row) {
           `${team.name} against ${rival}, ${row.match.roundName} of ${row.match.tournament.name}, best of ${row.bestOf}.`,
           i ? `${rival} goes first. Sign in to follow it and take your turn.` : 'Your team goes first. Sign in to choose.',
         ],
-        action: { label: 'Open pick and ban', url: siteLink('/pick-and-ban') },
+        action: { label: 'Open pick and ban', url: siteLink(`/matches/${row.matchId}/room`) },
         footer: `You get this because you manage ${team.name} on Gamersify Africa.`,
       }),
     }).then(() => true, e => { console.error('[EMAIL] Pick and ban:', e); return false; })));
     return { name: team.name, told: sent.some(Boolean) ? 'emailed' as const : 'email-failed' as const };
   }));
+}
+
+type OpenMatch = Prisma.MatchGetPayload<{ include: { tournament: true } }>;
+
+// Says why the match cannot have a pick and ban now, or returns ''.
+export function pickBanProblem(match: OpenMatch) {
+  if (!match.tournament.mapPools) return 'Turn on pick and ban for this tournament first.';
+  if (!match.teamAId || !match.teamBId) return 'This match is still waiting for a team.';
+  if (!BEFORE_PLAY.includes(match.status)) return 'Pick and ban can only open before the match is played.';
+  return MODE_ORDER[match.bestOf] ? '' : 'Pick and ban works for best of 1, 3 or 5.';
+}
+
+function newPickBan({ id: matchId, teamAId, teamBId, bestOf, tournament }: OpenMatch, first?: string) {
+  const firstTeamId = first || (crypto.randomInt(2) ? teamAId! : teamBId!);
+  return prisma.pickBan.create({
+    data: { matchId, firstTeamId, secondTeamId: firstTeamId === teamAId ? teamBId! : teamAId!, bestOf, pools: tournament.mapPools as Prisma.InputJsonObject },
+    include,
+  });
 }
 
 export function pickBanRoutes({ staffOnly, audit, rateLimit }: Options): Record<string, any[]> {
@@ -93,20 +117,10 @@ export function pickBanRoutes({ staffOnly, audit, rateLimit }: Options): Record<
       if (!rateLimit(`pick-ban-open:${user!.userId}`, 60, 3600 * 1000)) return error('Too many pick and bans opened. Try again in an hour.', 429);
       const match = await prisma.match.findFirst({ where: { id: params.id, deletedAt: null }, include: { tournament: true, pickBan: true } });
       if (!match || match.tournament.deletedAt || !canRun(user, match.tournament)) return error('Match not found.', 404);
-      if (!match.tournament.mapPools) return error('Turn on pick and ban for this tournament first.', 409);
-      if (!match.teamAId || !match.teamBId) return error('This match is still waiting for a team.', 409);
-      if (!BEFORE_PLAY.includes(match.status)) return error('Pick and ban can only open before the match is played.', 409);
-      if (!MODE_ORDER[match.bestOf]) return error('Pick and ban works for best of 1, 3 or 5.', 409);
-      const { teamAId, teamBId } = match;
-      if (body?.first && ![teamAId, teamBId].includes(body.first)) return error('Choose one of the two teams to go first.', 400);
-      const firstTeamId: string = body?.first || (crypto.randomInt(2) ? teamAId : teamBId);
-      const [, row] = await prisma.$transaction([
-        prisma.pickBan.deleteMany({ where: { matchId: match.id } }),
-        prisma.pickBan.create({
-          data: { matchId: match.id, firstTeamId, secondTeamId: firstTeamId === teamAId ? teamBId : teamAId, bestOf: match.bestOf, pools: match.tournament.mapPools as Prisma.InputJsonObject },
-          include,
-        }),
-      ]);
+      const problem = pickBanProblem(match);
+      if (problem) return error(problem, 409);
+      if (body?.first && ![match.teamAId, match.teamBId].includes(body.first)) return error('Choose one of the two teams to go first.', 400);
+      const [, row] = await prisma.$transaction([prisma.pickBan.deleteMany({ where: { matchId: match.id } }), newPickBan(match, body?.first)]);
       await audit(user, match.pickBan ? 'PICK_BAN_RESTART' : 'PICK_BAN_OPEN', 'match', match.id);
       return json({ pickBan: toView(row), teams: await tellManagers(row) }, 201);
     }],
@@ -117,6 +131,25 @@ export function pickBanRoutes({ staffOnly, audit, rateLimit }: Options): Record<
       await prisma.pickBan.deleteMany({ where: { id: row.id } });
       await audit(user, 'PICK_BAN_CLOSE', 'match', params.id);
       return json({ ok: true });
+    }],
+
+    // Either manager can open it from the match room. A coin toss decides who goes first.
+    'POST /api/manager/matches/:id/pick-ban': [...managerOnly, async ({ user, params }: RouteContext) => {
+      const match = await prisma.match.findFirst({ where: { id: params.id, deletedAt: null }, include: { tournament: true } });
+      if (!match || match.tournament.deletedAt || match.tournament.status === 'draft' || ![match.teamAId, match.teamBId].includes(user!.teamId!)) return error('Match not found or not assigned to your team.', 404);
+      if (!match.tournament.mapPools) return error('This tournament does not use pick and ban.', 409);
+      const problem = pickBanProblem(match);
+      if (problem) return error(problem, 409);
+      const old = await prisma.pickBan.findUnique({ where: { matchId: match.id }, include });
+      if (old && isCurrent(old)) return json({ pickBan: withMatch(old) });
+      if (old) await prisma.pickBan.deleteMany({ where: { id: old.id } });
+      // The other manager may have opened it a moment ago; then this one joins theirs.
+      const row = await newPickBan(match).catch(e => { if (e?.code === 'P2002') return null; throw e; });
+      if (row) {
+        await audit(user, 'PICK_BAN_OPEN', 'match', match.id);
+        await tellManagers(row, user!.userId);
+      }
+      return json({ pickBan: await roomPickBan(match.id) }, 201);
     }],
 
     'GET /api/manager/pick-bans': [...managerOnly, async ({ user }: RouteContext) => {

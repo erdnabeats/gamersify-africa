@@ -9,13 +9,13 @@ import type { Match, Team, Tournament, TransferNews } from './lib/types';
 import { SiteFooter, SiteHeader } from './components/SiteHeader';
 import { BannerArt } from './components/Logo';
 import { ScoreStrip } from './components/match-night';
-import { Input, Loading, TeamsContext } from './components/ui';
+import { Input, Loading, MyTeamContext, TeamsContext } from './components/ui';
 import { AdminArea, AdminSignIn } from './admin/AdminArea';
 import type { Staff } from './admin/kit';
-import { FeaturePage, isFeaturePath, PickBanNotice, SiteSearch } from './features';
+import { FeaturePage, isFeaturePath, isRoomPath, PickBanNotice, SiteSearch } from './features';
 import { Home } from './pages/Home';
 import { About, Contact, NotFound } from './pages/Info';
-import { RefereePortal, TeamManagerPortal, TeamManagerSignup } from './pages/Portals';
+import { TeamManagerPortal, TeamManagerSignup } from './pages/Portals';
 import { Production } from './pages/Production';
 import { Live } from './pages/Live';
 import { News } from './pages/News';
@@ -38,7 +38,9 @@ function App() {
   const [staff, setStaff] = useState<Staff | null>(null);
   const signedIn = Boolean(staff);
   const isOwner = staff?.role === 'Super Admin';
-  const [managerSignedIn, setManagerSignedIn] = useState(false);
+  // The team of the signed-in manager.
+  const [managerTeam, setManagerTeam] = useState('');
+  const managerSignedIn = Boolean(managerTeam);
   const [authReady, setAuthReady] = useState(false);
   const [loginOpen, setLoginOpen] = useState(false);
   const [loginEmail, setLoginEmail] = useState('');
@@ -52,7 +54,6 @@ function App() {
   const [passwordResetConfirm, setPasswordResetConfirm] = useState('');
   const [managerSignupOpen, setManagerSignupOpen] = useState(false);
   const [adminMessage, setAdminMessage] = useState('');
-  const [refereeSignedIn, setRefereeSignedIn] = useState(false);
 
   useEffect(() => { localStorage.setItem('gamersify_theme', darkMode ? 'dark' : 'light'); document.documentElement.classList.toggle('light', !darkMode); document.documentElement.style.colorScheme = darkMode ? 'dark' : 'light'; document.querySelector('meta[name="theme-color"]')?.setAttribute('content', darkMode ? '#120538' : '#ffffff'); }, [darkMode]);
 
@@ -81,7 +82,7 @@ function App() {
         const { data } = await api.get(isManager ? '/api/manager/me' : '/api/admin/me');
         if (!active || !data?.user) return;
         setStaff(isManager ? null : data.user);
-        setManagerSignedIn(isManager);
+        setManagerTeam(isManager ? data.user.teamId : '');
       } catch {}
     };
     restoreSession().finally(() => { if (active) setAuthReady(true); });
@@ -125,7 +126,7 @@ function App() {
         }
 
         setStaff(me.data.user);
-        setManagerSignedIn(false);
+        setManagerTeam('');
         navigate('/admin');
       } else {
         const me = await api.get('/api/manager/me');
@@ -134,10 +135,10 @@ function App() {
           throw new Error('This account is not authorized as a Team Manager.');
         }
 
-        setManagerSignedIn(true);
+        setManagerTeam(me.data.user.teamId);
         setStaff(null);
-        // An emailed pick and ban link opens that page, so stay on it.
-        if (path !== '/pick-and-ban') navigate('/manager');
+        // Emailed links open these pages, and a match page leads to its room, so stay there.
+        if (path !== '/pick-and-ban' && !isRoomPath(path)) navigate('/manager');
       }
 
       setLoginOpen(false);
@@ -161,7 +162,6 @@ function App() {
     setLoginOpen(true);
   };
 
-  const signInReferee = async () => { setAdminMessage(''); try { await auth.signIn({ scope: 'openid email profile offline_access' }); await api.get('/api/referee/me'); setRefereeSignedIn(true); navigate('/referee'); } catch (e:any) { setAdminMessage(e?.message || 'Referee sign-in failed.'); } };
 
   const closeLogin = () => {
     setLoginOpen(false);
@@ -228,8 +228,7 @@ function App() {
   const signOut = async () => {
     await auth.signOut();
     setStaff(null);
-    setManagerSignedIn(false);
-    setRefereeSignedIn(false);
+    setManagerTeam('');
     navigate('/');
   };
 
@@ -251,7 +250,6 @@ function App() {
       case 'event-production': return <Production />;
       case 'about': return <About />;
       case 'contact': return <Contact />;
-      case 'referee': return <RefereePortal signedIn={refereeSignedIn} onSignIn={signInReferee} onSignOut={signOut} />;
       case 'manager': return authReady ? <TeamManagerPortal teams={teams} signedIn={managerSignedIn} onSignIn={signIn} onSignOut={signOut} onSignUp={() => setManagerSignupOpen(true)} /> : <Loading />;
       case 'admin': return !authReady ? <Loading /> : staff ? <AdminArea staff={staff} path={path} teams={teams} tournaments={tournaments} loading={publicLoading} refresh={loadPublic} onSignOut={signOut} /> : <AdminSignIn onSignIn={signIn} />;
       default: return <NotFound />;
@@ -260,14 +258,15 @@ function App() {
 
   return (
     <TeamsContext value={teams}>
+    <MyTeamContext value={managerTeam}>
     <div className='site flex min-h-screen flex-col bg-ink text-fg'>
       <a href='#main' className='skip-link'>Skip to content</a>
       <SiteHeader path={path} dark={darkMode} onToggleTheme={() => setDarkMode(v => !v)} account={account} search={<SiteSearch onNavigate={navigate} />} />
 
-      {!['admin', 'manager', 'referee'].includes(section) && <ScoreStrip matches={liveMatches} />}
+      {!['admin', 'manager'].includes(section) && <ScoreStrip matches={liveMatches} />}
 
       <main id='main' tabIndex={-1} className='flex-1 outline-none'>
-        {managerSignedIn && path !== '/pick-and-ban' && <PickBanNotice />}
+        {managerSignedIn && path !== '/pick-and-ban' && !isRoomPath(path) && <PickBanNotice />}
         {loadFailed && (
           <div className='container pt-6'>
             <div role='alert' className='flex flex-wrap items-center justify-between gap-3 bg-raised px-5 py-4 text-warn'>
@@ -357,6 +356,7 @@ function App() {
         </div>
       )}
     </div>
+    </MyTeamContext>
     </TeamsContext>
   );
 }

@@ -3,10 +3,15 @@ import { bracketOrder } from '../lib/format';
 import { Link } from '../lib/router';
 import { splitColors, versusColors } from '../lib/team-colors';
 import { Crest } from './Crest';
+import { ChevronRightIcon } from './icons';
 import type { Match, Person, Player, Team } from '../lib/types';
 
 // Match records carry ids and names only; this finds the uploaded logo.
 export const TeamsContext = createContext<Team[]>([]);
+// The team of the manager who is signed in, or ''.
+export const MyTeamContext = createContext('');
+
+export const roomPath = (matchId: string) => `/matches/${matchId}/room`;
 
 export function PageHead({ title, subtitle, children }: { title: string; subtitle?: string; children?: ReactNode }) {
   return (
@@ -111,10 +116,12 @@ export function PlayerAvatar({ player, size = 'h-10 w-10' }: { player: Person | 
   return <SafeImage src={player.photoUrl} alt={`${player.inGameName} profile`} className={`${size} shrink-0 border border-line object-cover`} fallback={<div className={`${size} grid shrink-0 place-items-center font-display text-sm font-bold text-white`} style={{ background: splitColors(player.inGameName) }}>{player.inGameName.slice(0,1).toUpperCase()}</div>} />;
 }
 
-// `note` adds a line under a match, such as its map scores.
-export function Bracket({ matches, note }: { matches: Match[]; note?: (match: Match) => ReactNode }) {
+// `note` adds a line under a match, such as its map scores. With `linked`, a match opens its page,
+// or its private match room when the signed-in manager's team plays in it.
+export function Bracket({ matches, note, linked = false, empty = 'The bracket appears here once it has been drawn.' }: { matches: Match[]; note?: (match: Match) => ReactNode; linked?: boolean; empty?: string }) {
+  const myTeam = useContext(MyTeamContext);
   const [selected, setSelected] = useState('');
-  if (!matches.length) return <Empty text='The bracket appears here once it has been drawn.' />;
+  if (!matches.length) return <Empty text={empty} />;
   const groupMap = new Map<string, { bracket: string; round: number; name: string }>();
   matches.forEach(m => {
     const bracket = m.bracket || 'winners';
@@ -125,6 +132,12 @@ export function Bracket({ matches, note }: { matches: Match[]; note?: (match: Ma
   const activeKey = selected || `${groups[0].bracket}-${groups[0].round}`;
   const active = groups.find(g => `${g.bracket}-${g.round}` === activeKey) || groups[0];
   const multiple = new Set(groups.map(g => g.bracket)).size > 1;
+  const card = (m: Match) => {
+    const mine = linked && Boolean(myTeam) && [m.teamAId, m.teamBId].includes(myTeam);
+    const body = <MatchCard match={m} compact>{note?.(m)}{mine && m.status !== 'bye' && <span className='mt-3 flex items-center justify-between gap-2 border-t border-line pt-2 text-sm font-bold text-fg'>Open match room<ChevronRightIcon size={14} className='rtl:-scale-x-100' /></span>}</MatchCard>;
+    // Places in the bracket that are not real matches have no page.
+    return !linked || ['bye', 'locked', 'cancelled'].includes(m.status) ? body : <Link to={mine ? roomPath(m.id) : `/matches/${m.id}`} className='block'>{body}</Link>;
+  };
   return (
     <div>
       <div className='mb-4 flex snap-x gap-2 overflow-x-auto pb-2 sm:hidden' role='group' aria-label='Bracket rounds'>
@@ -132,7 +145,7 @@ export function Bracket({ matches, note }: { matches: Match[]; note?: (match: Ma
       </div>
       <div className='sm:hidden'>
         <div className='mb-3 flex items-center justify-between gap-2'><p className='truncate text-sm font-bold text-fg'>{active.name}</p>{multiple && <span className='shrink-0 text-xs capitalize text-muted'>{active.bracket}</span>}</div>
-        <div className='space-y-3'>{matches.filter(m => (m.bracket || 'winners') === active.bracket && m.round === active.round).map(m => <MatchCard key={m.id} match={m} compact>{note?.(m)}</MatchCard>)}</div>
+        <div className='space-y-3'>{matches.filter(m => (m.bracket || 'winners') === active.bracket && m.round === active.round).map(m => <div key={m.id}>{card(m)}</div>)}</div>
       </div>
       <div className='hidden overflow-x-auto pb-2 sm:flex'>
         {groups.map((group, index) => {
@@ -145,7 +158,7 @@ export function Bracket({ matches, note }: { matches: Match[]; note?: (match: Ma
             <div key={`${group.bracket}-${group.round}`} className='flex w-[300px] shrink-0 flex-col'>
               <p className='mb-3 truncate pe-8 font-display text-sm font-bold text-fg'>{group.name}{multiple && <span className='ms-2 font-sans font-normal capitalize text-muted'>{group.bracket}</span>}</p>
               <div className='flex flex-1 flex-col'>
-                {list.map(m => <div key={m.id} className={`bracket-slot ${feeds ? 'bracket-feeds' : ''}`}><div className='w-full'><MatchCard match={m} compact>{note?.(m)}</MatchCard></div></div>)}
+                {list.map(m => <div key={m.id} className={`bracket-slot ${feeds ? 'bracket-feeds' : ''}`}><div className='w-full'>{card(m)}</div></div>)}
               </div>
             </div>
           );

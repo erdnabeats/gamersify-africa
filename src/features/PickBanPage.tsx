@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { stateOf, type PickBan, type Step } from '../../backend/features/pick-ban-rules';
 import { api } from '../lib/api';
 import { Link } from '../lib/router';
+import { roomPath } from '../components/ui';
 import { Heading, Nothing, panel, plainButton, primaryButton, useLoad, Waiting } from './ui';
 
 type TeamPickBan = PickBan & { tournamentName: string; roundName: string };
@@ -17,7 +18,8 @@ export function SetMaps({ pickBan: { teams, ...rest } }: { pickBan: PickBan }) {
   ))}</ol>;
 }
 
-function Board({ pickBan, teamId, onChange }: { pickBan: TeamPickBan; teamId: string; onChange: () => void }) {
+// `inRoom` leaves out what the match room already says above it.
+export function Board({ pickBan, teamId, inRoom = false, onChange }: { pickBan: TeamPickBan; teamId: string; inRoom?: boolean; onChange: () => void }) {
   const [selected, setSelected] = useState({ turn: 0, option: '' });
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState('');
@@ -48,9 +50,11 @@ function Board({ pickBan, teamId, onChange }: { pickBan: TeamPickBan; teamId: st
 
   return (
     <article className={`${panel} p-5 sm:p-6`}>
-      <h2 className='font-display text-xl font-bold text-fg wrap-anywhere'>{teams[0].name} vs {teams[1].name}</h2>
-      <p className='mt-1 text-muted'>{pickBan.tournamentName}, {pickBan.roundName}, best of {pickBan.bestOf}</p>
-      <div className='mt-5 border-t border-line pt-5'>
+      {!inRoom && <div className='mb-5 border-b border-line pb-5'>
+        <h2 className='font-display text-xl font-bold text-fg wrap-anywhere'>{teams[0].name} vs {teams[1].name}</h2>
+        <p className='mt-1 text-muted'>{pickBan.tournamentName}, {pickBan.roundName}, best of {pickBan.bestOf}</p>
+      </div>}
+      <div>
         {!next ? <>
           <h3 className='font-display text-lg font-bold text-fg'>Maps are set</h3>
           <SetMaps pickBan={pickBan} />
@@ -60,7 +64,7 @@ function Board({ pickBan, teamId, onChange }: { pickBan: TeamPickBan; teamId: st
           <h3 aria-live='polite' className='font-display text-lg font-bold text-fg wrap-anywhere'>
             {mine ? `${MY_TURN[next.action]}${next.action === 'side' ? ` ${mapFor(next.game)}` : ''}` : `${teams[next.team].name} ${VERB[next.action]} ${next.action === 'side' ? mapFor(next.game) : 'a map'}`}
           </h3>
-          {mine ? <>
+          {!teamId ? null : mine ? <>
             <div className='mt-4 flex flex-wrap gap-3'>{available.map(option => <button key={option} type='button' disabled={saving} aria-pressed={chosen === option} onClick={() => setSelected({ turn: choices.length, option })} className={`${chosen === option ? primaryButton : plainButton} min-h-14 flex-1 basis-36`}>{option}</button>)}</div>
             <button type='button' disabled={!chosen || saving} onClick={save} className={`${primaryButton} mt-5 w-full sm:w-auto`}>{saving ? 'Saving…' : chosen ? `Confirm ${chosen}` : 'Choose one, then confirm'}</button>
             <p className='mt-2 text-sm text-muted'>You cannot change it after you confirm.</p>
@@ -111,7 +115,7 @@ export function PickBanNotice() {
         return (
           <li key={p.id} className={`${panel} flex flex-wrap items-center justify-between gap-3 border border-accent px-5 py-4`}>
             <span className='min-w-0 flex-1 basis-56 wrap-anywhere text-fg'><b>Pick and ban is live</b><br />{p.teams[0].name} vs {p.teams[1].name}{p.teams[next!.team].id === data!.teamId && ', your turn'}</span>
-            <Link to='/pick-and-ban' className='button'>Open pick and ban</Link>
+            <Link to={roomPath(p.matchId)} className='button'>Open pick and ban</Link>
           </li>
         );
       })}</ul>
