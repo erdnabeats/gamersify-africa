@@ -210,6 +210,10 @@ html.light .on-brand { --crest-rim: #fff; }
   .select-option[aria-disabled] { color: var(--color-muted); opacity: .6; cursor: not-allowed; }
 
   /* Something that opens in place. */
+  /* The letter for a rating score. Only S stands out. */
+  .grade { display: inline-grid; place-items: center; width: 2rem; height: 2rem; flex-shrink: 0; background: var(--color-raised); color: var(--color-fg); font-family: var(--font-display); font-weight: 900; }
+  .grade[data-grade='S'] { background: var(--color-brand); color: #fff; }
+
   .fold { background: var(--color-panel); }
   .fold > summary { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 3.5rem; padding: .625rem 1.25rem; list-style: none; font-family: var(--font-label); font-size: 1.25rem; font-weight: 700; letter-spacing: .02em; text-transform: uppercase; transition: background-color .15s ease; }
   .fold > summary::-webkit-details-marker { display: none; }

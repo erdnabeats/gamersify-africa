@@ -3,7 +3,8 @@ import { prisma } from '../lib/prisma-db';
 import { canRun, ORGANISER_ROLE } from '../lib/staff';
 import { currentFan } from './fan-auth';
 import type { PublicMatch } from './match-stats';
-import { fantasyPoints, MODES, playerTotals, rankSquads, SQUAD_SIZE, squadProblem } from './player-rules';
+import { groupBy } from './scene';
+import { fantasyPoints, MODES, performances, playerTotals, rankSquads, SQUAD_SIZE, squadProblem } from './player-rules';
 
 type Loaded = { matches: PublicMatch[]; teams: any[]; tournaments: any[] };
 type Options = {
@@ -40,11 +41,12 @@ export function playerRoutes({ staffOnly, audit, loadMatches }: Options): Record
       });
       const tournamentOf = new Map(matches.map(m => [m.id, m.tournamentId]));
       const recorded = new Set(all.map(r => tournamentOf.get(r.matchId)));
+      const performance = new Map([...groupBy(all, r => `${r.matchId} ${r.mapNumber} ${r.mode}`).values()].flatMap(list => performances(list).map((value, i) => [list[i].id, value] as const)));
       const rows = all.filter(r => (!mode || r.mode === mode) && (!query.tournament || tournamentOf.get(r.matchId) === query.tournament));
       const teamName = (id: string | null) => teams.find(t => t.id === id)?.name ?? '';
       return json({
         tournaments: tournaments.filter(t => recorded.has(t.id)).sort((a, b) => String(b.date ?? '').localeCompare(String(a.date ?? ''))).map(t => ({ id: t.id, name: t.name })),
-        players: playerTotals(rows.map(r => ({ ...r, name: r.player.inGameName, teamId: r.player.teamId, teamName: teamName(r.player.teamId) }))),
+        players: playerTotals(rows.map(r => ({ ...r, performance: performance.get(r.id), name: r.player.inGameName, teamId: r.player.teamId, teamName: teamName(r.player.teamId) }))),
       });
     }],
 

@@ -73,8 +73,13 @@ export function seriesScore(match: SceneMatch, mode = ''): number | null {
   return aWon ? Math.max(0.55, score) : Math.min(0.45, score);
 }
 
+// Letters for the score, 200 points apart, so a number means something at a glance.
+export const GRADES: [string, number][] = [['S', 1800], ['A', 1600], ['B', 1400], ['C', 1200], ['D', -Infinity]];
+export const gradeOf = (score: number) => GRADES.find(([, from]) => score >= from)![0];
+
 type Options = { until?: number; mode?: string };
-export type Forecast = { winnerChance: number; gap: number; settled: boolean };
+type Before = { rating: number; rd: number };
+export type Forecast = { winnerChance: number; gap: number; settled: boolean; a: Before; b: Before };
 
 const fresh = (at: string): Rated => ({ ...START, played: 0, maps: 0, lastAt: at, history: [] });
 const added = (before: Rated, after: Strength, match: SceneMatch, maps: number): Rated => ({
@@ -93,7 +98,7 @@ export function rateTeams(scene: Scene, { until = Date.now(), mode = '' }: Optio
     const at = Date.parse(match.at);
     const [a, b] = [match.teamAId, match.teamBId].map(id => rested(ratings.get(id) ?? fresh(match.at), at));
     const [winner, loser] = match.winnerId === match.teamAId ? [a, b] : [b, a];
-    forecasts.set(match.id, { winnerChance: winChance(winner, loser), gap: Math.round(loser.rating - winner.rating), settled: a.played >= 3 && b.played >= 3 });
+    forecasts.set(match.id, { winnerChance: winChance(winner, loser), gap: Math.round(loser.rating - winner.rating), settled: a.played >= 3 && b.played >= 3, a: { rating: Math.round(a.rating), rd: Math.round(a.rd) }, b: { rating: Math.round(b.rating), rd: Math.round(b.rd) } });
     const maps = match.maps.filter(m => !mode || m.mode === mode).length;
     ratings.set(match.teamAId, added(a, rate(a, b, score), match, maps));
     ratings.set(match.teamBId, added(b, rate(b, a, 1 - score), match, maps));

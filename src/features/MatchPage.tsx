@@ -8,6 +8,7 @@ import { MapByMap, MatchPlayerStats, PlayerStatsForm, type MatchMap, type MatchS
 import { SetMaps } from './PickBanPage';
 import { share } from './share';
 import { siteUrl } from '../lib/site';
+import { Link } from '../lib/router';
 import { stateOf, type PickBan } from '../../backend/features/pick-ban-rules';
 import type { PageProps, PublicMatch, TeamRecord } from './types';
 
@@ -40,6 +41,24 @@ function ScheduleForm({ match, onSaved }: { match: PublicMatch; onSaved: () => v
       <button className={primaryButton}>Save</button>
       {message && <p role='status' className='w-full text-sm text-muted'>{message}</p>}
     </form>
+  );
+}
+
+type Forecast = { a: { rating: number; rd: number }; b: { rating: number; rd: number }; chanceA: number; played: boolean };
+
+// What the ratings said before the match, or say now when it has not been played.
+function ChanceBar({ match: m }: { match: PublicMatch }) {
+  const { data } = useLoad<{ forecast: Forecast | null }>(`/api/public/matches/${encodeURIComponent(m.id)}/forecast`);
+  const f = data?.forecast;
+  if (!f) return null;
+  const side = (name: string, chance: number, rating: number, end = false) => <div className={`min-w-0 ${end ? 'text-end' : ''}`}><b className='font-display text-3xl font-black tabular-nums text-fg'>{chance}%</b><span className='block truncate font-semibold text-fg'>{name}</span><span className='text-sm text-muted'>Rating {rating}</span></div>;
+  return (
+    <section className={`${panel} mb-6 p-5`}>
+      <h2 className='mb-3 font-display text-lg font-bold text-fg'>{f.played ? 'Chance of winning before the match' : 'Chance of winning'}</h2>
+      <div className='flex justify-between gap-6'>{side(m.teamAName, f.chanceA, f.a.rating)}{side(m.teamBName, 100 - f.chanceA, f.b.rating, true)}</div>
+      <div aria-hidden='true' style={versusColors(m.teamAName, m.teamBName)} className='mt-3 flex h-3 gap-0.5'><span style={{ width: `${f.chanceA}%`, background: 'var(--team-a)' }} /><span style={{ background: 'var(--team-b)' }} className='flex-1' /></div>
+      <p className='mt-3 text-sm text-muted'>Worked out from both teams’ <Link to='/ratings' className='text-link'>ratings</Link>.</p>
+    </section>
   );
 }
 
@@ -97,6 +116,7 @@ export function MatchPage({ matchId, isAdmin, onNavigate }: PageProps & { matchI
       {isAdmin && <ScheduleForm match={m} onSaved={reload} />}
       {isAdmin && (teamA || teamB) && <PlayerStatsForm match={m} maps={recorded} games={pickBan?.done ? stateOf(pickBan).games : []} rosters={[...(teamA?.players ?? []), ...(teamB?.players ?? [])]} stats={playerStats} onSaved={reload} />}
       {pickBan && <section className='mb-6'><h2 className='mb-2 text-lg font-display font-bold text-fg'>Maps for this match</h2><div className={`${panel} px-4`}><SetMaps pickBan={pickBan} /></div></section>}
+      <ChanceBar match={m} />
       {recorded.length > 0 && <MapByMap match={m} maps={recorded} />}
       <MatchPlayerStats match={m} stats={playerStats} maps={recorded} />
       {!recorded.length && maps.length > 0 && <section className='mb-6'><h2 className='mb-2 text-lg font-display font-bold text-fg'>Maps won by mode</h2><ul style={versusColors(m.teamAName, m.teamBName)} className='mode-scores'>{maps.map(r => <li key={r.mode} className='mode-score'><strong className={r.teamAWins > r.teamBWins ? '' : 'text-muted'}>{r.teamAWins}</strong><span className='mode'>{r.mode}</span><strong className={r.teamBWins > r.teamAWins ? '' : 'text-muted'}>{r.teamBWins}</strong></li>)}</ul></section>}

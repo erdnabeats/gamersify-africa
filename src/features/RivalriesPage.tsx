@@ -47,12 +47,12 @@ export function RivalriesPage() {
       {message && <p role='status' className='mb-4 text-fg'>{message}</p>}
       {!data ? <Waiting failed={failed} onRetry={reload} /> : empty ? <Nothing>{period ? 'No rivals met in this time.' : 'Rivalries appear once two teams have met twice.'}</Nothing> : <div className='space-y-10'>
         {data.closest.length > 0 && <section><h2 className='font-display text-2xl font-bold'>Closest rivals</h2><p className='mb-4 text-muted'>Level, or one win apart, after at least two meetings.</p><ul className='grid gap-4 md:grid-cols-2 xl:grid-cols-3'>{data.closest.map(r => <RivalryCard key={r.key} rivalry={r} onVote={vote => { setMessage(''); if (fan) save(vote); else setWaiting(vote); }} />)}</ul></section>}
-        {data.duels.length > 0 && <Block title='Player duels' note='Opponents who have faced each other in at least two matches, with all their kills in those matches'>
-          <ul className='divide-y divide-line'>{data.duels.map(d => <li key={d.key} className='grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 py-3'>
-            <Link to={`/players/${d.a}`} className='min-w-0'><b className='block truncate'>{d.nameA}</b><span className='block truncate text-sm text-muted'>{d.teamA || 'Free agent'}</span></Link>
+        {data.duels.length > 0 && <Block title='Player duels' to='/head-to-head' action='Compare any two' note='Opponents who have faced each other in at least two matches, with all their kills in those matches'>
+          <ul className='divide-y divide-line'>{data.duels.map(d => <li key={d.key}><Link to={`/head-to-head?${new URLSearchParams({ a: d.a, b: d.b })}`} className='-mx-2 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 px-2 py-3 hover:bg-raised'>
+            <span className='min-w-0'><b className='block truncate'>{d.nameA}</b><span className='block truncate text-sm text-muted'>{d.teamA || 'Free agent'}</span></span>
             <span className='text-center'><b className='block font-display text-xl tabular-nums'>{d.killsA}–{d.killsB}</b><span className='text-sm text-muted'>{d.matches} matches</span></span>
-            <Link to={`/players/${d.b}`} className='min-w-0 text-end'><b className='block truncate'>{d.nameB}</b><span className='block truncate text-sm text-muted'>{d.teamB || 'Free agent'}</span></Link>
-          </li>)}</ul>
+            <span className='min-w-0 text-end'><b className='block truncate'>{d.nameB}</b><span className='block truncate text-sm text-muted'>{d.teamB || 'Free agent'}</span></span>
+          </Link></li>)}</ul>
         </Block>}
         <div className='grid gap-6 lg:grid-cols-2'>
           {data.revenges.length > 0 && <Block title='Revenge wins' note='The winner had lost the last meeting'><ul className='-mx-3 divide-y divide-line'>{data.revenges.map(r => <li key={r.matchId}><Link to={`/matches/${r.matchId}`} className='row-link grid-cols-[minmax(0,1fr)_auto]'><span className='min-w-0'><b className='block truncate'>{r.winner}</b><span className='block truncate text-sm text-muted'>beat {r.loser}</span></span><b className='font-display tabular-nums'>{r.score}</b></Link></li>)}</ul></Block>}

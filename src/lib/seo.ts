@@ -28,6 +28,7 @@ const seo: Record<string, { title: string; description: string }> = {
   '/stats': { title: 'CODM stats in Africa', description: 'Matches, maps, top teams and top players across African Call of Duty: Mobile tournaments on Gamersify, month by month.' },
   '/ratings': { title: 'CODM team and player ratings', description: 'How strong each African Call of Duty: Mobile team and player is, rated from every result and the strength of who they faced.' },
   '/records': { title: 'CODM records', description: 'The most kills, best K/D, longest win streaks and biggest upsets in African Call of Duty: Mobile tournaments on Gamersify.' },
+  '/head-to-head': { title: 'Compare two CODM players', description: 'Put two African Call of Duty: Mobile players side by side: rating, K/D, damage, MVPs and every match where they faced each other.' },
   '/rivalries': { title: 'African CODM rivalries', description: 'Which African Call of Duty: Mobile teams and players keep meeting, who leads each rivalry, and the latest revenge wins.' },
   '/report': { title: 'Monthly African CODM report', description: 'One month of African Call of Duty: Mobile on Gamersify: matches, most played maps, regions and top-rated teams and players.' },
   '/year-in-review': { title: 'CODM year in review', description: 'See and share one African Call of Duty: Mobile team or player’s year on Gamersify, from kills and wins to their best map.' },

@@ -5,7 +5,7 @@ import type { PoolRow } from '../../backend/features/scene';
 import type { RecordRow, SceneRecord } from '../../backend/features/scene-stats';
 import { panel } from './ui';
 
-const TABS = [['/stats', 'Overview'], ['/player-stats', 'Player stats'], ['/ratings', 'Ratings'], ['/records', 'Records'], ['/rivalries', 'Rivalries'], ['/report', 'Monthly report'], ['/year-in-review', 'Year in review']];
+const TABS = [['/stats', 'Overview'], ['/player-stats', 'Player stats'], ['/ratings', 'Ratings'], ['/records', 'Records'], ['/rivalries', 'Rivalries'], ['/head-to-head', 'Head to head'], ['/report', 'Monthly report'], ['/year-in-review', 'Year in review']];
 
 // On a phone these rows scroll sideways, so bring the chosen item into the middle.
 function useChosenInView<T extends HTMLElement>(chosen: string) {
@@ -26,6 +26,26 @@ export function StatsTabs({ current }: { current: string }) {
   );
 }
 
+// What the performance number means, under every table that shows it.
+export function PerformanceNote() {
+  return <p className='mt-3 text-sm text-muted'>Performance compares a player with everyone else on the same map, and 1.00 is average. It counts kills, staying alive, damage, score and assists.</p>;
+}
+
+export function groupBy<T>(rows: T[], key: (row: T) => string) {
+  const groups = new Map<string, T[]>();
+  for (const row of rows) groups.set(key(row), [...(groups.get(key(row)) ?? []), row]);
+  return groups;
+}
+
+// Places gained or lost since last week.
+export function Movement({ change }: { change: number | null }) {
+  if (change === null) return <span className='text-sm font-semibold text-muted'>New</span>;
+  if (!change) return <span className='text-muted'><span aria-hidden='true'>–</span><span className='sr-only'>Same place as last week</span></span>;
+  return <span className={`font-bold whitespace-nowrap ${change > 0 ? 'text-ok' : 'text-accent'}`}><span aria-hidden='true'>{change > 0 ? '▲' : '▼'} {Math.abs(change)}</span><span className='sr-only'>{change > 0 ? `Up ${change} since last week` : `Down ${-change} since last week`}</span></span>;
+}
+
+export const two = (n: number | null) => (n === null ? '–' : n.toFixed(2));
+
 export function Block({ title, note, to, action, children }: { title: string; note?: string; to?: string; action?: string; children: ReactNode }) {
   return (
     <section className={`${panel} min-w-0 p-5`}>
@@ -36,7 +56,7 @@ export function Block({ title, note, to, action, children }: { title: string; no
   );
 }
 
-export type BoardRow = { key: string; rank: number; name: string; note?: string; value: string | number; to: string };
+export type BoardRow = { key: string; rank: number; name: string; note?: string; value: string | number; to: string; change?: number | null };
 
 export function Board({ rows }: { rows: BoardRow[] }) {
   if (!rows.length) return <p className='text-muted'>Not enough results yet.</p>;
@@ -45,7 +65,7 @@ export function Board({ rows }: { rows: BoardRow[] }) {
       <li key={r.key}><Link to={r.to} className='row-link grid-cols-[1.5rem_minmax(0,1fr)_auto]'>
         <span className='font-display text-muted tabular-nums'>{r.rank}</span>
         <span className='min-w-0'><b className='block truncate text-fg'>{r.name}</b>{r.note && <span className='block text-sm text-muted wrap-anywhere'>{r.note}</span>}</span>
-        <strong className='font-display tabular-nums text-fg'>{r.value}</strong>
+        <span className='flex items-center gap-4'>{r.change !== undefined && <Movement change={r.change} />}<strong className='font-display tabular-nums text-fg'>{r.value}</strong></span>
       </Link></li>
     ))}</ol>
   );
@@ -69,6 +89,7 @@ export const RECORDS: Record<string, { title: string; note?: string; show: (n: n
   mapAssists: { title: 'Most assists on one map', show: plain },
   mapDamage: { title: 'Most damage on one map', show: plain },
   mapScore: { title: 'Highest score on one map', show: plain },
+  mapPerformance: { title: 'Best performance on one map', note: 'Next to everyone else on the map, where 1.00 is average', show: n => n.toFixed(2) },
   mapObjective: { title: 'Most time on the objective', note: 'Minutes and seconds on one map', show: clock },
   careerKills: { title: 'Most kills in all matches', show: plain },
   careerMaps: { title: 'Most maps played', show: plain },
@@ -83,7 +104,7 @@ export const formatShort = (iso: string) => new Date(iso).toLocaleDateString(loc
 export const formatMonth = (month: string, style: 'long' | 'short' = 'long') => new Date(`${month}-01T00:00:00Z`).toLocaleDateString(locale(), { month: style, ...(style === 'long' && { year: 'numeric' }), timeZone: 'UTC' });
 
 export function recordRows({ key, rows }: Pick<SceneRecord, 'key' | 'rows'>): BoardRow[] {
-  const note = (r: RecordRow) => (key === 'teamStreak' ? r.note.split(' – ').map(formatShort).join(' – ') : r.note);
+  const note = (r: RecordRow) => (key === 'teamStreak' ? r.note.split(' – ').map(formatShort).join(' – ') : [r.note, r.at && formatShort(r.at)].filter(Boolean).join(', '));
   return rows.map(r => ({ key: r.id, rank: r.rank, name: r.name, note: note(r), value: RECORDS[key].show(r.value), to: r.to }));
 }
 

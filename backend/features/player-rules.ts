@@ -3,18 +3,44 @@
 export const MODES = ['Hardpoint', 'Search and Destroy', 'Control'];
 
 export type StatLine = { maps: number; kills: number; deaths: number; assists: number };
-export type PlayerTotals = StatLine & { playerId: string; name: string; teamId: string | null; teamName: string; matches: number; kd: number; killsPerMap: number; impact: number; mvps: number };
+export type PlayerTotals = StatLine & { playerId: string; name: string; teamId: string | null; teamName: string; matches: number; kd: number; killsPerMap: number; impact: number; mvps: number; performance: number | null };
 
 const round = (n: number) => Math.round(n * 100) / 100;
 
 // One number for how much a player did on each map: kills, plus half of assists, minus half of deaths.
 export const impactPerMap = (s: StatLine) => Math.round(((s.kills + s.assists / 2 - s.deaths / 2) / Math.max(s.maps, 1)) * 10) / 10;
 
-type StatRow = StatLine & { mvp?: boolean; playerId: string; matchId: string; name: string; teamId: string | null; teamName: string };
+export type PerformanceLine = StatLine & { damage?: number | null; score?: number | null };
+const PERFORMANCE_WEIGHTS = { kills: 0.35, survival: 0.25, damage: 0.15, score: 0.15, assists: 0.1 };
+
+// How well each player did next to everyone else on the same map, where 1.00 is an average player.
+// A number that was not recorded for everyone is left out, and the others count for more.
+export function performances(lines: PerformanceLine[]): (number | null)[] {
+  // Too few names say nothing about what was normal on that map.
+  if (lines.length < 4) return lines.map(() => null);
+  const each = (value: (l: PerformanceLine) => number | null | undefined) => {
+    const values = lines.map(l => { const v = value(l); return v === null || v === undefined ? null : v / Math.max(l.maps, 1); });
+    if (values.includes(null)) return null;
+    const average = (values as number[]).reduce((a, b) => a + b, 0) / values.length;
+    return average > 0 ? (values as number[]).map(v => v / average) : null;
+  };
+  const deaths = each(l => l.deaths);
+  const parts = { kills: each(l => l.kills), survival: deaths && deaths.map(d => 2 - d), damage: each(l => l.damage), score: each(l => l.score), assists: each(l => l.assists) };
+  const used = (Object.keys(parts) as (keyof typeof parts)[]).filter(k => parts[k]);
+  const whole = used.reduce((sum, k) => sum + PERFORMANCE_WEIGHTS[k], 0);
+  return lines.map((_, i) => (whole ? round(Math.max(0, used.reduce((sum, k) => sum + PERFORMANCE_WEIGHTS[k] * parts[k]![i], 0) / whole)) : null));
+}
+
+type StatRow = StatLine & { mvp?: boolean; performance?: number | null; playerId: string; matchId: string; name: string; teamId: string | null; teamName: string };
 
 export function playerTotals(rows: StatRow[]): PlayerTotals[] {
   const players = new Map<string, StatRow & { matchIds: Set<string>; mvps: number }>();
+  const judged = new Map<string, { total: number; maps: number }>();
   for (const row of rows) {
+    if (row.performance != null) {
+      const j = judged.get(row.playerId) ?? { total: 0, maps: 0 };
+      judged.set(row.playerId, { total: j.total + row.performance * row.maps, maps: j.maps + row.maps });
+    }
     const sum = players.get(row.playerId);
     if (!sum) { players.set(row.playerId, { ...row, matchIds: new Set([row.matchId]), mvps: Number(Boolean(row.mvp)) }); continue; }
     sum.matchIds.add(row.matchId);
@@ -28,6 +54,7 @@ export function playerTotals(rows: StatRow[]): PlayerTotals[] {
       kd: round(kills / Math.max(deaths, 1)),
       killsPerMap: round(kills / Math.max(maps, 1)),
       impact: impactPerMap({ maps, kills, deaths, assists }),
+      performance: judged.has(playerId) ? round(judged.get(playerId)!.total / judged.get(playerId)!.maps) : null,
     }))
     .sort((a, b) => b.kills - a.kills || a.deaths - b.deaths || a.name.localeCompare(b.name));
 }

@@ -6,16 +6,18 @@ import { Heading, Nothing, useLoad, Waiting } from './ui';
 
 export function ReportPage() {
   const [month, setMonth] = useSearch('month');
-  const { data, failed, reload } = useLoad<Report>(`/api/public/report?month=${encodeURIComponent(month)}`);
+  const [region, setRegion] = useSearch('region');
+  const { data, failed, reload } = useLoad<Report>(`/api/public/report?${new URLSearchParams({ month, region })}`);
   const cell = 'px-3 py-3 text-end';
   return (
     <div>
       <Heading title='Monthly report'>One month of African CODM on Gamersify in numbers.</Heading>
       <StatsTabs current='/report' />
-      {!data ? <Waiting failed={failed} onRetry={reload} /> : !data.now ? <Nothing>The first report appears after the first match is played.</Nothing> : <div className='space-y-6'>
+      {!data ? <Waiting failed={failed} onRetry={reload} /> : !data.now ? <Nothing>{region ? 'No team from this region has played yet.' : 'The first report appears after the first match is played.'}</Nothing> : <div className='space-y-6'>
         <div className='flex flex-wrap items-end justify-between gap-4'>
           <h2 className='font-display text-2xl font-bold sm:text-3xl'>{formatMonth(data.month)}</h2>
-          <Select className='w-full sm:w-64' label='Month' value={data.month} onChange={setMonth} options={[...data.months].reverse().map(m => [m.month, formatMonth(m.month)] as Option)} />
+          <div className='flex w-full flex-wrap gap-4 sm:w-auto'>{(data.areas.length > 1 || region) && <Select className='w-full sm:w-52' label='Region' value={region} onChange={setRegion} options={[['', 'All regions'], ...data.areas.map(a => [a, a] as Option)]} />}
+          <Select className='w-full sm:w-52' label='Month' value={data.month} onChange={setMonth} options={[...data.months].reverse().map(m => [m.month, formatMonth(m.month)] as Option)} /></div>
         </div>
         {data.unfinished && <p className='text-muted'>This month is not over, so its numbers can still change.</p>}
         <Figures items={reportFigures(data)} />

@@ -7,6 +7,7 @@ import { ComparePage } from './ComparePage';
 import { FantasyPage } from './FantasyPage';
 import { GuidePage } from './GuidePage';
 import { HostPage } from './HostPage';
+import { DuelPage } from './DuelPage';
 import { EmailUpdatesPage } from './EmailUpdatesPage';
 import { MatchesPage } from './MatchesPage';
 import { MatchPage } from './MatchPage';
@@ -33,7 +34,7 @@ export { SiteSearch } from './SiteSearch';
 export { EmailUpdatesLink } from './EmailUpdatesPage';
 export { StaffManager } from './StaffManager';
 
-const PATHS = ['/matches', '/calendar', '/stats', '/compare', '/pick-and-ban', '/how-rankings-work', '/predictions', '/awards', '/widgets', '/account', '/run-a-tournament', '/become-an-admin', '/fantasy', '/find-a-team', '/watch', '/player-stats', '/guide', '/email-updates', '/battle-royale', '/solo', '/ratings', '/records', '/rivalries', '/report', '/year-in-review'];
+const PATHS = ['/matches', '/calendar', '/stats', '/compare', '/pick-and-ban', '/how-rankings-work', '/predictions', '/awards', '/widgets', '/account', '/run-a-tournament', '/become-an-admin', '/fantasy', '/find-a-team', '/watch', '/player-stats', '/guide', '/email-updates', '/battle-royale', '/solo', '/ratings', '/records', '/rivalries', '/report', '/year-in-review', '/head-to-head'];
 
 // Shown on its own inside other sites, without the header and footer.
 export const EMBED_PATH = '/embed/matches';
@@ -56,6 +57,7 @@ export function FeaturePage({ path, isAdmin, sections, manager, onSignIn, onNavi
     case '/battle-royale': return <RoyalePage />;
     case '/calendar': return <CalendarPage onNavigate={onNavigate} />;
     case '/stats': return <StatsPage />;
+    case '/head-to-head': return <DuelPage />;
     case '/ratings': return <RatingsPage />;
     case '/records': return <RecordsPage onNavigate={onNavigate} />;
     case '/rivalries': return <RivalriesPage />;

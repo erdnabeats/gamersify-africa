@@ -1,6 +1,6 @@
 // Everything the stats pages are worked out from: finished matches with their maps and player lines.
 import type { PublicMatch } from './match-stats';
-import { impactPerMap } from './player-rules';
+import { impactPerMap, performances } from './player-rules';
 
 export type SceneMap = { number: number; mode: string; map: string; scoreA: number; scoreB: number; winner: 'A' | 'B' | null };
 export type SceneLine = {
@@ -8,17 +8,19 @@ export type SceneLine = {
   // Which map of the match this is, or 0 when several maps were added up into one line.
   mapNumber: number; map: string;
   score: number | null; damage: number | null; objective: number | null; mvp: boolean;
+  performance: number | null;
 };
-export type SceneMatch = PublicMatch & { teamAId: string; teamBId: string; winnerId: string; at: string; ranked: boolean; maps: SceneMap[]; lines: SceneLine[] };
+export type SceneMatch = PublicMatch & { teamAId: string; teamBId: string; winnerId: string; at: string; ranked: boolean; host: string; maps: SceneMap[]; lines: SceneLine[] };
 export type SceneTeam = { id: string; name: string; logoUrl: string; region: string };
 export type ScenePlayer = { id: string; name: string; teamId: string | null; teamName: string; country: string; region: string };
 export type Title = { tournamentId: string; tournamentName: string; teamId: string; at: string };
 export type Scene = { matches: SceneMatch[]; teams: Map<string, SceneTeam>; players: Map<string, ScenePlayer>; titles: Title[] };
 
+type Saved = Omit<SceneLine, 'performance'>;
 type Rows = {
   matches: PublicMatch[]; teams: any[]; tournaments: any[]; players: any[];
   maps: { matchId: string; number: number; mode: string; map: string; scoreA: number; scoreB: number }[];
-  lines: (Omit<SceneLine, 'map'> & { matchId: string })[];
+  lines: (Omit<SceneLine, 'map' | 'performance'> & { matchId: string })[];
   champions: { tournamentId: string; teamId: string; createdAt: Date | string }[];
 };
 
@@ -37,6 +39,14 @@ function mapsFromResult(match: PublicMatch): SceneMap[] {
   const won = (mode: string, winner: 'A' | 'B', count: number) => Array.from({ length: count }, () => ({ number: 0, mode, map: '', scoreA: 0, scoreB: 0, winner }));
   const byMode = match.mapResults.flatMap(r => [...won(r.mode, 'A', r.teamAWins), ...won(r.mode, 'B', r.teamBWins)]);
   return byMode.length ? byMode : [...won('', 'A', match.scoreA), ...won('', 'B', match.scoreB)];
+}
+
+// Everyone on one map is measured against that map. Lines that add up several maps are measured by mode.
+function withPerformance(lines: Saved[]): SceneLine[] {
+  return [...groupBy(lines, l => `${l.mapNumber} ${l.mode}`).values()].flatMap(list => {
+    const scores = performances(list);
+    return list.map((l, i) => ({ ...l, performance: scores[i] }));
+  });
 }
 
 export function buildScene({ matches, teams, tournaments, players, maps, lines, champions }: Rows): Scene {
@@ -63,8 +73,9 @@ export function buildScene({ matches, teams, tournaments, players, maps, lines, 
         return {
           ...m, teamAId: m.teamAId!, teamBId: m.teamBId!, winnerId: m.winnerId!, at: m.completedAt ?? m.date!,
           ranked: tournamentById.get(m.tournamentId)?.ranked !== false,
+          host: tournamentById.get(m.tournamentId)?.organiserName || '',
           maps: saved.length ? saved : mapsFromResult(m),
-          lines: (linesOf.get(m.id) ?? []).filter(l => playerById.has(l.playerId)).map(({ matchId: _, ...l }) => ({ ...l, map: saved.find(s => s.number === l.mapNumber)?.map ?? '' })),
+          lines: withPerformance((linesOf.get(m.id) ?? []).filter(l => playerById.has(l.playerId)).map(({ matchId: _, ...l }) => ({ ...l, map: saved.find(s => s.number === l.mapNumber)?.map ?? '' }))),
         };
       })
       .sort((a, b) => a.at.localeCompare(b.at) || a.id.localeCompare(b.id)),
@@ -102,15 +113,17 @@ export function mapPool(matches: SceneMatch[]): PoolRow[] {
 
 const round = (n: number, places = 2) => Number(n.toFixed(places));
 
-export type Tally = { matches: number; maps: number; kills: number; deaths: number; assists: number; mvps: number; kd: number; killsPerMap: number; impact: number; damagePerMap: number | null };
+export type Tally = { matches: number; maps: number; kills: number; deaths: number; assists: number; mvps: number; kd: number; killsPerMap: number; impact: number; damagePerMap: number | null; performance: number | null };
 
 export function tally(lines: SceneLine[], matches: number): Tally {
   const sum = (key: 'maps' | 'kills' | 'deaths' | 'assists') => lines.reduce((total, l) => total + l[key], 0);
   const [maps, kills, deaths, assists] = [sum('maps'), sum('kills'), sum('deaths'), sum('assists')];
+  const judged = lines.filter(l => l.performance !== null);
   const withDamage = lines.filter(l => l.damage !== null);
   return {
     matches, maps, kills, deaths, assists, mvps: lines.filter(l => l.mvp).length,
     kd: round(kills / Math.max(deaths, 1)), killsPerMap: round(kills / Math.max(maps, 1), 1), impact: impactPerMap({ maps, kills, deaths, assists }),
+    performance: judged.length ? round(judged.reduce((total, l) => total + l.performance! * l.maps, 0) / judged.reduce((total, l) => total + l.maps, 0)) : null,
     damagePerMap: withDamage.length ? Math.round(withDamage.reduce((total, l) => total + l.damage!, 0) / withDamage.reduce((total, l) => total + l.maps, 0)) : null,
   };
 }

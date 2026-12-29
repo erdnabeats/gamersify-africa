@@ -2,6 +2,9 @@ import { Input, Select } from '../components/controls';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { api } from '../lib/api';
 import { versusColors } from '../lib/team-colors';
+import { Link } from '../lib/router';
+import { performances } from '../../backend/features/player-rules';
+import { groupBy, PerformanceNote } from './stats-parts';
 import { MODES, playerTotals, type StatLine } from '../../backend/features/player-rules';
 import { DEFAULT_POOLS, MODE_ORDER, type Mode } from '../../backend/features/pick-ban-rules';
 import { Choices } from '../components/ui';
@@ -13,27 +16,49 @@ export type MatchMap = { number: number; mode: string; map: string; scoreA: numb
 type Roster = { id: string; inGameName: string }[];
 const FIELDS = ['maps', 'kills', 'deaths', 'assists'] as const;
 
+const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+
 export function MatchPlayerStats({ match: m, stats, maps }: { match: PublicMatch; stats: MatchStat[]; maps: MatchMap[] }) {
   const [shown, setShown] = useState('');
   if (!stats.length) return null;
   const recorded = maps.filter(x => stats.some(s => s.mapNumber === x.number));
   const number = recorded.some(x => String(x.number) === shown) ? Number(shown) : 0;
   const lines = number ? stats.filter(s => s.mapNumber === number) : stats;
-  const damage = lines.some(l => l.damage !== null);
-  const heads = [['K', 'Kills'], ['D', 'Deaths'], ['A', 'Assists'], ['K/D', 'Kills for each death'], ...(damage ? [['DMG', 'Damage']] : [])];
+  // Both teams are measured together, one map at a time.
+  const performance = new Map([...groupBy(lines, l => `${l.mapNumber} ${l.mode}`).values()].flatMap(list => performances(list).map((value, i) => [list[i], value] as const)));
+  const total = (own: MatchStat[], key: 'score' | 'damage' | 'objective') => own.reduce((sum, l) => sum + (l[key] ?? 0), 0);
+  const average = (own: MatchStat[]) => {
+    const known = own.filter(l => performance.get(l) != null);
+    return known.length ? (known.reduce((sum, l) => sum + performance.get(l)! * l.maps, 0) / known.reduce((sum, l) => sum + l.maps, 0)).toFixed(2) : '–';
+  };
+  const has = (key: 'score' | 'damage' | 'objective') => lines.some(l => l[key] !== null);
+  const judged = [...performance.values()].some(v => v !== null);
+  const columns: { head: string; title: string; cell: (own: MatchStat[], t: { kills: number; deaths: number; assists: number; kd: number }) => string | number; strong?: boolean }[] = [
+    { head: 'K', title: 'Kills', cell: (_, t) => t.kills }, { head: 'D', title: 'Deaths', cell: (_, t) => t.deaths }, { head: 'A', title: 'Assists', cell: (_, t) => t.assists },
+    { head: 'K/D', title: 'Kills for each death', cell: (_, t) => t.kd.toFixed(2) },
+    ...(has('damage') ? [{ head: 'DMG', title: 'Damage', cell: (own: MatchStat[]) => total(own, 'damage') || '–' }] : []),
+    ...(has('objective') ? [{ head: 'OBJ', title: 'Time on the objective', cell: (own: MatchStat[]) => (total(own, 'objective') ? clock(total(own, 'objective')) : '–') }] : []),
+    ...(has('score') ? [{ head: 'PTS', title: 'Score in the game', cell: (own: MatchStat[]) => total(own, 'score') || '–' }] : []),
+    ...(judged ? [{ head: 'PERF', title: 'Performance, where 1.00 is average', cell: average, strong: true }] : []),
+  ];
   const table = (teamId: string | null, teamName: string) => {
     const own = lines.filter(s => s.teamId === teamId);
-    const rows = playerTotals(own.map(s => ({ ...s, teamName })));
-    const damageOf = (playerId: string) => own.filter(s => s.playerId === playerId).reduce((sum, s) => sum + (s.damage ?? 0), 0);
-    return rows.length > 0 && <div className={`${panel} min-w-0 overflow-x-auto p-3 sm:p-5`}><table className='w-full text-end tabular-nums'>
+    const of = (playerId: string) => own.filter(l => l.playerId === playerId);
+    const rows = playerTotals(own.map(s => ({ ...s, teamName }))).sort((a, b) => (judged ? Number(average(of(b.playerId))) - Number(average(of(a.playerId))) : 0) || b.kills - a.kills);
+    const sum = (key: 'kills' | 'deaths' | 'assists') => rows.reduce((n, r) => n + r[key], 0);
+    const all = { kills: sum('kills'), deaths: sum('deaths'), assists: sum('assists'), kd: sum('kills') / Math.max(sum('deaths'), 1) };
+    const cells = (list: MatchStat[], t: typeof all) => columns.map(c => <td key={c.head} className={`px-1 whitespace-nowrap sm:px-2 ${c.strong ? 'font-bold' : ''}`}>{c.cell(list, t)}</td>);
+    return rows.length > 0 && <div tabIndex={0} role='region' aria-label={teamName} className={`${panel} relative min-w-0 overflow-x-auto p-3 sm:p-5`}><table className='w-full text-end tabular-nums'>
       <caption className='mb-2 text-start font-display font-bold text-fg'>{teamName}</caption>
-      <thead><tr className='text-sm text-muted'><th scope='col' className='py-2 text-start font-semibold'>Player</th>{heads.map(([h, title]) => <th key={h} scope='col' className='px-1 font-semibold sm:px-2'><abbr title={title} className='no-underline'>{h}</abbr></th>)}</tr></thead>
-      <tbody>{rows.map(r => <tr key={r.playerId} className='border-t border-line text-fg'><th scope='row' className='max-w-32 truncate py-2 text-start'>{r.name}{r.mvps > 0 && <span className='ms-2 text-sm text-ok'>MVP{r.mvps > 1 && ` × ${r.mvps}`}</span>}</th>{[r.kills, r.deaths, r.assists, r.kd, ...(damage ? [damageOf(r.playerId) || '–'] : [])].map((n, i) => <td key={i} className={`px-1 sm:px-2 ${i === 3 ? 'font-bold' : ''}`}>{n}</td>)}</tr>)}</tbody>
+      <thead><tr className='text-sm text-muted'><th scope='col' className='py-2 text-start font-semibold'>Player</th>{columns.map(c => <th key={c.head} scope='col' className='px-1 font-semibold sm:px-2'><abbr title={c.title} className='no-underline'>{c.head}</abbr></th>)}</tr></thead>
+      <tbody>{rows.map(r => <tr key={r.playerId} className='border-t border-line text-fg'><th scope='row' className='py-1 text-start'><Link to={`/players/${r.playerId}`} className='flex min-h-11 items-center gap-2 hover:underline'><span className='max-w-32 truncate'>{r.name}</span>{r.mvps > 0 && <span className='shrink-0 text-sm text-ok'>MVP{r.mvps > 1 && ` × ${r.mvps}`}</span>}</Link></th>{cells(of(r.playerId), r)}</tr>)}</tbody>
+      <tfoot><tr className='border-t-2 border-line text-muted'><th scope='row' className='py-3 text-start font-semibold'>Whole team</th>{cells(own, all)}</tr></tfoot>
     </table></div>;
   };
   return <section className='mb-6'><h2 className='mb-2 font-display text-lg font-bold text-fg'>Player stats</h2>
     {recorded.length > 1 && <div className='mb-4'><Choices label='Show stats for' value={number ? String(number) : ''} onChange={setShown} options={[['', 'Whole match'], ...recorded.map(x => [String(x.number), x.map || `Map ${x.number}`] as [string, string])]} /></div>}
-    <div className='grid gap-4 md:grid-cols-2'>{table(m.teamAId, m.teamAName)}{table(m.teamBId, m.teamBName)}</div></section>;
+    <div className='grid gap-4 xl:grid-cols-2'>{table(m.teamAId, m.teamAName)}{table(m.teamBId, m.teamBName)}</div>
+    {judged && <PerformanceNote />}</section>;
 }
 
 export function MapByMap({ match: m, maps }: { match: PublicMatch; maps: MatchMap[] }) {

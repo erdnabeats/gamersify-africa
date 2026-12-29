@@ -36,6 +36,7 @@ export const moreNav: { title: string; items: NavItem[] }[] = [
     { path: '/ratings', label: 'Ratings' },
     { path: '/records', label: 'Records' },
     { path: '/rivalries', label: 'Rivalries' },
+    { path: '/head-to-head', label: 'Head to head' },
     { path: '/report', label: 'Monthly report' },
     { path: '/year-in-review', label: 'Year in review' },
     { path: '/compare', label: 'Compare teams' },

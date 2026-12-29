@@ -6,8 +6,8 @@ import { buildStats, type PublicMatch } from './match-stats';
 import { whole } from './player-routes';
 import { MODES } from './player-rules';
 import { ratingTable } from './ratings';
-import { buildScene, inYear, type Scene } from './scene';
-import { monthlyReport, pairKey, PERIODS, playerProfile, rivalries, sceneRecords, teamProfile, tournamentStats } from './scene-stats';
+import { buildScene, inYear, narrowed, type Scene } from './scene';
+import { matchForecast, monthlyReport, pairKey, PERIODS, playerDuel, playerProfile, rivalries, sceneRecords, teamProfile, tournamentStats } from './scene-stats';
 
 type Loaded = { matches: PublicMatch[]; teams: any[]; tournaments: any[] };
 type Options = {
@@ -18,6 +18,9 @@ type Options = {
 
 const MAX_MAPS = 7;
 const modeOf = (value: unknown) => MODES.find(m => m === value) ?? '';
+const inTournament = (scene: Scene, id: unknown) => (id ? narrowed(scene, m => m.tournamentId === id, t => t.tournamentId === id) : scene);
+// The tournaments that have results, newest first.
+const choices = (scene: Scene) => [...new Map([...scene.matches].reverse().map(m => [m.tournamentId, { id: m.tournamentId, name: m.tournamentName }])).values()];
 const known = (n: unknown) => n !== undefined && n !== null && String(n).trim() !== '';
 
 export function sceneRoutes({ staffOnly, audit, loadMatches }: Options): Record<string, any[]> {
@@ -37,12 +40,12 @@ export function sceneRoutes({ staffOnly, audit, loadMatches }: Options): Record<
       const { scene, matches, teams, tournaments, champions } = await load();
       const stats = buildStats(teams, matches, champions);
       const finished = tournaments.filter(t => t.status === 'completed').length;
-      return json({ ...stats, totals: { ...stats.totals, players: scene.players.size, tournamentsFinished: finished }, records: sceneRecords(scene, modeOf(query.mode)) });
+      return json({ ...stats, totals: { ...stats.totals, players: scene.players.size, tournamentsFinished: finished }, tournaments: choices(scene), records: sceneRecords(inTournament(scene, query.tournament), modeOf(query.mode)) });
     }],
 
     'GET /api/public/report': [async ({ query }: RouteContext) => {
       const { scene } = await load();
-      return json({ ...monthlyReport(scene, String(query.month ?? '')), records: sceneRecords(scene).map(r => ({ key: r.key, rows: r.rows.slice(0, 1) })).filter(r => r.rows.length) });
+      return json({ ...monthlyReport(scene, String(query.month ?? ''), Date.now(), String(query.region ?? '')), records: sceneRecords(scene).map(r => ({ key: r.key, rows: r.rows.slice(0, 1) })).filter(r => r.rows.length) });
     }],
 
     'GET /api/public/ratings': [async ({ query }: RouteContext) => {
@@ -52,7 +55,9 @@ export function sceneRoutes({ staffOnly, audit, loadMatches }: Options): Record<
         const of = kind === 'teams' ? scene.teams.get(r.id) : scene.players.get(r.id);
         return of ? [{ ...r, name: of.name, region: of.region, logoUrl: 'logoUrl' in of ? of.logoUrl : '', teamName: 'teamName' in of ? of.teamName : '' }] : [];
       });
-      return json({ rows });
+      const played = inTournament(scene, query.tournament).matches;
+      const ids = new Set(played.flatMap(m => (kind === 'teams' ? [m.teamAId, m.teamBId] : m.lines.map(l => l.playerId))));
+      return json({ rows: rows.filter(r => ids.has(r.id)), tournaments: choices(scene) });
     }],
 
     'GET /api/public/rivalries': [async ({ query, req }: RouteContext) => {
@@ -68,11 +73,31 @@ export function sceneRoutes({ staffOnly, audit, loadMatches }: Options): Record<
       const fan = await currentFan(req);
       if (!fan) return error('Sign in to take part.', 401);
       const [teamId, other] = [String(body.teamId ?? ''), String(body.otherId ?? '')];
-      const teams = await prisma.team.count({ where: { id: { in: [teamId, other] }, deletedAt: null } });
-      if (teamId === other || teams !== 2) return error('Choose two different teams.', 400);
+      const where = { id: { in: [teamId, other] }, deletedAt: null };
+      const found = body.kind === 'players' ? await prisma.player.count({ where }) : await prisma.team.count({ where });
+      if (teamId === other || found !== 2) return error(body.kind === 'players' ? 'Choose two different players.' : 'Choose two different teams.', 400);
       const pair = pairKey(teamId, other);
       await prisma.rivalryVote.upsert({ where: { fanId_pair: { fanId: fan.id, pair } }, create: { fanId: fan.id, pair, teamId }, update: { teamId } });
       return json({ ok: true });
+    }],
+
+    // Two players side by side. Without both ids it only lists who can be chosen.
+    'GET /api/public/duel': [async ({ query, req }: RouteContext) => {
+      const { scene } = await load();
+      const seen = new Set(scene.matches.flatMap(m => m.lines.map(l => l.playerId)));
+      const players = [...seen].map(id => ({ id, name: scene.players.get(id)!.name, teamName: scene.players.get(id)!.teamName })).sort((x, y) => x.name.localeCompare(y.name));
+      const [a, b] = [String(query.a ?? ''), String(query.b ?? '')];
+      if (!seen.has(a) || !seen.has(b) || a === b) return json({ players, duel: null, votes: null });
+      const pair = pairKey(a, b);
+      const [fan, votes] = await Promise.all([currentFan(req), prisma.rivalryVote.findMany({ where: { pair }, select: { teamId: true, fanId: true } })]);
+      const count = (id: string) => votes.filter(v => v.teamId === id).length;
+      return json({ players, duel: playerDuel(scene, a, b), votes: { a: count(a), b: count(b), mine: (fan && votes.find(v => v.fanId === fan.id)?.teamId) || null } });
+    }],
+
+    'GET /api/public/matches/:id/forecast': [async ({ params }: RouteContext) => {
+      const { scene, matches } = await load();
+      const match = matches.find(m => m.id === params.id);
+      return match ? json({ forecast: matchForecast(scene, match) }) : error('Match not found.', 404);
     }],
 
     'GET /api/public/players/:id/profile': [async ({ params }: RouteContext) => {
