@@ -1,11 +1,12 @@
 import type { Prisma } from '@prisma/client';
 import { canSendEmail, EmailError, sendEmail } from '../lib/email';
 import { prisma } from '../lib/prisma-db';
-import { newsContent, rankingsContent, sameStandings, standings, tournamentContent, updateEmail, withMoves, type RankingsData, type Standing } from './email-content';
+import { newsContent, rankingsContent, sameStandings, standings, TOPICS, tournamentContent, updateEmail, withMoves, type RankingsData, type Standing } from './email-content';
 
 /*
  * Runs every 10 minutes. It finds what is new by looking at the database, so it
- * makes no difference which admin screen published it.
+ * makes no difference which admin screen published it. The notices about news and
+ * rankings are also sent as notifications, by push-updates.ts.
  */
 const MINUTE = 60 * 1000;
 const DAY = 24 * 60 * MINUTE;
@@ -34,7 +35,7 @@ async function noticeRankings(now: Date) {
   // The first run only notes where the teams stand, to compare with later.
   if (!last) {
     const data = withMoves(await currentStandings(), []) as unknown as Prisma.InputJsonObject;
-    await prisma.emailNotice.createMany({ data: { topic: 'rankings', refId: 'start', data, createdAt: now, doneAt: now }, skipDuplicates: true });
+    await prisma.emailNotice.createMany({ data: { topic: 'rankings', refId: 'start', data, createdAt: now, doneAt: now, pushedAt: now }, skipDuplicates: true });
     return;
   }
   const lagos = new Date(now.getTime() + 60 * MINUTE); // Lagos is always one hour ahead of UTC.
@@ -86,7 +87,7 @@ export async function runEmailUpdates(now = new Date()) {
   let left = Math.min(RUN_LIMIT, EMAIL_DAILY_LIMIT - await prisma.emailDelivery.count({ where: { createdAt: { gt: ago(DAY) } } }));
   let sent = 0;
   let failed = 0;
-  const notices = await prisma.emailNotice.findMany({ where: { doneAt: null, createdAt: { lte: ago(WAIT_MS) } }, orderBy: { createdAt: 'asc' } });
+  const notices = await prisma.emailNotice.findMany({ where: { topic: { in: Object.keys(TOPICS) }, doneAt: null, createdAt: { lte: ago(WAIT_MS) } }, orderBy: { createdAt: 'asc' } });
   for (const notice of notices) {
     if (left <= 0) break;
     const content = await contentFor(notice);

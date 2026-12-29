@@ -47,6 +47,7 @@ export const LayersIcon = icon(<><path d='M10.9 1.9a2.2 2.2 0 0 1 2.2 0l8.2 4.3c
 export const RefreshIcon = icon(<><path {...line} strokeWidth='3.2' d='M20 13.5A8.2 8.2 0 1 1 17.6 6' /><path d='M21.8 2.6v6.6a1 1 0 0 1-1 1h-6.6Z' fill={RED} /></>);
 export const SignOutIcon = icon(<><path d='M5 2.5h6.5a1.6 1.6 0 0 1 0 3.2H6.2v12.6h5.3a1.6 1.6 0 0 1 0 3.2H5a2 2 0 0 1-2-2v-15a2 2 0 0 1 2-2Z' /><path {...redLine} strokeWidth='3.2' d='M10.5 12h9.7M16.3 7.7l4.3 4.3-4.3 4.3' /></>);
 export const MailIcon = icon(<><path d='M3.9 4h16.2c1 0 1.9.7 2.1 1.6L12 12.3 1.8 5.6C2 4.7 2.9 4 3.9 4Z' fill={RED} /><path d='M1.7 8v9.8A2.2 2.2 0 0 0 3.9 20h16.2a2.2 2.2 0 0 0 2.2-2.2V8L12 14.8Z' /></>);
+export const BellIcon = icon(<><path d='M12 1.6a1.7 1.7 0 0 1 1.7 1.7v.5a6.6 6.6 0 0 1 4.9 6.4c0 3.6.9 5 2.2 6.3.8.8.3 2-.8 2H4c-1.1 0-1.6-1.2-.8-2 1.3-1.3 2.2-2.7 2.2-6.3a6.6 6.6 0 0 1 4.9-6.4v-.5A1.7 1.7 0 0 1 12 1.6Z' /><path d='M8.7 20h6.6a3.3 3.3 0 0 1-6.6 0Z' fill={RED} /></>);
 export const TargetIcon = icon(<><circle {...line} strokeWidth='2.8' cx='11' cy='13' r='8.6' /><circle cx='11' cy='13' r='3.8' /><path {...redLine} strokeWidth='2.8' d='m11 13 8-8M18.3 1.9v3.8h3.8' /></>);
 export const MedalIcon = icon(<><path d='M4.7 1.7h5l3.6 7.2-4.5 1.5ZM19.3 1.7h-5l-1 2 3.4 6.2Z' /><circle cx='12' cy='15.7' r='6.5' fill={RED} /></>);
 export const StatsIcon = icon(<><path {...line} strokeWidth='3' d='M3 3v16.2c0 1 .8 1.8 1.8 1.8H21' /><path {...redLine} strokeWidth='3' d='m8 15 4-5 3.5 3L21 5.5' /></>);
@@ -73,7 +74,7 @@ export const CloseIcon = icon(<path {...line} strokeWidth='3.4' d='m5 5 14 14M19
 // One icon per page, wherever the page is listed.
 const pages: Record<string, Icon> = {
   '/': HomeIcon, '/live': LiveIcon, '/tournaments': TrophyIcon, '/rankings': RankingsIcon, '/teams': TeamsIcon, '/players': PlayerIcon,
-  '/news': NewsIcon, '/event-production': VideoIcon, '/about': MarkIcon, '/contact': MailIcon, '/email-updates': MailIcon,
+  '/news': NewsIcon, '/event-production': VideoIcon, '/about': MarkIcon, '/contact': MailIcon, '/email-updates': MailIcon, '/notifications': BellIcon,
   '/predictions': TargetIcon, '/awards': MedalIcon, '/account': PlayerIcon, '/matches': MatchIcon, '/calendar': CalendarIcon, '/stats': StatsIcon,
   '/compare': CompareIcon, '/how-rankings-work': InfoIcon, '/pick-and-ban': BanIcon, '/widgets': WidgetIcon, '/run-a-tournament': ClipboardIcon, '/become-an-admin': ShieldIcon,
   '/brackets': TrophyIcon, '/guess-the-player': PlayerIcon, '/fantasy': StarIcon, '/find-a-team': TeamsIcon, '/watch': PlayIcon, '/player-stats': RankingsIcon, '/guide': LayersIcon,

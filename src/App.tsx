@@ -12,7 +12,7 @@ import { ScoreStrip } from './components/match-night';
 import { Input, Loading, MyTeamContext, TeamsContext } from './components/ui';
 import { AdminArea, AdminSignIn } from './admin/AdminArea';
 import type { Staff } from './admin/kit';
-import { FeaturePage, isFeaturePath, isRoomPath, PickBanNotice, SiteSearch } from './features';
+import { FeaturePage, isFeaturePath, isRoomPath, PickBanNotice, PushInvite, SiteSearch } from './features';
 import { Home } from './pages/Home';
 import { About, Contact, NotFound } from './pages/Info';
 import { TeamManagerPortal, TeamManagerSignup } from './pages/Portals';
@@ -281,6 +281,7 @@ function App() {
 
       <SiteFooter onAdmin={openAdmin} adminLabel={signedIn ? account.label : 'Admin sign-in'} />
 
+      <PushInvite hidden={['admin', 'manager', 'notifications'].includes(section) || isRoomPath(path) || loginOpen || managerSignupOpen} />
       <ConfirmDialog />
       {managerSignupOpen && <TeamManagerSignup onClose={() => setManagerSignupOpen(false)} />}
       {loginOpen && (

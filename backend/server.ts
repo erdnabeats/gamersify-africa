@@ -6,6 +6,7 @@ import express from 'express';
 
 import { addApiRoutes, createApp } from './app';
 import { runEmailUpdates } from './features/email-updates';
+import { runPushUpdates } from './features/push-updates';
 import { attachRealtime } from './realtime-subscribers';
 
 const PORT = Number(process.env.PORT || 4000);
@@ -52,10 +53,13 @@ const server = http.createServer(app);
 
 attachRealtime(server);
 
-// On Supabase, supabase/storage-and-backup.sql schedules this instead.
+// On Supabase, supabase/storage-and-backup.sql schedules these instead.
 setInterval(() => {
   runEmailUpdates().catch(e => console.error('[EMAIL]', e));
 }, 10 * 60 * 1000);
+setInterval(() => {
+  runPushUpdates().catch(e => console.error('[PUSH]', e));
+}, 60 * 1000);
 
 server.listen(PORT, '0.0.0.0', () => {
   console.log('');

@@ -856,18 +856,22 @@ model EmailSubscriber {
   @@map("codm_email_subscribers")
 }
 
-// One thing to email about. `refId` is the tournament, the story or the day of
-// the rankings, so each is announced once.
+// One thing to tell people about, by email or notification. `refId` is the tournament,
+// the story, the score or the day, so each is announced once. The topic decides who
+// gets it: see TOPICS in email-content.ts and push-content.ts.
 model EmailNotice {
   id         String          @id @default(cuid())
   topic      String
   refId      String
   data       Json?
   createdAt  DateTime        @default(now())
+  // When the emails were given up, and when the notifications were sent.
   doneAt     DateTime?
+  pushedAt   DateTime?
   deliveries EmailDelivery[]
 
   @@unique([topic, refId])
+  @@index([pushedAt])
   @@map("codm_email_notices")
 }
 
@@ -1036,4 +1040,30 @@ model RoyaleLobby {
   @@unique([tournamentId, round, number])
   @@index([groupId])
   @@map("codm_royale_lobbies")
+}
+
+// One browser that asked for notifications. `endpoint` is the browser maker's address
+// for it. It is a secret: whoever has it can change these choices.
+model PushSubscriber {
+  id        String   @id @default(cuid())
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  topics    String[]
+  language  String   @default("en")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("codm_push_subscribers")
+}
+
+// Made once, the first time it is needed. Browsers only accept notifications signed
+// with the key they subscribed with, so changing it stops every subscription.
+model PushKey {
+  id         String   @id
+  publicKey  String
+  privateKey String
+  createdAt  DateTime @default(now())
+
+  @@map("codm_push_keys")
 }
