@@ -283,17 +283,17 @@ model PickBan {
 
 // The map scores one team manager sent in. They count once the other manager confirms them, or an admin saves the result.
 model MatchSubmission {
-  id        String   @id @default(cuid())
-  matchId   String   @unique
+  id          String   @id @default(cuid())
+  matchId     String   @unique
   // Who sent it, and who they played. The match can get other teams if an earlier result is corrected.
-  teamId    String
-  rivalId   String
+  teamId      String
+  rivalId     String
   // [{ game, mode, map, scoreA, scoreB, screenshots }], where A is the match's team A.
-  games     Json
-  sentBy    String
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  match     Match    @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  games       Json
+  sentBy      String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  match       Match    @relation(fields: [matchId], references: [id], onDelete: Cascade)
 
   @@map("codm_match_submissions")
 }
