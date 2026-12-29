@@ -1,7 +1,8 @@
 import { confirm } from '../components/confirm';
 import { useState } from 'react';
+import { MAX_ROSTER, modeProblem, rosterProblem } from '../../backend/features/roster-rules';
 import { playsMatches, regionOf, REGIONS } from '../../backend/features/team-options';
-import { CountrySelect, WeaponRoles } from '../components/player-fields';
+import { CountrySelect, DeviceFields, WeaponRoles } from '../components/player-fields';
 import { Input, Select, Status, TeamAvatar } from '../components/ui';
 import { Nothing, plainButton, useLoad, Waiting } from '../features/ui';
 import { api } from '../lib/api';
@@ -13,23 +14,9 @@ import { Block, Button, columns, FormBlock, includes, plural, Row, Rows, Search,
 
 const list = adminPath('teams');
 const roles = ['Captain', 'Player', 'Substitute', 'Manager', 'Coach'].map(x => [x, x] as [string, string]);
-const MAX_ROSTER = 10;
 type Member = Person & { key: number; picture?: Picture };
 let nextKey = 0;
 const blank = (role: string): Member => ({ key: nextKey++, inGameName: '', role });
-
-// The same rules as the server, so the form can say what is missing while you type.
-function rosterProblem(roster: Member[]) {
-  const named = roster.filter(p => p.inGameName.trim());
-  const count = (role: string) => named.filter(p => p.role === role).length;
-  if (count('Captain') !== 1) return count('Captain') ? 'Choose only one captain.' : 'Add a captain.';
-  if (count('Player') < 4) return `Add ${plural(4 - count('Player'), 'more player')}.`;
-  if (count('Player') > 5) return 'A team has at most 5 players besides the captain. Make the others substitutes.';
-  if (count('Substitute') > 2) return 'A team has at most 2 substitutes.';
-  if (count('Manager') > 1 || count('Coach') > 1) return 'A team has at most one manager and one coach.';
-  if (new Set(named.map(p => p.inGameName.trim().toLowerCase())).size !== named.length) return 'Two people have the same in-game name.';
-  return '';
-}
 
 function TeamForm({ team, tiers }: { team: Team | null; tiers: Tier[] }) {
   const { teams, isOwner, run, fail, refresh } = useAdmin();
@@ -37,11 +24,12 @@ function TeamForm({ team, tiers }: { team: Team | null; tiers: Tier[] }) {
   const [logo, setLogo] = useState<Picture | null>(null);
   const [roster, setRoster] = useState<Member[]>(() => (team ? team.roster.map(p => ({ ...p, key: nextKey++ })) : ['Captain', 'Player', 'Player', 'Player', 'Player'].map(blank)));
   const change = (key: number, values: Partial<Member>) => setRoster(all => all.map(p => (p.key === key ? { ...p, ...values } : p)));
-  const problem = rosterProblem(roster);
+  const named = roster.filter(p => p.inGameName.trim());
+  const problem = rosterProblem(named);
 
   const save = async () => {
     if (problem) return fail(problem);
-    const members = roster.filter(p => p.inGameName.trim());
+    const members = named;
     const body = { ...values, name: values.name.trim(), roster: members.map(({ key, picture, banned, ...person }) => person) };
     const saved = await run(async () => {
       const { data } = await (team ? api.put(`/api/admin/teams/${team.id}`, body) : api.post('/api/admin/teams', body));
@@ -82,7 +70,7 @@ function TeamForm({ team, tiers }: { team: Team | null; tiers: Tier[] }) {
         </div>
         <div>
           <h2 className='text-xl font-bold text-fg'>Roster</h2>
-          <p className='mt-1 text-muted'>One captain and 4 or 5 players, with up to 2 substitutes, a manager and a coach. A UID shows who a player is even after a new name or team, so a ban follows them. It is never shown on the public site.</p>
+          <p className='mt-1 text-muted'>One captain with 4 or 5 players for Multiplayer, or at least 3 players for Battle Royale only. You can add up to 2 substitutes, a manager and a coach. A UID shows who a player is even after a new name or team, so a ban follows them. UIDs, devices and serial numbers are never shown on the public site.</p>
         </div>
         <ul className='space-y-3'>{roster.map((p, i) => {
           const who = p.inGameName || `person ${i + 1}`;
@@ -96,6 +84,7 @@ function TeamForm({ team, tiers }: { team: Team | null; tiers: Tier[] }) {
               <div className='grid gap-4 sm:grid-cols-2 xl:grid-cols-3'>
                 <Input label='In-game name' maxLength={40} value={p.inGameName} onChange={inGameName => change(p.key, { inGameName })} />
                 <Input label='UID' maxLength={40} autoComplete='off' value={p.uid || ''} onChange={uid => change(p.key, { uid })} />
+                {playsMatches(p.role) && <DeviceFields value={p} onChange={device => change(p.key, device)} />}
                 <Select label='Role' value={p.role} onChange={role => change(p.key, { role })} options={roles} />
                 <Input label='Real name' maxLength={80} value={p.realName || ''} onChange={realName => change(p.key, { realName })} />
                 <CountrySelect anywhere value={p.country || ''} onChange={country => change(p.key, { country })} />
@@ -106,7 +95,7 @@ function TeamForm({ team, tiers }: { team: Team | null; tiers: Tier[] }) {
         })}</ul>
         <div className='flex flex-wrap items-center gap-4'>
           <Button disabled={roster.length >= MAX_ROSTER} onClick={() => setRoster(all => [...all, blank('Player')])}>Add a person</Button>
-          <p className={problem ? 'text-warn' : 'text-ok'}>{problem || 'The roster is complete.'}</p>
+          <p className={problem ? 'text-warn' : 'text-ok'}>{problem || (modeProblem(named, 'multiplayer') ? 'Enough for Battle Royale. Multiplayer needs one more player.' : 'The roster is complete.')}</p>
         </div>
       </FormBlock>
       {team && isOwner && <Block title='Delete this team' text='To keep its history, set the status to “Not active” instead.'><Button danger onClick={remove}>Delete team</Button></Block>}

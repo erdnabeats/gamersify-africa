@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { banCheck, findSaved, readUid, uidProblem, withoutUid } from '../../backend/features/player-uid';
+import { banCheck, findSaved, readUid, uidProblem, withoutPrivate } from '../../backend/features/player-uid';
 
 const ace = { id: '1', playerId: 'P1', inGameName: 'Ace', uid: '700001', teamId: 'red', teamName: 'Red' };
 const free = { id: '2', playerId: 'P2', inGameName: 'Bolt', uid: '700002', teamId: null };
@@ -16,7 +16,7 @@ test('reads a UID', () => {
   assert.throws(() => readUid('12-3'));
 });
 
-test('a UID is taken out of public records', () => assert.equal('uid' in withoutUid(ace), false));
+test('the UID and device are taken out of public records', () => assert.deepEqual(withoutPrivate({ inGameName: 'Ace', uid: '700001', device: 'iPhone 13', deviceSerial: 'F2LX1' }), { inGameName: 'Ace' }));
 
 test('a ban follows the UID to a new name and team, until it ends or is lifted', () => {
   assert.match(add({ uid: '700002' }, 'blue', [ban('2')]), /banned/);

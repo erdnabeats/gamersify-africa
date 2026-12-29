@@ -1,6 +1,7 @@
 // A CODM player's UID stays the same when they change their name or team, so
 // it is how a banned player is recognised. Only staff and the team's own
-// manager may see it: take it out of anything public with withoutUid().
+// manager may see it, or the player's device: take both out of anything public
+// with withoutPrivate().
 
 type Player = { id: string; playerId?: string; inGameName: string; uid?: string; teamId?: string | null; teamName?: string | null };
 type Sanction = { subjectType: string; subjectId: string; type: string; status: string; uid?: string; expiresAt?: Date | string | null; deletedAt?: Date | string | null };
@@ -14,8 +15,8 @@ export function readUid(value: unknown): string | undefined {
   return uid;
 }
 
-export function withoutUid<T extends object>(player: T): Omit<T, 'uid'> {
-  const { uid, ...rest } = player as T & { uid?: string };
+export function withoutPrivate<T extends object>(player: T): Omit<T, 'uid' | 'device' | 'deviceSerial'> {
+  const { uid, device, deviceSerial, ...rest } = player as T & { uid?: string; device?: string; deviceSerial?: string };
   return rest;
 }
 

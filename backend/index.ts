@@ -19,7 +19,8 @@ import { publishReadings } from './features/reading-routes';
 import { emailBody, sendEmail } from './lib/email';
 import { canRun, isStaffRole, ORGANISER_ROLE, OWNER_ROLE, sectionsFor } from './lib/staff';
 import { newLink } from './features/staff-routes';
-import { banCheck, findSaved, readUid, uidProblem, withoutUid } from './features/player-uid';
+import { entryProblem, modeProblem, readDevice, readSerial, rosterProblem } from './features/roster-rules';
+import { banCheck, findSaved, readUid, uidProblem, withoutPrivate } from './features/player-uid';
 import { COUNTRIES, readChoice, readWeaponRoles, REGIONS } from './features/team-options';
 import { RULES_MAX } from './features/ruleset';
 import { royaleRankings } from './features/royale-routes';
@@ -88,7 +89,7 @@ async function privateTeam(team: any, everyone?: any[]) {
 }
 async function freshTeamMedia(team: any, everyone?: any[]) {
   const full = await privateTeam(team, everyone);
-  return { ...full, roster: full.roster.map(withoutUid) };
+  return { ...full, roster: full.roster.map(withoutPrivate) };
 }
 // The players are read once for the whole list, not once per team.
 async function freshTeams(teams: any[]) {
@@ -161,22 +162,11 @@ function slugify(value: string) {
 
 function validateRoster(roster: any[]) {
   const people = Array.isArray(roster) ? roster : [];
-  const count = (role: string) => people.filter(p => p.role === role).length;
-  if (count('Captain') !== 1) throw new Error('Roster must contain exactly 1 Team Captain.');
-  if (count('Manager') > 1) throw new Error('Roster can contain at most 1 Manager.');
-  if (count('Coach') > 1) throw new Error('Roster can contain at most 1 Coach.');
-  if (count('Player') < 4 || count('Player') > 5) throw new Error('Roster must contain 4 to 5 main players.');
-  if (count('Substitute') > 2) throw new Error('Roster can contain at most 2 substitutes.');
-  const allowed = ['Captain', 'Manager', 'Coach', 'Player', 'Substitute'];
-  const seen = new Set<string>();
+  const problem = rosterProblem(people);
+  if (problem) throw new Error(problem);
   return people.map(p => {
-    const ign = String(p.inGameName || '').trim();
-    if (!ign || !allowed.includes(p.role)) throw new Error('Every roster member needs a valid in-game name and role.');
-    const key = ign.toLowerCase();
-    if (seen.has(key)) throw new Error('In-game names must be unique within the team.');
-    seen.add(key);
     return {
-      inGameName: ign,
+      inGameName: String(p.inGameName).trim(),
       playerId: p.playerId || '',
       realName: p.realName ? String(p.realName).trim() : '',
       role: p.role,
@@ -185,9 +175,17 @@ function validateRoster(roster: any[]) {
       country: readChoice(p.country, COUNTRIES, 'country'),
       weaponRoles: readWeaponRoles(p.weaponRoles, p.role),
       uid: readUid(p.uid),
+      device: readDevice(p.device),
+      deviceSerial: readSerial(p.deviceSerial),
       status: p.status || 'active',
     };
   });
+}
+
+// A team in an unfinished Multiplayer tournament keeps enough players for it.
+async function multiplayerProblem(teamId: string, roster: any[]) {
+  const entered = (await listAll<any>(TABLES.tournaments)).some(t => !t.deletedAt && ['draft', 'registration', 'check-in', 'ongoing'].includes(t.status) && (t.participants || []).includes(teamId));
+  return entered ? modeProblem(roster, 'multiplayer') : '';
 }
 
 async function syncPlayersForTeam(team: any, rosterInput?: any[]) {
@@ -224,6 +222,8 @@ async function syncPlayersForTeam(team: any, rosterInput?: any[]) {
       country: person.country || '',
       weaponRoles: person.weaponRoles,
       uid: person.uid,
+      device: person.device,
+      deviceSerial: person.deviceSerial,
       status: person.status || 'active',
       photoPath: person.photoPath || '',
       createdAt: match?.createdAt || now(),
@@ -275,7 +275,7 @@ async function hydratePlayerStats(player: any, teams: any[], matches: any[], tou
   const completed = matches.filter(m => !m.deletedAt && player.teamId && (m.teamAId === player.teamId || m.teamBId === player.teamId) && ['completed','forfeit','no-show','disqualified'].includes(m.status));
   const wins = completed.filter(m => m.winnerId === player.teamId).length;
   const tournamentsPlayed = new Set(completed.map(m => m.tournamentId)).size;
-  return { ...withoutUid(player), teamName: team?.name || player.teamName || 'Free Agent', teamTier: team?.tierName || team?.tier || '', stats: { matchesPlayed: completed.length, wins, losses: Math.max(0, completed.length - wins), winRate: completed.length ? Math.round((wins / completed.length) * 1000) / 10 : 0, tournamentsPlayed } };
+  return { ...withoutPrivate(player), teamName: team?.name || player.teamName || 'Free Agent', teamTier: team?.tierName || team?.tier || '', stats: { matchesPlayed: completed.length, wins, losses: Math.max(0, completed.length - wins), winRate: completed.length ? Math.round((wins / completed.length) * 1000) / 10 : 0, tournamentsPlayed } };
 }
 async function tierCount(tierId: string) {
   const teams = await listAll<any>(TABLES.teams);
@@ -987,7 +987,7 @@ export const handler = router({
     const seasonId = String(query.seasonId || ''); const totals = new Map<string, number>(); const events = new Map<string, any[]>();
     ledger.filter(e => !e.reversedAt && (!seasonId || e.seasonId === seasonId)).forEach(e => { totals.set(e.teamId, (totals.get(e.teamId)||0)+Number(e.points||0)); const list=events.get(e.teamId)||[]; list.push(e); events.set(e.teamId,list); });
     const ranked: any[] = teams.filter(t=>!t.deletedAt).filter(t=>!query.tier||t.tierName===query.tier).filter(t=>!query.region||t.region===query.region).map(t=>({ ...t, points: Math.round((totals.get(t.id) ?? (seasonId ? 0 : Number(t.points||0)))*100)/100, events: events.get(t.id)||[] })).sort((a:any,b:any)=>Number(b.points)-Number(a.points)||String(a.name).localeCompare(String(b.name))).map((t,i)=>({...t,rank:i+1}));
-    const playersRanked: any[] = players.filter(p=>!p.deletedAt).map((p:any):any=>({ ...withoutUid(p), points: ranked.find((t: any)=>t.id===p.teamId)?.points || 0, teamName: (ranked.find((t: any)=>t.id===p.teamId) as any)?.name || p.teamName || 'Free Agent' })).sort((a:any,b:any)=>Number(b.points)-Number(a.points)||String(a.inGameName).localeCompare(String(b.inGameName))).map((p,i)=>({...p,rank:i+1}));
+    const playersRanked: any[] = players.filter(p=>!p.deletedAt).map((p:any):any=>({ ...withoutPrivate(p), points: ranked.find((t: any)=>t.id===p.teamId)?.points || 0, teamName: (ranked.find((t: any)=>t.id===p.teamId) as any)?.name || p.teamName || 'Free Agent' })).sort((a:any,b:any)=>Number(b.points)-Number(a.points)||String(a.inGameName).localeCompare(String(b.inGameName))).map((p,i)=>({...p,rank:i+1}));
     const history = ranked.map((t: any)=>({teamId:t.id,teamName:t.name,tier:t.tierName,region:t.region,points:t.points,events:t.events.map((e: any)=>({tournamentId:e.tournamentId,tournamentName:tournaments.find((x: any)=>x.id===e.tournamentId)?.name||e.tournamentName,placement:e.placement,points:e.points,createdAt:e.createdAt}))}));
     return json({ teams: await freshTeams(ranked), players: playersRanked, history });
   }],
@@ -1028,6 +1028,7 @@ export const handler = router({
     if (tournament.type === 'Tier 1 Only' && team.tierName !== 'Tier 1') return error('This tournament accepts Tier 1 teams only.', 400);
     if ((tournament.participants || []).length >= Number(tournament.maxTeams || tournament.bracketSize || 0) && !(tournament.participants || []).includes(team.id)) return error('Tournament capacity reached.', 409);
     if ((tournament.participants || []).includes(team.id)) return json({ tournament });
+    const problem = entryProblem((await privateTeam(team)).roster, 'multiplayer'); if (problem) return error(problem, 409);
     const participants = [...(tournament.participants || []), team.id]; await db.update(TABLES.tournaments, [{ id: tournament.id, record: { ...tournament, participants, updatedAt: now() } }]); await audit(user, 'TEAM_MANAGER_REGISTER', 'tournament', tournament.id, team.id); return json({ tournament: await getById<any>(TABLES.tournaments, tournament.id) });
   }],
 
@@ -1075,8 +1076,8 @@ export const handler = router({
     try {
       const currentRoster = (await freshTeamMedia(team)).roster || [];
       roster = validateRoster(Array.isArray(b.roster) ? b.roster : currentRoster);
-      const uidError = uidProblem(roster, team.id, (await listAll<any>(TABLES.players)).filter(p => !p.deletedAt), await listAll<any>(TABLES.sanctions), false);
-      if (uidError) throw new Error(uidError);
+      const rosterError = uidProblem(roster, team.id, (await listAll<any>(TABLES.players)).filter(p => !p.deletedAt), await listAll<any>(TABLES.sanctions), false) || await multiplayerProblem(team.id, roster);
+      if (rosterError) throw new Error(rosterError);
     } catch (e) {
       return error(e instanceof Error ? e.message : 'Invalid roster.', 400);
     }
@@ -1463,8 +1464,8 @@ export const handler = router({
     country = readChoice(b.country, COUNTRIES, 'country');
     region = readChoice(b.region, REGIONS, 'region');
     roster = validateRoster(b.roster || []);
-    const uidError = uidProblem(roster, '', (await listAll<any>(TABLES.players)).filter(p => !p.deletedAt), await listAll<any>(TABLES.sanctions), true);
-    if (uidError) throw new Error(uidError);
+    const rosterError = uidProblem(roster, '', (await listAll<any>(TABLES.players)).filter(p => !p.deletedAt), await listAll<any>(TABLES.sanctions), true);
+    if (rosterError) throw new Error(rosterError);
   } catch (e) {
     return error(
       e instanceof Error ? e.message : 'Invalid roster.',
@@ -1554,8 +1555,8 @@ export const handler = router({
       if (b.region != null) region = readChoice(b.region, REGIONS, 'region');
       if (Array.isArray(b.roster)) {
         roster = validateRoster(b.roster);
-        const uidError = uidProblem(roster, team.id, (await listAll<any>(TABLES.players)).filter(p => !p.deletedAt), await listAll<any>(TABLES.sanctions), true);
-        if (uidError) throw new Error(uidError);
+        const rosterError = uidProblem(roster, team.id, (await listAll<any>(TABLES.players)).filter(p => !p.deletedAt), await listAll<any>(TABLES.sanctions), true) || await multiplayerProblem(team.id, roster);
+        if (rosterError) throw new Error(rosterError);
       }
     } catch (e) {
       return error(e instanceof Error ? e.message : 'Invalid roster.', 400);
@@ -1993,6 +1994,8 @@ export const handler = router({
     if (tournament.type === 'Tier 1 Only' && team.tierName !== 'Tier 1') return error('Tier 1 Only tournaments accept Tier 1 teams only.', 400);
     if ((tournament.participants || []).length >= tournament.maxTeams) return error('Tournament capacity reached.', 409);
     if ((tournament.participants || []).includes(team.id)) return json({ tournament });
+    const problem = modeProblem((await privateTeam(team)).roster, 'multiplayer');
+    if (problem) return error(problem, 409);
     const participants = [...(tournament.participants || []), team.id];
     await db.update(TABLES.tournaments, [{ id: tournament.id, record: { ...tournament, participants } }]);
     await audit(user, 'REGISTER_TEAM', 'tournament', tournament.id, team.id);

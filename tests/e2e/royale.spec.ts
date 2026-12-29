@@ -9,10 +9,10 @@ test('a host sets up a battle royale, plays two rounds and names a winner', asyn
   const names = Array.from({ length: 12 }, (_, i) => `Squad ${i + 1} ${id}`);
   await sayYes(page);
   // Only teams with a page on the site are ranked: here the winner and the runner-up.
-  const tiers = (await (await page.request.get('/api/admin/tiers')).json()).tiers;
+  const { tier } = await (await page.request.post('/api/admin/tiers', { data: { name: `Royale tier ${id}`, maxTeams: 4 } })).json();
   for (const name of [names[0], names[6]]) {
     const roster = ['Captain', ...Array(4).fill('Player')].map((role, i) => ({ inGameName: `${name} p${i}`, role }));
-    expect((await page.request.post('/api/admin/teams', { data: { name, tierId: tiers[0].id, roster } })).ok()).toBe(true);
+    expect((await page.request.post('/api/admin/teams', { data: { name, tierId: tier.id, roster } })).ok()).toBe(true);
   }
   const ranked = async () => (await (await page.request.get('/api/public/rankings/battle-royale')).json()).teams.filter((t: any) => names.includes(t.name)).map((t: any) => [t.name, t.points]);
 
