@@ -153,7 +153,7 @@ test('two managers run their match from the bracket: maps, chat, scores, a dispu
 
   // Then the score is confirmed, the bracket moves on and the maps go public.
   await rival.getByRole('button', { name: 'Confirm score' }).click();
-  await rival.getByRole('alertdialog').getByRole('button', { name: 'Confirm', exact: true }).click();
+  await expect(rival.getByText('This result is final.')).toBeVisible();
   await expect(mine.getByText('This result is final.')).toBeVisible();
   const { matches } = await (await visitor.request.get(`/api/public/tournaments/${cup.id}/bracket`)).json();
   const final = matches.find((m: any) => m.round === 2);

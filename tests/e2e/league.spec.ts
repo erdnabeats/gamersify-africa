@@ -47,6 +47,6 @@ test('a Round Robin has every team meet once, and the last result awards the poi
 
   await page.goto(`/tournaments/${cup}`);
   await expect(page.getByRole('heading', { name: 'Schedule' })).toBeVisible();
-  await expect(page.getByRole('columnheader', { name: 'Maps' })).toBeVisible();
+  await expect(page.getByRole('columnheader', { name: 'Maps' }).last()).toBeVisible();
   await expect(page.locator('tbody tr').first()).toContainText(names[1]);
 });
