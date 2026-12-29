@@ -162,6 +162,7 @@ model Tournament {
   pointLedger          PointLedger[]
   payouts              PrizePayout[]
   squads               FantasySquad[]
+  bracketPicks         BracketPick[]
   registrations        TournamentRegistration[]
   season               Season?                  @relation(fields: [seasonId], references: [id])
 
@@ -570,7 +571,8 @@ model Fan {
   soloEntries    SoloPlayer[]
   squads         FantasySquad[]
   posts          BoardPost[]
-  rivalryVotes RivalryVote[]
+  rivalryVotes   RivalryVote[]
+  bracketPicks   BracketPick[]
 
   @@map("codm_fans")
 }
@@ -601,6 +603,23 @@ model Prediction {
   @@unique([fanId, matchId])
   @@index([matchId])
   @@map("codm_predictions")
+}
+
+// One fan's winners for a whole bracket. `version` is the draw they were made for.
+model BracketPick {
+  id           String     @id @default(cuid())
+  fanId        String
+  tournamentId String
+  version      Int
+  picks        Json
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+  fan          Fan        @relation(fields: [fanId], references: [id], onDelete: Cascade)
+  tournament   Tournament @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+
+  @@unique([fanId, tournamentId])
+  @@index([tournamentId])
+  @@map("codm_bracket_picks")
 }
 
 model Award {

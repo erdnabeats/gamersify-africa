@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { TournamentNumbers } from '../features';
+import { BracketInvite, TournamentNumbers } from '../features';
 import { BackLink, Bracket, Choices, Empty, Loading, PageHead, SectionHead, Status, TeamAvatar } from '../components/ui';
 import { Countdown, TournamentPoster, Versus } from '../components/match-night';
 import { Facts, TournamentKinds } from '../components/page-parts';
@@ -91,6 +91,7 @@ export function TournamentDetail({ id }: { id: string }) {
           </div>
           <div className='flex flex-wrap gap-3'>
             <RulesetLink text={tournament.rules} />
+            <BracketInvite id={id} status={tournament.status} matches={matches} />
             {tournament.status === 'registration' && <Link to='/manager' className='button'>Enter your team</Link>}
           </div>
         </div>

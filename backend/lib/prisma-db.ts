@@ -48,6 +48,7 @@ const MODEL_MAP: Record<string, string> = {
   codm_player_match_stats: 'playerMatchStat',
   codm_match_maps: 'matchMap',
   codm_rivalry_votes: 'rivalryVote',
+  codm_bracket_picks: 'bracketPick',
   codm_fantasy_squads: 'fantasySquad',
   codm_board_posts: 'boardPost',
   codm_admin_applications: 'adminApplication',

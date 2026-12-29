@@ -4,6 +4,7 @@ import { versusColors } from '../lib/team-colors';
 import { POINTS, possibleScores, type Score, type Standing } from '../../backend/features/prediction-rules';
 import { FanForm, useFan } from './fan';
 import { FanTable } from './FanTable';
+import { PlayTabs } from './play-tabs';
 import { formatDay, formatTime, Heading, Logo, Nothing, panel, plainButton, useLoad, Waiting } from './ui';
 import type { PageProps, PublicMatch } from './types';
 
@@ -80,6 +81,7 @@ export function PredictionsPage({ onNavigate }: PageProps) {
   return (
     <div className='max-w-4xl'>
       <Heading title='Predictions'>Call the score before each match. {POINTS.exact} points for the exact score, {POINTS.winner} for the right winner. Free to play.</Heading>
+      <PlayTabs current='/predictions' />
       <div className='mb-6 flex flex-wrap items-center gap-2'>
         <div role='group' aria-label='Show' className='choices'>{(Object.keys(VIEWS) as View[]).map(v => <button key={v} type='button' aria-pressed={view === v} onClick={() => setView(v)} className='choice'>{VIEWS[v]}</button>)}</div>
         {fan && <button type='button' onClick={() => onNavigate('/account')} className={plainButton}>{fan.displayName}</button>}
