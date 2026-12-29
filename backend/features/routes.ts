@@ -10,6 +10,7 @@ import { soloRoutes } from './solo-routes';
 import { boardRoutes } from './board-routes';
 import { organiserRoutes } from './organiser-routes';
 import { staffRoutes } from './staff-routes';
+import { matchRoomRoutes, type SaveResult } from './match-room-routes';
 import { pickBanRoutes, publicPickBan } from './pick-ban-routes';
 import { playerRoutes } from './player-routes';
 import { royaleRoutes } from './royale-routes';
@@ -23,6 +24,7 @@ type Options = {
   audit: (user: any, action: string, entity: string, entityId: string, reason?: string) => Promise<void>;
   rateLimit: RateLimit;
   sendReset: SendReset;
+  saveResult: SaveResult;
 };
 
 async function loadMatches() {
@@ -39,7 +41,7 @@ async function loadMatches() {
 
 const publicPlayer = (p: any) => ({ id: p.id, inGameName: p.inGameName, role: p.role, country: p.country || '', teamId: p.teamId });
 
-export function featureRoutes({ adminOnly, staffOnly, owners, audit, rateLimit, sendReset }: Options): Record<string, any[]> {
+export function featureRoutes({ adminOnly, staffOnly, owners, audit, rateLimit, sendReset, saveResult }: Options): Record<string, any[]> {
   return {
     ...fanAuthRoutes(rateLimit, sendReset),
     ...emailRoutes(rateLimit),
@@ -51,6 +53,7 @@ export function featureRoutes({ adminOnly, staffOnly, owners, audit, rateLimit, 
     ...boardRoutes({ staffOnly, audit, rateLimit }),
     ...playerRoutes({ staffOnly, audit, loadMatches }),
     ...pickBanRoutes({ staffOnly, audit, rateLimit }),
+    ...matchRoomRoutes({ staffOnly, audit, rateLimit, saveResult }),
     ...royaleRoutes({ staffOnly, audit }),
     ...sceneRoutes({ staffOnly, audit, loadMatches }),
 

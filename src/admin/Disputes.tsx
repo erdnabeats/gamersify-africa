@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Select, TextArea } from '../components/ui';
+import { roomPath, Select, TextArea } from '../components/ui';
+import { kindName, Screenshots } from '../features/room-parts';
 import { formatDay, Nothing, useLoad, Waiting } from '../features/ui';
 import { api } from '../lib/api';
 import { adminPath } from '../lib/navigation';
@@ -7,7 +8,7 @@ import { Link } from '../lib/router';
 import { Block, Button, useAdmin, useForm } from './kit';
 
 type Dispute = {
-  id: string; status: string; reason: string; resolution: string | null; resolvedBy: string | null; raisedBy: string; evidenceUrl: string | null; createdAt: string;
+  id: string; status: string; reason: string; resolution: string | null; resolvedBy: string | null; raisedBy: string; evidenceUrl: string | null; createdAt: string; matchId: string; game: number; kind: string; screenshots: string[];
   tournamentId: string; tournamentName: string; roundName: string; teamName: string; teamAName: string; teamBName: string; scoreA?: number; scoreB?: number;
 };
 const statuses: [string, string][] = [['open', 'Open'], ['escalated', 'Passed to an owner'], ['resolved', 'Settled'], ['rejected', 'Turned down']];
@@ -22,10 +23,13 @@ function DisputeCard({ dispute: d, onSaved }: { dispute: Dispute; onSaved: () =>
   };
   return (
     <Block title={`${d.teamAName} against ${d.teamBName}`} text={`${d.tournamentName}, ${d.roundName}. Score now ${d.scoreA ?? 0} to ${d.scoreB ?? 0}.`}>
-      <p className='text-fg wrap-anywhere'>{d.reason}</p>
+      <p className='mb-2 font-bold text-fg'>{kindName(d.kind)}, {d.game ? `map ${d.game}` : 'the whole match'}</p>
+      <p className='text-fg wrap-anywhere whitespace-pre-line'>{d.reason}</p>
+      <Screenshots urls={d.screenshots} />
       <p className='mt-1 text-sm text-muted wrap-anywhere'>Raised by {d.teamName}{d.raisedBy && ` (${d.raisedBy})`}, {formatDay(d.createdAt)}</p>
       <div className='flex flex-wrap gap-x-5'>
         {d.evidenceUrl && /^https?:/i.test(d.evidenceUrl) && <a href={d.evidenceUrl} target='_blank' rel='noopener noreferrer' className='text-link'>See the evidence</a>}
+        <Link to={roomPath(d.matchId)} className='text-link'>See the match room and chat</Link>
         {sections.includes('matches') && <Link to={adminPath('matches', d.tournamentId)} className='text-link'>Change the match result</Link>}
       </div>
       <div className='mt-4 grid gap-4 sm:grid-cols-[14rem_minmax(0,1fr)]'>

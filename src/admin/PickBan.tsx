@@ -23,7 +23,7 @@ export function PickBanSettings({ tournament: t }: { tournament: Tournament }) {
   const save = async (pools: Record<string, string[]> | null, done: string) => { if (await run(() => api.put(`/api/admin/tournaments/${t.id}/map-pools`, { pools }), done)) refresh(); };
   const turnOn = () => save(Object.fromEntries(MODES.map(mode => [mode, values[mode].split(',')])), on ? 'Maps saved. Pick and bans that are already open keep their maps.' : 'Pick and ban is on for this tournament.');
   return (
-    <Block title={on ? 'Pick and ban is on' : 'Pick and ban is off'} text={on ? 'Open it for each match from the Matches section. Both team managers are emailed, then take turns from their own accounts.' : 'Turn it on to let the two team managers choose the maps before each match.'}>
+    <Block title={on ? 'Pick and ban is on' : 'Pick and ban is off'} text={on ? 'Team managers open it from their match in the bracket, or you can open it from the Matches section. They take turns from their own accounts.' : 'Turn it on to let the two team managers choose the maps before each match.'}>
       <form onSubmit={e => { e.preventDefault(); turnOn(); }} className='space-y-4'>
         <p className='text-sm text-muted'>Separate maps with commas.</p>
         {MODES.map(mode => <Input key={mode} label={mode} required {...field(mode)} />)}
@@ -72,7 +72,7 @@ export function MatchPickBan({ match: m, state, onChange }: { match: Match; stat
     <section className='space-y-4'>
       <div>
         <h3 className='font-bold text-fg'>Pick and ban</h3>
-        <p className='mt-1 text-muted'>{!pickBan ? 'Not open yet. Opening it emails both team managers.' : next ? `Live. Waiting for ${pickBan.teams[next.team].name}.` : 'The maps are set.'}</p>
+        <p className='mt-1 text-muted'>{!pickBan ? 'Not open yet. Either team manager can open it from the match room, or you can. Opening it here emails both.' : next ? `Live. Waiting for ${pickBan.teams[next.team].name}.` : 'The maps are set.'}</p>
       </div>
       {notice && <p role='status' className='border border-line p-3 text-fg'>{notice}</p>}
       {pickBan?.done && <SetMaps pickBan={pickBan} />}

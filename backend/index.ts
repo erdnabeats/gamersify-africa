@@ -13,6 +13,7 @@ import { db, prisma } from './lib/prisma-db';
 import { DEFAULT_SETTINGS, TABLES } from './schema';
 import { notifySubscribers } from './realtime-subscribers';
 import { featureRoutes } from './features/routes';
+import { afterDispute, publishGames, screenshotLinks } from './features/match-room-routes';
 import { emailBody, sendEmail } from './lib/email';
 import { canRun, isStaffRole, ORGANISER_ROLE, OWNER_ROLE, sectionsFor } from './lib/staff';
 import { newLink } from './features/staff-routes';
@@ -533,6 +534,56 @@ async function finalizePoints(tournament: any, user: any) {
   await audit(user, 'FINALIZE_POINTS', 'tournament', tournament.id, tournament.ranked === false ? 'No ranking points' : '');
 }
 
+// Saves a match result, moves the teams on in the bracket and, after the final, gives the ranking points.
+async function saveResult(user: any, matchId: string, body: any) {
+  const match = await getById<any>(TABLES.matches, matchId);
+  if (!match) return error('Match not found.', 404);
+  const tournament = await getById<any>(TABLES.tournaments, match.tournamentId);
+  if (!tournament || tournament.deletedAt || !canRun(user, tournament)) return error('Tournament not found.', 404);
+  if (['completed', 'cancelled'].includes(tournament.status) && !(await roleAllowed(user, ['Super Admin']))) return error('Completed tournaments are read-only.', 409);
+  const b: any = body || {};
+  const scoreA = b.scoreA == null ? match.scoreA : Number(b.scoreA);
+  const scoreB = b.scoreB == null ? match.scoreB : Number(b.scoreB);
+  if (![scoreA, scoreB].every(score => Number.isInteger(score) && score >= 0)) return error('Scores must be whole numbers.', 400);
+  const status = normalizeMatchStatus(b.status);
+  if (['completed', 'forfeit', 'no-show', 'disqualified'].includes(status) && !match.teamAId && !match.teamBId) return error('A match needs at least one participating team.', 400);
+  if (['completed', 'pending-result'].includes(status) && (!Number.isFinite(scoreA) || !Number.isFinite(scoreB) || scoreA === scoreB)) return error('Completed results require non-tied numeric scores.', 400);
+  const isFinal = FINAL_MATCH_STATUSES.includes(status);
+  const winnerId = !isFinal ? null : b.winnerId || (scoreA === scoreB ? null : scoreA > scoreB ? match.teamAId : match.teamBId);
+  if (isFinal && !winnerId) return error('Enter a score that shows which team goes through.', 400);
+  if (winnerId && ![match.teamAId, match.teamBId].includes(winnerId)) return error('The winner must be one of the two teams.', 400);
+  if (match.status === 'locked') return error('This match is locked until the bracket makes it active.', 409);
+  if (['completed', 'forfeit', 'disqualified'].includes(status) && (!match.teamAId || !match.teamBId) && status !== 'no-show') return error('A finalized match requires two participating teams.', 409);
+  const allowedMapModes = ['Hardpoint', 'Search and Destroy', 'Control'];
+  const mapResults = Array.isArray(b.mapResults) ? b.mapResults.map((x: any) => ({ mode: String(x.mode), teamAWins: Math.max(0, Number(x.teamAWins || 0)), teamBWins: Math.max(0, Number(x.teamBWins || 0)) })).filter((x: any) => allowedMapModes.includes(x.mode) && (x.teamAWins + x.teamBWins) > 0) : (Array.isArray(match.mapResults) ? match.mapResults : []);
+  if (mapResults.some((x: any) => x.teamAWins + x.teamBWins > 5)) return error('A map mode cannot contain more than 5 maps.', 400);
+  const updated = { ...match, scoreA, scoreB, winnerId, status, mapResults, notes: b.notes || match.notes || '', evidenceUrl: b.evidenceUrl || match.evidenceUrl || '', completedAt: ['completed','forfeit','no-show','disqualified'].includes(status) ? now() : match.completedAt || null, updatedAt: now(), resultVersion: Number(match.resultVersion || 0) + 1 };
+  delete updated.id;
+  await db.update(TABLES.matches, [{ id: match.id, record: updated }]);
+  if (status === 'completed') await publishGames(match.id, scoreA, scoreB);
+  if (winnerId) {
+    await advanceWinner(match, winnerId);
+    await settleByes(match.tournamentId);
+  }
+  if (match.matchKey === 'GF-1' && winnerId && ['completed','forfeit','disqualified','no-show'].includes(status)) {
+    const reset = (await listAll<any>(TABLES.matches)).find(m => m.matchKey === 'GF-2' && m.tournamentId === match.tournamentId && !m.deletedAt);
+    if (reset) {
+      const resetNeeded = winnerId === match.teamBId;
+      const resetRecord = resetNeeded
+        ? { ...reset, teamAId: match.teamAId, teamBId: match.teamBId, status: 'scheduled' }
+        : { ...reset, teamAId: null, teamBId: null, status: 'cancelled' };
+      delete resetRecord.id;
+      await db.update(TABLES.matches, [{ id: reset.id, record: resetRecord }]);
+    }
+  }
+  await audit(user, 'UPDATE_RESULT', 'match', match.id, b.reason || '');
+  await notifySubscribers('tournament', match.tournamentId, { matchId: match.id, winnerId, status });
+  // Double elimination ends at the grand final unless the losers-bracket team forces a reset.
+  const decided = match.matchKey === 'GF-1' ? winnerId === match.teamAId : Boolean(match.matchKey) && !match.winnerTargetKey;
+  if (winnerId && decided) await finalizePoints(tournament, user);
+  return json({ match: await getById<any>(TABLES.matches, match.id) });
+}
+
 async function sumTeamPoints(teamIds: string[]) {
   const events = await listAll<any>(TABLES.pointEvents);
   for (const teamId of teamIds) {
@@ -577,7 +628,7 @@ async function awardPoints(tournament: any, user: any) {
 }
 
 export const handler = router({
-  ...featureRoutes({ adminOnly: staffOnly(), staffOnly, owners: ADMIN_EMAILS, audit, rateLimit, sendReset: sendManagerPasswordResetEmail }),
+  ...featureRoutes({ adminOnly: staffOnly(), staffOnly, owners: ADMIN_EMAILS, audit, rateLimit, sendReset: sendManagerPasswordResetEmail, saveResult }),
     'POST /api/auth/login': [async ({ req, body }) => {
     const email = String(body?.email || '').trim().toLowerCase();
     const password = String(body?.password || '');
@@ -762,18 +813,6 @@ export const handler = router({
   }],
 
 
-  'POST /api/manager/matches/:id/disputes': [requireAuth(), async ({ user, params, body }) => {
-    const email=String(user?.email||'').toLowerCase(); const admins:any[]=await listAll<any>(TABLES.adminUsers);
-    const saved=admins.find((r:any)=>String(r.email||'').toLowerCase()===email&&r.role==='Team Manager'&&r.active!==false);
-    if(!saved?.teamId)return error('No active Team Manager account is assigned to this email.',403);
-    const match=await getById<any>(TABLES.matches,params.id);
-    if(!match||match.deletedAt||(match.teamAId!==saved.teamId&&match.teamBId!==saved.teamId))return error('Match not found or not assigned to your team.',404);
-    const b:any=body||{}; const reason=String(b.reason||'').trim(); if(!reason)return error('A dispute reason is required.',400);
-    if((await listAll<any>(TABLES.disputes)).some((d:any)=>d.matchId===match.id&&d.status==='open'))return error('This match already has an open dispute.',409);
-    const [id]=await db.add(TABLES.disputes,[{matchId:match.id,tournamentId:match.tournamentId,teamId:saved.teamId,raisedBy:email,reason,evidenceUrl:String(b.evidenceUrl||'').trim(),status:'open',createdAt:now(),updatedAt:now()}]);
-    await db.update(TABLES.matches,[{id:match.id,record:{...match,status:'disputed',updatedAt:now()}}]); await audit(user,'DISPUTE_CREATE','match',match.id,reason);
-    return json({dispute:await getById<any>(TABLES.disputes,id)},201);
-  }],
   'GET /api/public/teams': [async ({ query }) => {
     const search = String(query.search || '').toLowerCase();
     const rows = await listAll<any>(TABLES.teams);
@@ -956,17 +995,6 @@ export const handler = router({
     const next:any={...match,updatedAt:now()}; const payload:any=body||{}; const readyState=payload.ready!==false; if(match.teamAId===saved.teamId)next.teamAReady=readyState; else next.teamBReady=readyState;
     delete next.id; await db.update(TABLES.matches,[{id:match.id,record:next}]); await audit(user,'TEAM_READY_STATUS','match',match.id,readyState?'ready':'not-ready'); return json({match:await getById<any>(TABLES.matches,match.id)});
   }],
-  'PUT /api/manager/matches/:id': [requireAuth(), async ({ user, params, body }) => {
-    if (!rateLimit(rateKey(user, 'manager-match-write'), 60, 60000)) return error('Score updates are temporarily rate limited.', 429);
-    const email = String(user?.email || '').toLowerCase(); const rows: any = await listAll<any>(TABLES.adminUsers); const saved = rows.find((r: any) => String(r.email || '').toLowerCase() === email && r.role === 'Team Manager' && r.active !== false); if (!saved?.teamId) return error('No active Team Manager account is assigned to this email.', 403);
-    const match = await getById<any>(TABLES.matches, params.id); if (!match || match.deletedAt || (match.teamAId !== saved.teamId && match.teamBId !== saved.teamId)) return error('Match not found or not assigned to your team.', 404);
-    const tournament = await getById<any>(TABLES.tournaments, match.tournamentId); if (!tournament || tournament.deletedAt) return error('Tournament not found.', 404); if (tournament.status !== 'ongoing') return error('Scores can only be submitted while the tournament is ongoing.', 400); if (match.status === 'locked') return error('This match is locked.', 409);
-    const b: any = body || {}; const scoreA = Math.max(0, Number(b.scoreA ?? match.scoreA ?? 0)); const scoreB = Math.max(0, Number(b.scoreB ?? match.scoreB ?? 0)); const status = ['completed','forfeit','no-show'].includes(String(b.status)) ? String(b.status) : 'completed'; if (status === 'completed' && scoreA === scoreB) return error('A completed match must have a winner.', 400);
-    if (!Number.isFinite(scoreA) || !Number.isFinite(scoreB) || scoreA === scoreB) return error('Enter numeric scores that show which team won.', 400); if (!match.teamAId || !match.teamBId) return error('This match is still waiting for a team.', 409);
-    const winnerId = scoreA > scoreB ? match.teamAId : match.teamBId; if (winnerId !== saved.teamId) return error('Team Managers may only submit results where their team is the winner.', 403);
-    const allowedMapModes = ['Hardpoint','Search and Destroy','Control']; const mapResults = Array.isArray(b.mapResults) ? b.mapResults.map((x: any) => ({ mode:String(x.mode), teamAWins:Math.max(0,Number(x.teamAWins||0)), teamBWins:Math.max(0,Number(x.teamBWins||0)) })).filter((x: any) => allowedMapModes.includes(x.mode) && x.teamAWins+x.teamBWins>0) : (Array.isArray(match.mapResults) ? match.mapResults : []); if (mapResults.some((x: any)=>x.teamAWins+x.teamBWins>5)) return error('A map mode cannot contain more than 5 maps.',400);
-    const updated = { ...match, scoreA, scoreB, winnerId, status, mapResults, notes: String(b.notes || match.notes || ''), evidenceUrl: String(b.evidenceUrl || match.evidenceUrl || ''), completedAt: now(), updatedAt: now(), resultVersion:Number(match.resultVersion||0)+1 }; delete updated.id; await db.update(TABLES.matches,[{id:match.id,record:updated}]); await advanceWinner(match,winnerId); await settleByes(match.tournamentId); await audit(user,'TEAM_MANAGER_SCORE_UPDATE','match',match.id,`Team ${saved.teamId}`); await finishLeague(match.tournamentId,user); return json({ match: await getById<any>(TABLES.matches,match.id) });
-  }],
 
   'PUT /api/manager/team': [requireAuth(), async ({ user, body }) => {
     const email = String(user?.email || '').toLowerCase();
@@ -1033,11 +1061,11 @@ export const handler = router({
     if(!(await roleAllowed(user,['Super Admin', 'Tournament Admin', 'Match Admin', ORGANISER_ROLE])))return error(NOT_ALLOWED,403);
     const [disputes, matches, teams, tournaments] = await Promise.all([listAll<any>(TABLES.disputes), listAll<any>(TABLES.matches), listAll<any>(TABLES.teams), listAll<any>(TABLES.tournaments)]);
     const teamName = (id: string) => teams.find(t => t.id === id)?.name || 'TBD';
-    return json({ disputes: disputes.filter(d => !d.deletedAt && canRun(user, tournaments.find(t => t.id === d.tournamentId))).map(d => {
+    return json({ disputes: await Promise.all(disputes.filter(d => !d.deletedAt && canRun(user, tournaments.find(t => t.id === d.tournamentId))).map(async d => {
       const match = matches.find(m => m.id === d.matchId);
       // Organisers are outside Gamersify, so they do not see a manager's email address.
-      return { ...d, ...(user?.role === ORGANISER_ROLE && { raisedBy: '' }), teamName: teamName(d.teamId), teamAName: teamName(match?.teamAId), teamBName: teamName(match?.teamBId), roundName: match?.roundName || '', scoreA: match?.scoreA, scoreB: match?.scoreB, tournamentName: tournaments.find(t => t.id === d.tournamentId)?.name || '' };
-    }) });
+      return { ...d, ...(user?.role === ORGANISER_ROLE && { raisedBy: '' }), teamName: teamName(d.teamId), teamAName: teamName(match?.teamAId), teamBName: teamName(match?.teamBId), roundName: match?.roundName || '', scoreA: match?.scoreA, scoreB: match?.scoreB, tournamentName: tournaments.find(t => t.id === d.tournamentId)?.name || '', screenshots: await screenshotLinks(d.screenshots) };
+    })) });
   }],
   'PUT /api/admin/disputes/:id': [...protectedAdmin, async ({ user, params, body }) => {
     if(!(await roleAllowed(user,['Super Admin', 'Tournament Admin', 'Match Admin', ORGANISER_ROLE])))return error(NOT_ALLOWED,403);
@@ -1045,6 +1073,7 @@ export const handler = router({
     const b:any=body||{}; const status=['open','resolved','rejected','escalated'].includes(String(b.status))?String(b.status):d.status;
     const next={...d,status,resolution:String(b.resolution||d.resolution||''),resolvedBy:user?.email||user?.userId||'admin',resolvedAt:['resolved','rejected'].includes(status)?now():null,updatedAt:now()}; delete next.id;
     await db.update(TABLES.disputes,[{id:d.id,record:next}]); await audit(user,'DISPUTE_UPDATE','dispute',d.id,status);
+    await afterDispute(d.matchId);
     return json({dispute:await getById<any>(TABLES.disputes,d.id)});
   }],
   'GET /api/admin/transfer-news': [...protectedAdmin, async ({ user }) => {
@@ -1932,51 +1961,7 @@ export const handler = router({
 
   'PUT /api/admin/matches/:id': [...protectedAdmin, async ({ user, params, body }) => { if (!rateLimit(rateKey(user, 'match-write'), 120, 60000)) return error('Match update requests are temporarily rate limited.', 429);
     if (!(await roleAllowed(user, ['Super Admin', 'Tournament Admin', 'Match Admin', ORGANISER_ROLE]))) return error(NOT_ALLOWED, 403);
-    const match = await getById<any>(TABLES.matches, params.id);
-    if (!match) return error('Match not found.', 404);
-    const tournament = await getById<any>(TABLES.tournaments, match.tournamentId);
-    if (!tournament || tournament.deletedAt || !canRun(user, tournament)) return error('Tournament not found.', 404);
-    if (['completed', 'cancelled'].includes(tournament.status) && !(await roleAllowed(user, ['Super Admin']))) return error('Completed tournaments are read-only.', 409);
-    const b: any = body || {};
-    const scoreA = b.scoreA == null ? match.scoreA : Number(b.scoreA);
-    const scoreB = b.scoreB == null ? match.scoreB : Number(b.scoreB);
-    if (![scoreA, scoreB].every(score => Number.isInteger(score) && score >= 0)) return error('Scores must be whole numbers.', 400);
-    const status = normalizeMatchStatus(b.status);
-    if (['completed', 'forfeit', 'no-show', 'disqualified'].includes(status) && !match.teamAId && !match.teamBId) return error('A match needs at least one participating team.', 400);
-    if (['completed', 'pending-result'].includes(status) && (!Number.isFinite(scoreA) || !Number.isFinite(scoreB) || scoreA === scoreB)) return error('Completed results require non-tied numeric scores.', 400);
-    const isFinal = FINAL_MATCH_STATUSES.includes(status);
-    const winnerId = !isFinal ? null : b.winnerId || (scoreA === scoreB ? null : scoreA > scoreB ? match.teamAId : match.teamBId);
-    if (isFinal && !winnerId) return error('Enter a score that shows which team goes through.', 400);
-    if (winnerId && ![match.teamAId, match.teamBId].includes(winnerId)) return error('The winner must be one of the two teams.', 400);
-    if (match.status === 'locked') return error('This match is locked until the bracket makes it active.', 409);
-    if (['completed', 'forfeit', 'disqualified'].includes(status) && (!match.teamAId || !match.teamBId) && status !== 'no-show') return error('A finalized match requires two participating teams.', 409);
-    const allowedMapModes = ['Hardpoint', 'Search and Destroy', 'Control'];
-    const mapResults = Array.isArray(b.mapResults) ? b.mapResults.map((x: any) => ({ mode: String(x.mode), teamAWins: Math.max(0, Number(x.teamAWins || 0)), teamBWins: Math.max(0, Number(x.teamBWins || 0)) })).filter((x: any) => allowedMapModes.includes(x.mode) && (x.teamAWins + x.teamBWins) > 0) : (Array.isArray(match.mapResults) ? match.mapResults : []);
-    if (mapResults.some((x: any) => x.teamAWins + x.teamBWins > 5)) return error('A map mode cannot contain more than 5 maps.', 400);
-    const updated = { ...match, scoreA, scoreB, winnerId, status, mapResults, notes: b.notes || match.notes || '', evidenceUrl: b.evidenceUrl || match.evidenceUrl || '', completedAt: ['completed','forfeit','no-show','disqualified'].includes(status) ? now() : match.completedAt || null, updatedAt: now(), resultVersion: Number(match.resultVersion || 0) + 1 };
-    delete updated.id;
-    await db.update(TABLES.matches, [{ id: match.id, record: updated }]);
-    if (winnerId) {
-      await advanceWinner(match, winnerId);
-      await settleByes(match.tournamentId);
-    }
-    if (match.matchKey === 'GF-1' && winnerId && ['completed','forfeit','disqualified','no-show'].includes(status)) {
-      const reset = (await listAll<any>(TABLES.matches)).find(m => m.matchKey === 'GF-2' && m.tournamentId === match.tournamentId && !m.deletedAt);
-      if (reset) {
-        const resetNeeded = winnerId === match.teamBId;
-        const resetRecord = resetNeeded
-          ? { ...reset, teamAId: match.teamAId, teamBId: match.teamBId, status: 'scheduled' }
-          : { ...reset, teamAId: null, teamBId: null, status: 'cancelled' };
-        delete resetRecord.id;
-        await db.update(TABLES.matches, [{ id: reset.id, record: resetRecord }]);
-      }
-    }
-    await audit(user, 'UPDATE_RESULT', 'match', match.id, b.reason || '');
-    await notifySubscribers('tournament', match.tournamentId, { matchId: match.id, winnerId, status });
-    // Double elimination ends at the grand final unless the losers-bracket team forces a reset.
-    const decided = match.matchKey === 'GF-1' ? winnerId === match.teamAId : Boolean(match.matchKey) && !match.winnerTargetKey;
-    if (winnerId && decided) await finalizePoints(tournament, user);
-    return json({ match: await getById<any>(TABLES.matches, match.id) });
+    return saveResult(user, params.id, body);
   }],
 
   'DELETE /api/admin/matches/:id': [...protectedAdmin, async ({ user, params }) => {

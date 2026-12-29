@@ -11,6 +11,7 @@ import { DuelPage } from './DuelPage';
 import { EmailUpdatesPage } from './EmailUpdatesPage';
 import { MatchesPage } from './MatchesPage';
 import { MatchPage } from './MatchPage';
+import { MatchRoomPage } from './MatchRoomPage';
 import { PickBanPage } from './PickBanPage';
 import { PlayerStatsPage } from './PlayerStatsPage';
 import { PredictionsPage } from './PredictionsPage';
@@ -40,11 +41,15 @@ const PATHS = ['/matches', '/calendar', '/stats', '/compare', '/pick-and-ban', '
 export const EMBED_PATH = '/embed/matches';
 export { EmbedMatches };
 
-export const isFeaturePath = (path: string) => PATHS.includes(path) || /^\/(matches|solo|battle-royale)\/[^/]+$/.test(path);
+const ROOM = /^\/matches\/([^/]+)\/room$/;
+export const isRoomPath = (path: string) => ROOM.test(path);
+export const isFeaturePath = (path: string) => PATHS.includes(path) || isRoomPath(path) || /^\/(matches|solo|battle-royale)\/[^/]+$/.test(path);
 
 // `isAdmin` is an owner. `sections` are the parts of the admin area the signed-in admin's role covers.
 // `manager` is null until the site knows whether a team manager is signed in.
 export function FeaturePage({ path, isAdmin, sections, manager, onSignIn, onNavigate }: PageProps & { path: string; isAdmin: boolean; sections: string[]; manager: boolean | null; onSignIn: () => void }) {
+  const roomId = path.match(ROOM)?.[1];
+  if (roomId) return <MatchRoomPage key={roomId} matchId={decodeURIComponent(roomId)} isStaff={isAdmin || sections.includes('matches')} manager={manager} onSignIn={onSignIn} />;
   const matchId = path.match(/^\/matches\/([^/]+)$/)?.[1];
   if (matchId) return <MatchPage key={matchId} matchId={decodeURIComponent(matchId)} isAdmin={isAdmin || sections.includes('matches')} onNavigate={onNavigate} />;
   const soloId = path.match(/^\/solo\/([^/]+)$/)?.[1];

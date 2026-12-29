@@ -52,6 +52,8 @@ const MODEL_MAP: Record<string, string> = {
   codm_email_subscribers: 'emailSubscriber',
   codm_email_notices: 'emailNotice',
   codm_pick_bans: 'pickBan',
+  codm_match_submissions: 'matchSubmission',
+  codm_match_messages: 'matchMessage',
   codm_solo_tournaments: 'soloTournament',
   codm_solo_players: 'soloPlayer',
   codm_solo_matches: 'soloMatch',
