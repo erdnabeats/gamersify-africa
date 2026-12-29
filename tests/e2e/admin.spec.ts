@@ -8,6 +8,7 @@ const pixel = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQ
 async function addTeam(page: Page, name: string, withLogo = false) {
   await page.goto('/admin/teams/new');
   await page.getByLabel('Team name').fill(name);
+  await choose(page, 'Team country', 'Ghana');
   const people = page.getByLabel('In-game name');
   await expect(people).toHaveCount(5);
   for (let i = 0; i < 4; i++) await people.nth(i).fill(`${name} ${i}`);
@@ -96,6 +97,79 @@ test.describe('Admin area', () => {
     await page.getByLabel('Ruleset').fill('Best of five.');
     await page.getByRole('button', { name: 'Save page' }).click();
     await expect(page.getByText('Tournament page updated.')).toBeVisible();
+  });
+
+  test('a team keeps its country, region and weapon roles', async ({ adminPage: page }, info) => {
+    const name = `Gold ${stamp}${info.project.name[0]}`;
+    await page.request.post('/api/admin/tiers', { data: { name: `Gold tier ${stamp}${info.project.name[0]}`, maxTeams: 10 } });
+    await page.goto('/admin/teams/new');
+    await choose(page, 'Tier', { label: `Gold tier ${stamp}${info.project.name[0]} (0 of 10 teams)` });
+    await page.getByLabel('Team name').fill(name);
+    const [teamCountry, captainCountry] = [0, 1].map(i => page.getByRole('combobox', { name: 'Country' }).nth(i));
+    const region = page.getByRole('combobox', { name: 'Region' });
+    const pick = async (box: typeof region, country: string) => { await box.click(); await page.getByRole('listbox').locator(`[data-value="${country}"]`).click(); };
+    await pick(teamCountry, 'Cameroon');
+    await expect(region).toHaveAttribute('data-value', 'Central Africa');
+    await pick(teamCountry, 'Ghana');
+    await expect(region).toHaveAttribute('data-value', 'West Africa');
+    await pick(captainCountry, 'United Kingdom');
+    for (let i = 0; i < 5; i++) await page.getByLabel('In-game name').nth(i).fill(`${name} ${i}`);
+    const captain = page.getByRole('group', { name: `Weapon roles, ${name} 0` });
+    await captain.getByRole('button', { name: 'SMG' }).click();
+    await captain.getByRole('button', { name: 'Sniper' }).click();
+    await page.getByRole('button', { name: 'Create team' }).click();
+    await expect(page.getByText(`${name} saved.`)).toBeVisible();
+
+    await page.getByRole('link', { name: `Edit ${name}` }).click();
+    await expect(teamCountry).toHaveAttribute('data-value', 'Ghana');
+    await expect(captain.getByRole('button', { pressed: true })).toHaveText(['Sniper', 'SMG']);
+
+    const { teams } = await (await page.request.get('/api/public/teams')).json();
+    await page.goto(`/teams/${teams.find((t: { name: string }) => t.name === name).id}`);
+    await expect(page.getByText('Ghana, West Africa')).toBeVisible();
+    await expect(page.getByText('Captain, United Kingdom')).toBeVisible();
+    await expect(page.getByText('Sniper, SMG')).toBeVisible();
+  });
+
+  test('a ban follows a UID to another team, and the public never sees the UID', async ({ adminPage: page }, info) => {
+    const id = `${stamp}${info.project.name[0]}`;
+    const uid = `68${Date.now()}`;
+    const { tier } = await (await page.request.post('/api/admin/tiers', { data: { name: `Ban tier ${id}`, maxTeams: 10 } })).json();
+    const roster = (name: string, first: object) => ['Captain', 'Player', 'Player', 'Player', 'Player'].map((role, i) => ({ role, inGameName: `${name}${i}`, ...(i ? {} : first) }));
+    const create = (name: string, first: object) => page.request.post('/api/admin/teams', { data: { name, tierId: tier.id, country: 'Ghana', roster: roster(name, first) } });
+    const { team } = await (await create(`Old ${id}`, {})).json();
+
+    await page.goto(`/admin/teams/${team.id}`);
+    const card = page.getByRole('listitem').filter({ has: page.getByRole('button', { name: `Remove Old ${id}0` }) });
+    await card.getByLabel('UID').fill(uid);
+    await page.getByRole('button', { name: 'Save team' }).click();
+    await expect(page.getByText(`Old ${id} saved.`)).toBeVisible();
+    expect((await create(`New ${id}`, { uid })).status(), 'on another team').toBe(400);
+
+    await page.goto('/admin/integrity');
+    await page.getByRole('button', { name: 'Sanctions' }).click();
+    await page.getByRole('button', { name: 'New sanction' }).click();
+    await choose(page, 'For a', 'player');
+    await choose(page, 'Player', { label: `Old ${id}0 (Old ${id})` });
+    await choose(page, 'Sanction', 'ban');
+    await page.getByLabel('Reason').fill('Cheating');
+    await page.getByRole('button', { name: 'Issue sanction' }).click();
+    await expect(page.getByText(`UID ${uid}`)).toBeVisible();
+    await page.getByRole('button', { name: 'Players', exact: true }).click();
+    await page.getByLabel('Search by name, team or UID').fill(uid);
+    await expect(page.getByText('Banned', { exact: true })).toBeVisible();
+
+    for (const path of ['teams', `teams/${team.id}`, 'players', 'rankings']) {
+      const text = await (await page.request.get(`/api/public/${path}`)).text();
+      expect(text, path).toContain(`Old ${id}0`);
+      expect(text, path).not.toContain(uid);
+    }
+
+    // Deleting the team must not clear the ban.
+    expect((await page.request.delete(`/api/admin/teams/${team.id}`)).ok()).toBe(true);
+    const refused = await create(`New ${id}`, { uid });
+    expect(refused.status()).toBe(400);
+    expect(await refused.text()).toContain('banned player');
   });
 
   test('an owner approves a team manager, who can then sign in', async ({ adminPage: page, browser }, info) => {

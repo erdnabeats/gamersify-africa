@@ -26,6 +26,7 @@ export function Roster({ team, players }: { team: string; players: Person[] }) {
             {p.realName && <span className='label block truncate text-base leading-tight text-muted'>{p.realName}</span>}
             <b className='block font-display text-xl leading-tight font-extrabold wrap-anywhere'>{p.inGameName}</b>
             <span className='mt-1 block text-sm text-muted'>{[p.role, p.country].filter(Boolean).join(', ')}</span>
+            {!!p.weaponRoles?.length && <span className='label mt-1 block text-base leading-tight'>{p.weaponRoles.join(', ')}</span>}
           </span>
         </>;
         return <li key={`${p.inGameName}-${i}`} className='grid sm:max-w-72'>{p.playerId ? <Link to={`/players/${p.playerId}`} className='player-card'>{card}</Link> : <div className='player-card'>{card}</div>}</li>;

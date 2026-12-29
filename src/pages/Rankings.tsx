@@ -8,7 +8,7 @@ import { useLoad } from '../features/ui';
 import { Podium } from '../components/match-night';
 import { EmailUpdatesLink } from '../features/EmailUpdatesPage';
 import { api } from '../lib/api';
-import { withTier } from '../lib/format';
+import { teamPlace, withTier } from '../lib/format';
 import { Link } from '../lib/router';
 import type { Tournament } from '../lib/types';
 
@@ -129,7 +129,7 @@ export function Rankings({ tournaments }: { tournaments: Tournament[] }) {
                   <th scope='row' className='stay font-normal'>
                     <Link to={`/teams/${t.id}`} className='flex min-h-11 items-center gap-3'>
                       <span className='w-7 shrink-0 text-center font-display text-lg font-bold sm:w-8'>{i + 1}</span><TeamAvatar team={t} size='h-9 w-9 sm:h-11 sm:w-11' />
-                      <span className='w-28 min-w-0 sm:w-auto'><b className='line-clamp-2 leading-tight'>{t.name}</b><span className='hidden text-sm text-muted sm:block'>{t.region || 'Africa'}, {t.tier}</span></span>
+                      <span className='w-28 min-w-0 sm:w-auto'><b className='line-clamp-2 leading-tight'>{t.name}</b><span className='hidden text-sm text-muted sm:block'>{teamPlace(t)}, {t.tier}</span></span>
                     </Link>
                   </th>
                   <td className='font-display text-lg font-bold'>{t.points}</td><td>{row.played}</td><td>{row.wins}</td><td>{row.losses}</td><td>{row.played ? `${row.winRate}%` : '–'}</td><td>{row.mapsWon}</td><td>{row.mapsLost}</td>

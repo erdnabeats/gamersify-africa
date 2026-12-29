@@ -7,7 +7,7 @@ import { Scene } from '../components/production-scenes';
 import { Podium, TournamentPoster, Versus } from '../components/match-night';
 import { Empty, Loading, MatchCard, SectionHead, TeamAvatar } from '../components/ui';
 import { api } from '../lib/api';
-import { formatNewsDate, inPlayOrder, withTeamNames } from '../lib/format';
+import { formatNewsDate, inPlayOrder, teamPlace, withTeamNames } from '../lib/format';
 import { findPage } from '../lib/navigation';
 import { pageLanguage } from '../i18n';
 import { Link } from '../lib/router';
@@ -119,7 +119,7 @@ export function Home({ tournaments, teams, news, matches, loading }: { tournamen
                       <Link to={`/teams/${t.id}`} className='row-link grid-cols-[1.75rem_auto_minmax(0,1fr)_auto]'>
                         <span className='font-display text-lg font-bold tabular-nums text-muted'>{podium + i + 1}</span>
                         <TeamAvatar team={t} />
-                        <span className='min-w-0'><b className='block truncate'>{t.name}</b><span className='block truncate text-sm text-muted'>{[t.region || 'Africa', t.tier].filter(Boolean).join(', ')}</span></span>
+                        <span className='min-w-0'><b className='block truncate'>{t.name}</b><span className='block truncate text-sm text-muted'>{[teamPlace(t), t.tier].filter(Boolean).join(', ')}</span></span>
                         <b className='font-display text-lg tabular-nums'>{t.points}</b>
                       </Link>
                     </li>

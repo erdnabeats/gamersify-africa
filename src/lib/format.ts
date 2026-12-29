@@ -6,6 +6,9 @@ export function withTier<T extends { tier?: string; tierName?: string }>(team: T
   return { ...team, tier: team.tier || team.tierName || 'Unranked' };
 }
 
+// Nigeria and South Africa are both a country and a region, so say them once.
+export const teamPlace = (team: { country?: string; region?: string }) => [...new Set([team.country, team.region])].filter(Boolean).join(', ') || 'Africa';
+
 // Match records only carry team ids, so look the names up before showing them.
 export function withTeamNames<T extends { teamAId?: string; teamBId?: string; teamAName?: string; teamBName?: string }>(matches: T[], teams: Team[]): T[] {
   const names = new Map(teams.map(t => [t.id, t.name]));

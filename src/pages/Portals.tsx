@@ -1,3 +1,5 @@
+import { playsMatches } from '../../backend/features/team-options';
+import { CountrySelect, WeaponRoles } from '../components/player-fields';
 import { useEffect, useState, type ReactNode } from 'react';
 import { api } from '../lib/api';
 import { formatDateTime, withTeamNames } from '../lib/format';
@@ -113,12 +115,12 @@ const ROLES = ['Captain', 'Player', 'Substitute', 'Manager', 'Coach'];
 function TeamManagerRoster({ team, saving, onSave }: { team: Team|null; saving:boolean; onSave:(roster:Person[])=>Promise<void> }) {
   const [roster, setRoster] = useState<Person[]>(team?.roster || []);
   useEffect(() => setRoster(team?.roster || []), [team?.id, team?.updatedAt]);
-  const update = (i: number, k: keyof Person, v: string) => setRoster(r => r.map((p, idx) => (idx === i ? { ...p, [k]: v } : p)));
+  const update = (i: number, k: keyof Person, v: string | string[]) => setRoster(r => r.map((p, idx) => (idx === i ? { ...p, [k]: v } : p)));
   return (
     <form onSubmit={e => { e.preventDefault(); onSave(roster); }} className='bg-panel'>
-      <div className='flex flex-wrap items-center justify-between gap-3 p-5'><div><h2 className='text-xl font-bold'>Roster</h2><p className='text-sm text-muted'>Edit IGN, real name, country, role and status.</p></div><button disabled={saving} aria-busy={saving} className='button'>{saving ? 'Saving...' : 'Save roster'}</button></div>
+      <div className='flex flex-wrap items-center justify-between gap-3 p-5'><div><h2 className='text-xl font-bold'>Roster</h2><p className='text-sm text-muted'>Edit each person’s name, UID, country, role and weapon roles.</p></div><button disabled={saving} aria-busy={saving} className='button'>{saving ? 'Saving...' : 'Save roster'}</button></div>
       <ul className='divide-y divide-line border-t border-line'>{roster.map((p, i) => (
-        <li key={i} className='grid gap-4 p-5 sm:grid-cols-2 lg:grid-cols-4'><Input label='IGN' value={p.inGameName || ''} onChange={v => update(i, 'inGameName', v)} /><Input label='Real name' value={p.realName || ''} onChange={v => update(i, 'realName', v)} /><Input label='Country' value={p.country || ''} onChange={v => update(i, 'country', v)} /><Select label='Role' value={p.role || 'Player'} onChange={v => update(i, 'role', v)} options={ROLES.map(x => [x, x])} /></li>
+        <li key={i} className='grid gap-4 p-5 sm:grid-cols-2 lg:grid-cols-3'><Input label='IGN' value={p.inGameName || ''} onChange={v => update(i, 'inGameName', v)} /><Input label='UID' maxLength={40} autoComplete='off' readOnly={Boolean(team?.roster?.[i]?.uid)} hint={team?.roster?.[i]?.uid ? 'Only Gamersify can change this.' : 'Copy it from the CODM profile. The public never sees it.'} value={p.uid || ''} onChange={v => update(i, 'uid', v)} /><Input label='Real name' value={p.realName || ''} onChange={v => update(i, 'realName', v)} /><CountrySelect anywhere value={p.country || ''} onChange={v => update(i, 'country', v)} /><Select label='Role' value={p.role || 'Player'} onChange={v => update(i, 'role', v)} options={ROLES.map(x => [x, x])} />{playsMatches(p.role) && <div className='sm:col-span-2 lg:col-span-3'><WeaponRoles who={p.inGameName || `Player ${i + 1}`} value={p.weaponRoles ?? []} onChange={v => update(i, 'weaponRoles', v)} /></div>}</li>
       ))}</ul>
     </form>
   );
