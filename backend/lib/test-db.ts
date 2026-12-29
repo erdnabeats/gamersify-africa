@@ -15,8 +15,6 @@ const tables = [
   'codm_audit_logs',
   'codm_backup_manifests',
   'codm_transfer_news',
-  'codm_referees',
-  'codm_referee_assignments',
   'codm_disputes',
   'codm_sanctions',
   'codm_sponsors',

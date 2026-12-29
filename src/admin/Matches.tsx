@@ -87,7 +87,7 @@ function MatchItem({ match: m, pickBans, onPickBan, onSaved }: { match: Match; p
   const editable = ready && !automatic.includes(m.status);
   const played = isFinished(m as any) || ['live', 'pending-result', 'disputed'].includes(m.status);
   const remove = async () => {
-    if (!await confirm('Delete this match? The bracket will have a gap where it was.')) return;
+    if (!await confirm('Delete this match? ' + (m.bracket === 'league' ? 'It no longer counts in the table.' : 'The bracket will have a gap where it was.'))) return;
     if (await run(() => api.delete(`/api/admin/matches/${m.id}`), 'Match deleted.')) onSaved();
   };
   const summary = <>
@@ -119,7 +119,7 @@ function BracketMatches({ tournamentId }: { tournamentId: string }) {
   const pickBans = useLoad<PickBans>(`/api/admin/tournaments/${tournamentId}/pick-bans`, 15000);
   if (!data) return <Waiting failed={failed} onRetry={reload} />;
   const matches = withTeamNames(inPlayOrder(data.matches), teams);
-  if (!matches.length) return <Nothing>The bracket has not been drawn yet. Draw it from the Tournaments section.</Nothing>;
+  if (!matches.length) return <Nothing>The matches have not been drawn yet. Draw them from the Tournaments section.</Nothing>;
   const saved = () => { reload(); refresh(); };
   const rounds = [...new Set(matches.map(m => `${m.bracket || 'winners'}:${m.round}`))];
   return <>{rounds.map(key => {
@@ -133,7 +133,7 @@ export function Matches({ id }: { id: string }) {
   if (loading) return <Waiting failed='' onRetry={() => {}} />;
   const drawn = tournaments.filter(t => ['ongoing', 'completed'].includes(t.status)).sort((a, b) => Number(b.status === 'ongoing') - Number(a.status === 'ongoing'));
   const chosen = tournaments.find(t => t.id === id) ?? drawn[0];
-  if (!chosen) return <Nothing>Matches appear here once a tournament’s bracket is drawn.{sections.includes('tournaments') && <span className='mt-3 block'><Link to={adminPath('tournaments')} className='text-link'>Go to tournaments</Link></span>}</Nothing>;
+  if (!chosen) return <Nothing>Matches appear here once a tournament is drawn.{sections.includes('tournaments') && <span className='mt-3 block'><Link to={adminPath('tournaments')} className='text-link'>Go to tournaments</Link></span>}</Nothing>;
   const options = drawn.some(t => t.id === chosen.id) ? drawn : [chosen, ...drawn];
   return (
     <div className='space-y-6'>

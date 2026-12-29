@@ -33,8 +33,6 @@ const MODEL_MAP: Record<string, string> = {
   codm_backup_manifests: 'backupManifest',
   codm_sessions: 'session',
   codm_transfer_news: 'transferNews',
-  codm_referees: 'referee',
-  codm_referee_assignments: 'refereeAssignment',
   codm_disputes: 'dispute',
   codm_sanctions: 'sanction',
   codm_sponsors: 'sponsor',
@@ -83,10 +81,10 @@ export const db = {
 
     const ORDER_FIELD_MAP: Record<string, string> = {
   codm_audit_logs: 'timestamp',
-  codm_referee_assignments: 'assignedAt',
 };
 
-const orderField = ORDER_FIELD_MAP[table] ?? 'createdAt';
+// Some tables have no creation date, such as player stats and match maps.
+const orderField = ORDER_FIELD_MAP[table] ?? (delegate.fields.createdAt ? 'createdAt' : 'id');
 
 const items = await delegate.findMany({
   take: options.limit ?? 500,

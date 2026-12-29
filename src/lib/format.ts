@@ -16,7 +16,7 @@ export function withTeamNames<T extends { teamAId?: string; teamBId?: string; te
   return matches.map(m => ({ ...m, teamAName: nameOf(m.teamAId, m.teamAName), teamBName: nameOf(m.teamBId, m.teamBName) }));
 }
 
-export const bracketOrder = ['winners', 'losers', 'grand'];
+export const bracketOrder = ['league', 'winners', 'losers', 'grand'];
 
 // The API returns the newest record first, which puts the final before round one.
 export function inPlayOrder(matches: Match[]): Match[] {
