@@ -2,7 +2,8 @@ import { Check } from '../components/controls';
 import { confirm } from '../components/confirm';
 import { useState } from 'react';
 import { ChevronDownIcon } from '../components/icons';
-import { BackLink, Input, Select, Status, TextArea } from '../components/ui';
+import { RulesetField } from '../components/ruleset';
+import { BackLink, Input, Select, Status } from '../components/ui';
 import { mapLabel, matchLength, type SoloMap, type SoloMaps, type SoloMatch, type SoloPlayer, type SoloTournament } from '../features/solo';
 import { Nothing, plainButton, primaryButton, useLoad, Waiting } from '../features/ui';
 import { api } from '../lib/api';
@@ -77,7 +78,7 @@ function SetupForm({ tournament: t, onSaved }: { tournament?: SoloTournament; on
         <Input label='Prize' maxLength={120} placeholder='₦50,000' {...field('prizePool')} />
       </div>
       <MapSetup maps={maps} onChange={setMaps} />
-      <TextArea label='Rules' rows={5} maxLength={5000} placeholder='Allowed weapons, perks, and how long to wait for a late player' {...field('rules')} />
+      <RulesetField kind='solo' {...field('rules')} />
     </FormBlock>
   );
 }

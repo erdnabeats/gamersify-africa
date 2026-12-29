@@ -93,7 +93,7 @@ test.describe('Admin area', () => {
     await page.goto('/admin/tournaments');
     await page.getByRole('link', { name: `Manage ${cup}` }).click();
     await expect(page.getByRole('heading', { name: 'This tournament is finished' })).toBeVisible();
-    await page.getByLabel('Rules').fill('Best of five.');
+    await page.getByLabel('Ruleset').fill('Best of five.');
     await page.getByRole('button', { name: 'Save page' }).click();
     await expect(page.getByText('Tournament page updated.')).toBeVisible();
   });

@@ -16,6 +16,7 @@ import { featureRoutes } from './features/routes';
 import { emailBody, sendEmail } from './lib/email';
 import { canRun, isStaffRole, ORGANISER_ROLE, OWNER_ROLE, sectionsFor } from './lib/staff';
 import { newLink } from './features/staff-routes';
+import { RULES_MAX } from './features/ruleset';
 
 // The owners. They can do everything, including choosing the other admins and their roles.
 const ADMIN_EMAILS = ['damiisaka@gmail.com', 'gamersifyaf@gmail.com'];
@@ -431,7 +432,7 @@ function organiserChange(b: any) {
   if ('status' in b && !['draft', 'registration', 'check-in'].includes(b.status)) return 'Choose a stage from the list.';
   if ('type' in b && !['General', 'Tier 1 Only', 'Tier 2 Only', 'Invitational'].includes(b.type)) return 'Choose who can enter from the list.';
   if ('seeding' in b && !['random', 'ranking'].includes(b.seeding)) return 'Choose how teams are placed from the list.';
-  for (const [key, max] of [['name', 100], ['prizePool', 120], ['mapsModes', 5000], ['rules', 20000]] as const) if (key in b) b[key] = String(b[key] ?? '').trim().slice(0, max);
+  for (const [key, max] of [['name', 100], ['prizePool', 120], ['mapsModes', 5000], ['rules', RULES_MAX]] as const) if (key in b) b[key] = String(b[key] ?? '').trim().slice(0, max);
   return '';
 }
 
