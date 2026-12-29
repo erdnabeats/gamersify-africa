@@ -3,26 +3,31 @@
 export const MODES = ['Hardpoint', 'Search and Destroy', 'Control'];
 
 export type StatLine = { maps: number; kills: number; deaths: number; assists: number };
-export type PlayerTotals = StatLine & { playerId: string; name: string; teamId: string | null; teamName: string; matches: number; kd: number; killsPerMap: number };
+export type PlayerTotals = StatLine & { playerId: string; name: string; teamId: string | null; teamName: string; matches: number; kd: number; killsPerMap: number; impact: number; mvps: number };
 
 const round = (n: number) => Math.round(n * 100) / 100;
 
-type StatRow = StatLine & { playerId: string; matchId: string; name: string; teamId: string | null; teamName: string };
+// One number for how much a player did on each map: kills, plus half of assists, minus half of deaths.
+export const impactPerMap = (s: StatLine) => Math.round(((s.kills + s.assists / 2 - s.deaths / 2) / Math.max(s.maps, 1)) * 10) / 10;
+
+type StatRow = StatLine & { mvp?: boolean; playerId: string; matchId: string; name: string; teamId: string | null; teamName: string };
 
 export function playerTotals(rows: StatRow[]): PlayerTotals[] {
-  const players = new Map<string, StatRow & { matchIds: Set<string> }>();
+  const players = new Map<string, StatRow & { matchIds: Set<string>; mvps: number }>();
   for (const row of rows) {
     const sum = players.get(row.playerId);
-    if (!sum) { players.set(row.playerId, { ...row, matchIds: new Set([row.matchId]) }); continue; }
+    if (!sum) { players.set(row.playerId, { ...row, matchIds: new Set([row.matchId]), mvps: Number(Boolean(row.mvp)) }); continue; }
     sum.matchIds.add(row.matchId);
+    sum.mvps += Number(Boolean(row.mvp));
     for (const key of ['maps', 'kills', 'deaths', 'assists'] as const) sum[key] += row[key];
   }
   return [...players.values()]
-    .map(({ playerId, name, teamId, teamName, maps, kills, deaths, assists, matchIds }) => ({
-      playerId, name, teamId, teamName, maps, kills, deaths, assists,
+    .map(({ playerId, name, teamId, teamName, maps, kills, deaths, assists, matchIds, mvps }) => ({
+      playerId, name, teamId, teamName, maps, kills, deaths, assists, mvps,
       matches: matchIds.size,
       kd: round(kills / Math.max(deaths, 1)),
       killsPerMap: round(kills / Math.max(maps, 1)),
+      impact: impactPerMap({ maps, kills, deaths, assists }),
     }))
     .sort((a, b) => b.kills - a.kills || a.deaths - b.deaths || a.name.localeCompare(b.name));
 }

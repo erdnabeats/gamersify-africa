@@ -12,7 +12,7 @@ type Options = {
   loadMatches: () => Promise<Loaded>;
 };
 
-const whole = (value: unknown, max: number) => {
+export const whole = (value: unknown, max: number) => {
   const n = Number(value || 0);
   return Number.isInteger(n) && n >= 0 && n <= max ? n : null;
 };
@@ -58,6 +58,7 @@ export function playerRoutes({ staffOnly, audit, loadMatches }: Options): Record
         prisma.player.findMany({ where: { teamId: { in: teamIds } } }),
         prisma.playerMatchStat.findMany({ where: { matchId: match.id } }),
       ]);
+      if (saved.some(s => s.mode === mode && s.mapNumber)) return error(`${mode} is already entered map by map in this match. Clear those maps first.`, 409);
       const lines = [];
       for (const row of Array.isArray(body.rows) ? body.rows : []) {
         const [maps, kills, deaths, assists] = [whole(row.maps, 5), whole(row.kills, 500), whole(row.deaths, 500), whole(row.assists, 500)];
@@ -71,7 +72,7 @@ export function playerRoutes({ staffOnly, audit, loadMatches }: Options): Record
       }
       if (new Set(lines.map(l => l.playerId)).size !== lines.length) return error('A player is listed twice.', 400);
       await prisma.$transaction([
-        prisma.playerMatchStat.deleteMany({ where: { matchId: match.id, mode } }),
+        prisma.playerMatchStat.deleteMany({ where: { matchId: match.id, mode, mapNumber: 0 } }),
         prisma.playerMatchStat.createMany({ data: lines }),
       ]);
       await audit(user, 'PLAYER_STATS', 'match', match.id, `${mode}, ${lines.length} players`);

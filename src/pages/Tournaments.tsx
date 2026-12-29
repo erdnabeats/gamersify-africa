@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { TournamentNumbers } from '../features';
 import { BackLink, Bracket, Choices, Empty, Loading, PageHead, SectionHead, Status, TeamAvatar } from '../components/ui';
 import { Countdown, TournamentPoster, Versus } from '../components/match-night';
 import { Facts, TournamentKinds } from '../components/page-parts';
@@ -105,6 +106,8 @@ export function TournamentDetail({ id }: { id: string }) {
         <SectionHead title='Bracket' />
         <Bracket matches={matches} />
       </section>
+
+      <TournamentNumbers id={id} />
 
       <div className='grid gap-14 lg:grid-cols-2 lg:gap-12'>
         <section>

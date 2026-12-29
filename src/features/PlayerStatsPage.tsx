@@ -3,12 +3,13 @@ import { splitColors } from '../lib/team-colors';
 import { PlayerAvatar } from '../components/ui';
 import { MODES, type PlayerTotals } from '../../backend/features/player-rules';
 import { Input, Select, type Option } from '../components/controls';
+import { StatsTabs } from './stats-parts';
 import { Heading, Nothing, panel, useLoad, Waiting } from './ui';
 import type { PageProps } from './types';
 
-type Column = 'kd' | 'killsPerMap' | 'kills' | 'deaths' | 'assists' | 'maps' | 'matches';
-const COLUMNS: [Column, string][] = [['kd', 'K/D'], ['killsPerMap', 'Kills per map'], ['kills', 'Kills'], ['deaths', 'Deaths'], ['assists', 'Assists'], ['maps', 'Maps'], ['matches', 'Matches']];
-const SORTS: Column[] = ['kd', 'killsPerMap', 'kills', 'assists'];
+type Column = 'kd' | 'killsPerMap' | 'kills' | 'deaths' | 'assists' | 'maps' | 'matches' | 'impact' | 'mvps';
+const COLUMNS: [Column, string][] = [['kd', 'K/D'], ['impact', 'Impact per map'], ['killsPerMap', 'Kills per map'], ['kills', 'Kills'], ['deaths', 'Deaths'], ['assists', 'Assists'], ['maps', 'Maps'], ['matches', 'Matches'], ['mvps', 'Map MVPs']];
+const SORTS: Column[] = ['kd', 'impact', 'killsPerMap', 'kills', 'assists', 'mvps'];
 const MAX_COMPARED = 5;
 
 function Compare({ players }: { players: PlayerTotals[] }) {
@@ -49,6 +50,7 @@ export function PlayerStatsPage({ onNavigate }: PageProps) {
   return (
     <div>
       <Heading title='Player stats'>Kills, deaths and assists from every recorded match, by map mode.</Heading>
+      <StatsTabs current='/player-stats' />
       <div role='group' aria-label='Show' className='choices mb-6'>{choice('Rankings', view === 'table', () => setView('table'))}{choice('Compare players', view === 'compare', () => setView('compare'))}</div>
       <div className='mb-6 grid grid-cols-2 gap-3 sm:flex sm:flex-wrap'>
         <Select plain className='col-span-2 sm:w-64' label='Tournament' value={tournament} onChange={setTournament} options={[['', 'All tournaments'], ...tournaments.map(t => [t.id, t.name] as Option)]} />
@@ -70,7 +72,8 @@ export function PlayerStatsPage({ onNavigate }: PageProps) {
                   {COLUMNS.map(([k]) => <td key={k} className={`px-3 py-2 ${k === sort ? 'font-display text-lg font-bold text-fg' : 'text-muted'}`}>{p[k]}</td>)}
                 </tr>)}</tbody>
               </table>
-            </div></>}
+            </div>
+            <p className='mt-3 text-sm text-muted'>Impact is kills, plus half of assists, minus half of deaths.</p></>}
     </div>
   );
 }

@@ -1,44 +1,60 @@
-import { Heading, Logo, MatchRow, Nothing, panel, plainButton, useLoad, Waiting } from './ui';
-import type { PageProps, PublicMatch } from './types';
+import { Link } from '../lib/router';
+import type { MonthRow, RatedName, RecordRow } from '../../backend/features/scene-stats';
+import type { PoolRow } from '../../backend/features/scene';
+import { Block, Board, Figures, formatMonth, MapPool, MonthBars, RECORDS, recordRows, StatsTabs } from './stats-parts';
+import { Heading, Nothing, panel, useLoad, Waiting } from './ui';
 
-type Leader = { teamId: string; name: string; logoUrl: string; played: number; value: number };
-type Stats = {
-  totals: { matchesPlayed: number; teamsWithResults: number; players: number; tournamentsFinished: number };
-  minMatchesForWinRate: number;
-  leaders: Record<'wins' | 'winRate' | 'streak' | 'titles' | 'played', Leader[]>;
-  biggestWins: PublicMatch[];
+export type Report = {
+  month: string; months: MonthRow[]; unfinished: boolean; now: MonthRow | null; before: MonthRow | null; modes: PoolRow[];
+  regions: { region: string; matches: number; maps: number; teams: number; players: number }[]; countries: { country: string; players: number }[];
+  topTeams: RatedName[]; topPlayers: RatedName[]; records: { key: string; rows: RecordRow[] }[];
 };
 
-export function StatsPage({ onNavigate }: PageProps) {
-  const { data, failed, reload } = useLoad<Stats>('/api/public/stats');
-  if (!data) return <><Heading title='Team records' /><Waiting failed={failed} onRetry={reload} /></>;
-  const { totals, leaders } = data;
-  const board = (title: string, list: Leader[], unit: (n: number) => string, note?: string) => (
-    <section className={`${panel} min-w-0 p-5`}>
-      <h2 className='text-lg font-display font-bold text-fg'>{title}</h2>
-      {note && <p className='text-sm text-muted'>{note}</p>}
-      {list.length ? <ol className='-mx-3 mt-3 divide-y divide-line'>{list.map(l => (
-        <li key={l.teamId}><button type='button' onClick={() => onNavigate(`/teams/${l.teamId}`)} className='row-link flex!'>
-          <span className='w-6 text-muted'>{list.findIndex(x => x.value === l.value) + 1}</span><Logo name={l.name} url={l.logoUrl} /><span className='min-w-0 flex-1 truncate text-fg'>{l.name}</span><strong className='text-fg'>{unit(l.value)}</strong>
-        </button></li>))}</ol> : <p className='mt-3 text-muted'>Not enough results yet.</p>}
-    </section>
-  );
-  const plural = (one: string, many: string) => (n: number) => `${n} ${n === 1 ? one : many}`;
+export const ratedRows = (rows: RatedName[], path: string) => rows.map(r => ({ key: r.id, rank: rows.findIndex(x => x.score === r.score) + 1, name: r.name, note: r.provisional ? 'Provisional' : '', value: r.score, to: `${path}/${r.id}` }));
+
+export function reportFigures({ now, before }: Report) {
+  const change = (key: Exclude<keyof MonthRow, 'month'>) => {
+    if (!now || !before) return undefined;
+    const difference = now[key] - before[key];
+    return difference ? `${difference > 0 ? '+' : '−'}${Math.abs(difference)} on the month before` : 'Same as the month before';
+  };
+  if (!now) return [];
+  return ([['Matches', 'matches'], ['Maps', 'maps'], ['Teams', 'teams'], ['Players with stats', 'players'], ['Tournaments', 'tournaments']] as const).map(([label, key]) => ({ label, value: now[key], change: change(key) }));
+}
+
+const EXPLORE = [
+  ['/ratings', 'Ratings', 'How strong each team and player is, worked out from results.'],
+  ['/rivalries', 'Rivalries', 'Closest duels, revenge wins and one-sided series.'],
+  ['/records', 'Records', 'The best maps, longest streaks and biggest upsets.'],
+  ['/year-in-review', 'Year in review', 'One team’s or player’s year, ready to share.'],
+  ['/player-stats', 'Player stats', 'Kills, deaths and K/D by map mode.'],
+  ['/compare', 'Compare teams', 'Two teams side by side, and every time they met.'],
+];
+
+export function StatsPage() {
+  const { data, failed, reload } = useLoad<Report>('/api/public/report');
   return (
     <div>
-      <Heading title='Team records'>Which teams are on top across every Gamersify tournament so far.</Heading>
-      <dl className={`${panel} mb-6 flex flex-wrap gap-x-10 gap-y-4 p-5`}>
-        {([['Matches played', totals.matchesPlayed], ['Tournaments finished', totals.tournamentsFinished], ['Teams with results', totals.teamsWithResults], ['Players', totals.players]] as const).map(([label, value]) => <div key={label} className='flex flex-col-reverse'><dt className='text-sm text-muted'>{label}</dt><dd className='font-display text-4xl font-black text-fg sm:text-5xl'>{value}</dd></div>)}
-      </dl>
-      {!totals.matchesPlayed && <div className='mb-6'><Nothing>Records will fill in as match results are saved.</Nothing></div>}
-      <div className='gap-4 space-y-4 md:grid md:grid-cols-2 md:space-y-0'>
-        {board('Most titles', leaders.titles, plural('title', 'titles'))}
-        {board('Longest win streak', leaders.streak, plural('win', 'wins'), 'Matches won in a row')}
-        {board('Most wins', leaders.wins, plural('win', 'wins'))}
-        {board('Best win rate', leaders.winRate, n => `${n}%`, `Teams with at least ${data.minMatchesForWinRate} matches`)}
-      </div>
-      {data.biggestWins.length > 0 && <section className='mt-8'><h2 className='mb-2 text-lg font-display font-bold text-fg'>Biggest wins</h2><div className={`${panel} overflow-hidden`}>{data.biggestWins.map(m => <MatchRow key={m.id} match={m} onNavigate={onNavigate} />)}</div></section>}
-      <button type='button' onClick={() => onNavigate('/compare')} className={`${plainButton} mt-6`}>Compare two teams</button>
+      <Heading title='Stats'>What is happening across every Gamersify team tournament.</Heading>
+      <StatsTabs current='/stats' />
+      {!data ? <Waiting failed={failed} onRetry={reload} /> : <div className='space-y-6'>
+        {!data.now ? <Nothing>Stats fill in as match results are saved.</Nothing> : <>
+          <section><h2 className='mb-3 font-display text-2xl font-bold'>{formatMonth(data.month)}</h2><Figures items={reportFigures(data)} /></section>
+          <div className='grid gap-6 lg:grid-cols-2'>
+            <Block title='Top teams' to='/ratings' action='All ratings'><Board rows={ratedRows(data.topTeams.slice(0, 5), '/teams')} /></Block>
+            <Block title='Top players' to='/ratings?show=players' action='All ratings'><Board rows={ratedRows(data.topPlayers.slice(0, 5), '/players')} /></Block>
+          </div>
+          <Block title='Most played maps' note='How often each map was picked within its mode this month'><MapPool pool={data.modes} /></Block>
+          {data.records.length > 0 && <section>
+            <div className='mb-3 flex flex-wrap items-baseline justify-between gap-x-4'><h2 className='font-display text-2xl font-bold'>All-time records</h2><Link to='/records' className='text-link'>All records</Link></div>
+            <div className='grid gap-3 sm:grid-cols-2 lg:grid-cols-4'>{data.records.slice(0, 8).map(r => { const [best] = recordRows(r); return (
+              <Link key={r.key} to={best.to} className='card-link flex min-w-0 flex-col justify-between gap-4'><span className='text-sm text-muted'>{RECORDS[r.key].title}</span><span className='min-w-0'><b className='block font-display text-3xl font-black text-fg tabular-nums'>{best.value}</b><span className='block truncate font-semibold text-fg'>{best.name}</span></span></Link>
+            ); })}</div>
+          </section>}
+          <Block title='Matches by month' note='Choose a month to read its report'><MonthBars months={data.months} selected={data.month} /></Block>
+        </>}
+        <section><h2 className='mb-3 font-display text-2xl font-bold'>More stats</h2><ul className={`${panel} grid sm:grid-cols-2`}>{EXPLORE.map(([to, title, text]) => <li key={to}><Link to={to} className='row-link h-full px-5'><span><b className='block text-fg'>{title}</b><span className='text-sm text-muted'>{text}</span></span></Link></li>)}</ul></section>
+      </div>}
     </div>
   );
 }
