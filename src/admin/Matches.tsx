@@ -5,7 +5,7 @@ import { ChevronDownIcon } from '../components/icons';
 import { Input, Select, Status } from '../components/ui';
 import { isFinished, Nothing, plainButton, primaryButton, useLoad, Waiting } from '../features/ui';
 import { api } from '../lib/api';
-import { formatDateTime, inPlayOrder, toDateTimeInput, withTeamNames } from '../lib/format';
+import { formatDateTime, inPlayOrder, roundLabel, toDateTimeInput, withTeamNames } from '../lib/format';
 import { adminPath } from '../lib/navigation';
 import { Link, navigate } from '../lib/router';
 import type { Match } from '../lib/types';
@@ -91,7 +91,7 @@ function MatchItem({ match: m, pickBans, onPickBan, onSaved }: { match: Match; p
   const editable = ready && !automatic.includes(m.status);
   const played = isFinished(m as any) || ['live', 'pending-result', 'disputed'].includes(m.status);
   const remove = async () => {
-    if (!await confirm('Delete this match? ' + (m.bracket === 'league' ? 'It no longer counts in the table.' : 'The bracket will have a gap where it was.'))) return;
+    if (!await confirm('Delete this match? ' + (['league', 'group', 'swiss'].includes(m.bracket ?? '') ? 'It no longer counts in the table.' : 'The bracket will have a gap where it was.'))) return;
     if (await run(() => api.delete(`/api/admin/matches/${m.id}`), 'Match deleted.')) onSaved();
   };
   const summary = <>
@@ -128,7 +128,7 @@ function BracketMatches({ tournamentId }: { tournamentId: string }) {
   const rounds = [...new Set(matches.map(m => `${m.bracket || 'winners'}:${m.round}`))];
   return <>{rounds.map(key => {
     const inRound = matches.filter(m => `${m.bracket || 'winners'}:${m.round}` === key);
-    return <Block key={key} title={inRound[0].roundName}><ul className='space-y-2'>{inRound.map(m => <MatchItem key={m.id} match={m} pickBans={pickBans.data} onPickBan={pickBans.reload} onSaved={saved} />)}</ul></Block>;
+    return <Block key={key} title={roundLabel(inRound[0])}><ul className='space-y-2'>{inRound.map(m => <MatchItem key={m.id} match={m} pickBans={pickBans.data} onPickBan={pickBans.reload} onSaved={saved} />)}</ul></Block>;
   })}</>;
 }
 

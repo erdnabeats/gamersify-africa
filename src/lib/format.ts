@@ -16,7 +16,10 @@ export function withTeamNames<T extends { teamAId?: string; teamBId?: string; te
   return matches.map(m => ({ ...m, teamAName: nameOf(m.teamAId, m.teamAName), teamBName: nameOf(m.teamBId, m.teamBName) }));
 }
 
-export const bracketOrder = ['league', 'winners', 'losers', 'grand'];
+export const bracketOrder = ['league', 'group', 'swiss', 'winners', 'losers', 'grand'];
+
+// Every group plays its round at the same time, so the round is not named after one of them.
+export const roundLabel = (m: Match) => (m.bracket === 'group' && m.roundName.startsWith('Group ') ? `Group stage, Round ${m.round}` : m.roundName);
 
 // The API returns the newest record first, which puts the final before round one.
 export function inPlayOrder(matches: Match[]): Match[] {

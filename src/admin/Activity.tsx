@@ -7,7 +7,7 @@ import { Block, Button, includes, Search, useAdmin } from './kit';
 
 // "UPDATE_RESULT" on "match" reads as "Saved a match result".
 const actions: Record<string, string> = {
-  UPDATE_RESULT: 'Saved a match result', MATCH_SCHEDULE: 'Set a match time', GENERATE_BRACKET: 'Drew a bracket', RESET_BRACKET: 'Reset a bracket', REGISTER_TEAM: 'Registered a team',
+  UPDATE_RESULT: 'Saved a match result', MATCH_SCHEDULE: 'Set a match time', GENERATE_BRACKET: 'Drew a bracket', DRAW_KNOCKOUT: 'Finished the first stage, which drew the knockout', DRAW_SWISS_ROUND: 'Finished a Swiss round, which drew the next one', UNDO_DRAW: 'Changed a result, which took back the next draw', RESET_BRACKET: 'Reset a bracket', REGISTER_TEAM: 'Registered a team',
   REMOVE_TEAM: 'Removed a team from a tournament', FINALIZE_POINTS: 'Awarded ranking points', RECALCULATE_POINTS: 'Recalculated ranking points', UPLOAD_LOGO: 'Changed a team logo', UPLOAD_PLAYER_PHOTO: 'Changed a player photo',
   UPDATE_VERIFICATION: 'Changed a check', CREATE_SANCTION: 'Issued a sanction', UPDATE_SANCTION: 'Changed a sanction', ADD_MATCH_EVIDENCE: 'Added match evidence', DISPUTE_CREATE: 'Raised a dispute', DISPUTE_UPDATE: 'Answered a dispute',
   TEAM_MANAGER_SCORE_UPDATE: 'Sent a match result', TEAM_READY_STATUS: 'Changed match readiness', CHANGE_ROLE: 'Changed an admin role', NEW_SIGN_IN_LINK: 'Made a new password link', SEED: 'Set up the league',

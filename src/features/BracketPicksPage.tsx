@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { knockoutOf } from '../../backend/features/stages';
 import { bracketOpen, canPick, pointsForMatch, resolve, tidy, toPick, winnerOf, type BracketMatch, type BracketRow, type Picks } from '../../backend/features/bracket-pick-rules';
 import { CheckIcon } from '../components/icons';
 import { BackLink } from '../components/ui';
@@ -39,7 +40,7 @@ export function BracketsPage() {
 
 // Shown on a tournament page while its bracket can still be called.
 export function BracketInvite({ id, status, matches }: { id: string; status: string; matches: unknown[] }) {
-  const list = matches as BracketMatch[];
+  const list = knockoutOf(matches as BracketMatch[]);
   if (!bracketOpen(status, list) || !canPick(list)) return null;
   return <Link to={`/brackets/${id}`} className='button'>Predict this bracket</Link>;
 }

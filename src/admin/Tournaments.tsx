@@ -4,12 +4,14 @@ import { RulesetField } from '../components/ruleset';
 import { BackLink, Input, Select, Status, TeamAvatar, TextArea } from '../components/ui';
 import { Nothing, plainButton, primaryButton, useLoad, Waiting } from '../features/ui';
 import { LEAGUE, LEAGUE_MAX } from '../../backend/features/league';
+import { GROUPS, MAX_GROUPS, MAX_SWISS_ROUNDS, readSetup, LEAGUE_KNOCKOUT, STAGED, SWISS, teamsNeeded, usualSwissRounds } from '../../backend/features/stages';
 import { api } from '../lib/api';
 import { formatDateTime, toDateTimeInput } from '../lib/format';
 import { adminPath } from '../lib/navigation';
 import { Link, navigate } from '../lib/router';
 import type { Tournament } from '../lib/types';
 import { PickBanSettings } from './PickBan';
+import { howItWorks } from '../features/stages';
 import { Block, Button, columns, FormBlock, includes, plural, Row, Rows, Search, useAdmin, useForm } from './kit';
 
 const list = adminPath('tournaments');
@@ -28,18 +30,39 @@ function useInfo(t: Tournament | null) {
   return { values, fields };
 }
 
+const FORMATS: [string, string][] = [
+  ['Single Elimination', 'Single elimination'], ['Double Elimination', 'Double elimination'], [LEAGUE, 'League only (round robin)'],
+  [GROUPS, 'Groups, then knockout'], [LEAGUE_KNOCKOUT, 'League, then knockout'], [SWISS, 'Swiss rounds, then knockout'],
+];
+// A sensible start for the number of places. The host can change all of it.
+function usualSetup(format: string, places: number) {
+  const groups = Math.max(2, places / 4);
+  return { groups: String(groups), advance: String(format === GROUPS ? (places === 4 ? 1 : 2) : places / 2), rounds: String(usualSwissRounds(places)) };
+}
+
 function SetupForm({ tournament: t }: { tournament: Tournament | null }) {
-  const { run, refresh, isOrganiser } = useAdmin();
+  const { run, refresh, fail, isOrganiser } = useAdmin();
   const seasons = useLoad<{ seasons: { id: string; name: string }[] }>(isOrganiser ? null : '/api/admin/seasons');
   const info = useInfo(t);
   const { values, field, setValues } = useForm({
     name: t?.name ?? '', type: t?.type ?? 'General', format: t?.format ?? 'Single Elimination', bracketSize: String(t?.bracketSize ?? 8), date: toDateTimeInput(t?.date), status: t?.status ?? 'registration',
     seeding: t?.seeding ?? 'random', seasonId: t?.seasonId ?? '', multiplier: t ? String(t.multiplier) : '',
+    ...usualSetup(t?.format ?? '', t?.bracketSize ?? 8), knockout: t?.stages?.knockout ?? 'single',
+    ...(t?.stages && { groups: String(t.stages.groups), advance: String(t.stages.advance), rounds: String(t.stages.rounds) }),
   });
-  const league = values.format === LEAGUE;
+  const league = [LEAGUE, LEAGUE_KNOCKOUT].includes(values.format);
+  const staged = STAGED.includes(values.format);
+  const setup = staged ? readSetup(values.format, values, Number(values.bracketSize)) : null;
+  // Another format or size starts again from the usual numbers for it.
+  const reshape = (change: { format?: string; bracketSize?: string }) => setValues(v => {
+    const next = { ...v, ...change };
+    if ([LEAGUE, LEAGUE_KNOCKOUT].includes(next.format) && Number(next.bracketSize) > LEAGUE_MAX) next.bracketSize = String(LEAGUE_MAX);
+    return { ...next, ...usualSetup(next.format, Number(next.bracketSize)) };
+  });
   const save = async () => {
-    const { multiplier, date, ...rest } = values;
-    const body = { ...rest, ...info.values, bracketSize: Number(values.bracketSize), date: date ? new Date(date).toISOString() : null, ...(multiplier && { multiplier: Number(multiplier) }) };
+    if (typeof setup === 'string') return fail(setup);
+    const { multiplier, date, groups, advance, rounds, knockout, ...rest } = values;
+    const body = { ...rest, ...(setup && { stages: setup }), ...info.values, bracketSize: Number(values.bracketSize), date: date ? new Date(date).toISOString() : null, ...(multiplier && { multiplier: Number(multiplier) }) };
     const saved = await run(() => (t ? api.put(`/api/admin/tournaments/${t.id}`, body) : api.post('/api/admin/tournaments', body)), t ? 'Tournament saved.' : 'Tournament created. Now register the teams.');
     if (!saved) return;
     await refresh();
@@ -50,14 +73,27 @@ function SetupForm({ tournament: t }: { tournament: Tournament | null }) {
       <div className={columns}>
         <Input label='Name' required maxLength={100} {...field('name')} />
         <Input label='Start, in your time zone' type='datetime-local' {...field('date')} />
-        <Select label='Stage' options={[['draft', 'Not open yet'], ['registration', 'Registration open'], ['check-in', 'Check-in open']]} hint={league ? 'Play starts when you make the schedule' : 'Play starts when you draw the bracket'} {...field('status')} />
-        <Select label={league ? 'Places' : 'Bracket size'} options={['4', '8', '16', '32', '64'].filter(n => !league || Number(n) <= LEAGUE_MAX).map(n => [n, `${n} teams`])} {...field('bracketSize')} />
-        <Select label='Format' options={same(['Single Elimination', 'Double Elimination', LEAGUE])} hint={league ? `Every team plays every other team once, up to ${LEAGUE_MAX} teams` : undefined} {...field('format')} onChange={format => setValues(v => ({ ...v, format, bracketSize: format === LEAGUE && Number(v.bracketSize) > LEAGUE_MAX ? String(LEAGUE_MAX) : v.bracketSize }))} />
+        <Select label='Stage' options={[['draft', 'Not open yet'], ['registration', 'Registration open'], ['check-in', 'Check-in open']]} hint={league || staged ? 'Play starts when you make the schedule' : 'Play starts when you draw the bracket'} {...field('status')} />
+        <Select label={league || staged ? 'Places' : 'Bracket size'} options={['4', '8', '16', '32', '64'].filter(n => !league || Number(n) <= LEAGUE_MAX).map(n => [n, `${n} teams`])} value={values.bracketSize} onChange={bracketSize => reshape({ bracketSize })} />
+        <Select label='Format' options={FORMATS} hint={values.format === LEAGUE ? `Every team plays every other team once, up to ${LEAGUE_MAX} teams` : undefined} value={values.format} onChange={format => reshape({ format })} />
         <Select label='How teams are placed' options={[['random', 'Random draw'], ['ranking', 'By ranking points'], ...(['random', 'ranking'].includes(values.seeding) ? [] : [[values.seeding, 'In order of registration'] as [string, string]])]} {...field('seeding')} />
         <Select label='Who can enter' options={[['General', 'Every tier'], ['Tier 1 Only', 'Tier 1 only'], ['Tier 2 Only', 'Tier 2 only'], ['Invitational', 'Invitational'], ...(isOrganiser ? [] : [['Custom', 'Custom'] as [string, string]])]} {...field('type')} />
         {!isOrganiser && <Input label='Ranking points multiplier' type='number' min='0' step='any' required={Boolean(t)} hint={t ? undefined : 'Leave empty to use the one for this type'} {...field('multiplier')} />}
         {!isOrganiser && <Select label='Season' options={[['', 'No season'], ...(seasons.data?.seasons ?? []).map(s => [s.id, s.name] as [string, string])]} {...field('seasonId')} />}
       </div>
+      {staged && (
+        <fieldset className='bg-raised/50 p-4'>
+          <legend className='sr-only'>How teams reach the knockout</legend>
+          <p aria-hidden='true' className='mb-3 text-lg font-bold text-fg'>How teams reach the knockout</p>
+          <div className='grid gap-4 sm:grid-cols-3'>
+            {values.format === GROUPS && <Input label='Groups' type='number' inputMode='numeric' required min='2' max={MAX_GROUPS} {...field('groups')} />}
+            {values.format === SWISS && <Input label='Swiss rounds' type='number' inputMode='numeric' required min='1' max={MAX_SWISS_ROUNDS} {...field('rounds')} />}
+            <Input label={values.format === GROUPS ? 'Qualify per group' : 'Teams that qualify'} type='number' inputMode='numeric' required min='1' {...field('advance')} />
+            <Select label='Knockout' options={[['single', 'Single elimination'], ['double', 'Double elimination']]} {...field('knockout')} />
+          </div>
+          {typeof setup === 'string' ? <p role='alert' className='mt-3 font-semibold text-accent'>{setup}</p> : <p className='mt-3 max-w-[70ch] text-muted'>{howItWorks(setup!, Number(values.bracketSize))}</p>}
+        </fieldset>
+      )}
       {info.fields}
     </FormBlock>
   );
@@ -127,13 +163,15 @@ function Manage({ tournament: t }: { tournament: Tournament }) {
     if (result && then) navigate(then);
     refresh();
   };
-  const league = t.format === LEAGUE;
+  const staged = Boolean(t.stages);
+  const league = t.format === LEAGUE || staged;
+  const needed = t.stages ? teamsNeeded(t.stages) : 2;
   const games = count * (count - 1) / 2;
   const matches = adminPath('matches', t.id);
-  const next = t.status === 'ongoing' ? { title: 'Play is under way', text: league ? 'Enter each result and the table updates on its own. The tournament ends with the last result' + (ranked ? ', which awards the ranking points.' : '.') : 'Enter each result and the winners move through the bracket on their own.' + (ranked ? ' The final awards the ranking points.' : '') }
+  const next = t.status === 'ongoing' ? { title: 'Play is under way', text: staged ? 'Enter each result and the tables update on their own. ' + (t.stages!.rounds ? 'Each Swiss round is drawn when the one before it is finished, and the knockout after the last.' : 'The knockout is drawn when the last result before it is in.') + (ranked ? ' The final awards the ranking points.' : '') : league ? 'Enter each result and the table updates on its own. The tournament ends with the last result' + (ranked ? ', which awards the ranking points.' : '.') : 'Enter each result and the winners move through the bracket on their own.' + (ranked ? ' The final awards the ranking points.' : '') }
     : t.status === 'completed' ? { title: 'This tournament is finished', text: ranked ? 'Ranking points have been awarded.' : 'It gave no ranking points.' }
     : t.status === 'cancelled' ? { title: 'This tournament was cancelled', text: '' }
-    : league ? { title: count < 2 ? 'Register at least two teams' : 'Ready to make the schedule', text: count < 2 ? 'You can make the schedule after that.' : `${plural(count, 'team')} registered, so ${plural(games, 'match', 'matches')}. Making the schedule closes registration and starts play.` }
+    : league ? { title: count < needed ? `Register at least ${needed === 2 ? 'two' : needed} teams` : 'Ready to make the schedule', text: count < needed ? 'You can make the schedule after that.' : `${plural(count, 'team')} registered${staged ? '' : `, so ${plural(games, 'match', 'matches')}`}. ${staged ? `${howItWorks(t.stages!, count)} ` : ''}Making the schedule closes registration and starts play.` }
     : { title: count < 2 ? 'Register at least two teams' : 'Ready to draw the bracket', text: count < 2 ? 'You can draw the bracket after that.' : `${plural(count, 'team')} registered. Drawing the bracket closes registration and starts play.` };
   return (
     <div className='space-y-6'>
@@ -145,7 +183,7 @@ function Manage({ tournament: t }: { tournament: Tournament }) {
       </div>
       <Block title={next.title} text={next.text}>
         <div className='flex flex-wrap gap-2'>
-          {!hasStarted(t) && <button type='button' disabled={busy || count < 2} onClick={() => act(`${league ? 'Make the schedule' : 'Draw the bracket'} for ${plural(count, 'team')}? Registration closes and play starts.`, () => api.post(`/api/admin/tournaments/${t.id}/generate-bracket`), league ? 'Schedule made.' : 'Bracket drawn.', matches)} className={primaryButton}>{league ? 'Make the schedule' : 'Draw the bracket'}</button>}
+          {!hasStarted(t) && <button type='button' disabled={busy || count < needed} onClick={() => act(`${league ? 'Make the schedule' : 'Draw the bracket'} for ${plural(count, 'team')}? Registration closes and play starts.`, () => api.post(`/api/admin/tournaments/${t.id}/generate-bracket`), league ? 'Schedule made.' : 'Bracket drawn.', matches)} className={primaryButton}>{league ? 'Make the schedule' : 'Draw the bracket'}</button>}
           {t.status === 'ongoing' && <Link to={matches} className='button'>Enter results</Link>}
           {t.status === 'completed' && <Link to={matches} className={plainButton}>See the results</Link>}
           <Link to={`/tournaments/${t.id}`} className={plainButton}>Public page</Link>

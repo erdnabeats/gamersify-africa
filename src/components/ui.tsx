@@ -1,5 +1,5 @@
 import { createContext, useContext, useState, type ReactNode } from 'react';
-import { bracketOrder } from '../lib/format';
+import { bracketOrder, roundLabel } from '../lib/format';
 import { Link } from '../lib/router';
 import { splitColors, versusColors } from '../lib/team-colors';
 import { Crest } from './Crest';
@@ -126,7 +126,7 @@ export function Bracket({ matches, note, linked = false, empty = 'The bracket ap
   matches.forEach(m => {
     const bracket = m.bracket || 'winners';
     const key = `${bracket}-${m.round}`;
-    if (!groupMap.has(key)) groupMap.set(key, { bracket, round: m.round, name: m.roundName });
+    if (!groupMap.has(key)) groupMap.set(key, { bracket, round: m.round, name: roundLabel(m) });
   });
   const groups = Array.from(groupMap.values()).sort((a, b) => bracketOrder.indexOf(a.bracket) - bracketOrder.indexOf(b.bracket) || a.round - b.round);
   const activeKey = selected || `${groups[0].bracket}-${groups[0].round}`;
