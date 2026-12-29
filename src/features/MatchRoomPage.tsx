@@ -128,7 +128,7 @@ function Result({ room, reload, onDispute }: PartProps & { onDispute: () => void
   const rules = <p className='mb-5 text-muted'>Highest score on one map: Hardpoint {MAP_SCORE_LIMITS.Hardpoint}, Search and Destroy {MAP_SCORE_LIMITS['Search and Destroy']}, Control {MAP_SCORE_LIMITS.Control}.</p>;
   if (!m.teamA || !m.teamB) return <p className='text-muted'>Results open once both teams are known.</p>;
   const total = <p className='mb-4 font-display text-lg font-bold text-fg wrap-anywhere'>{m.teamA.name} <span className='tabular-nums'>{m.scoreA}</span>, {m.teamB.name} <span className='tabular-nums'>{m.scoreB}</span></p>;
-  const pictures = sent?.games.map(g => g.screenshots.length > 0 && <div key={g.game} className='mt-4'><h3 className='text-sm font-bold text-fg'>Map {g.game}</h3><Screenshots urls={g.screenshots} /></div>);
+  const pictures = sent && <div className='flex flex-wrap gap-x-6'>{sent.games.map(g => <div key={g.game} className='mt-4'><h3 className='text-sm font-bold text-fg'>Map {g.game}</h3><Screenshots urls={g.screenshots} /></div>)}</div>;
   if (room.final) return <>{total}<Games room={room} games={room.games} />{pictures}<p className='mt-4 text-muted'>This result is final.</p></>;
   if (sent && !editing) {
     const [own, other] = sent.teamId === m.teamA.id ? [m.teamA.name, m.teamB.name] : [m.teamB.name, m.teamA.name];
@@ -201,9 +201,9 @@ function Disputes({ room, reload, open, setOpen }: PartProps & { open: boolean; 
         <li key={d.id} className='py-4 first:pt-0'>
           <p className='flex flex-wrap items-center justify-between gap-2'><b className='text-fg'>{kindName(d.kind)}, {d.game ? `map ${d.game}` : 'the whole match'}</b><span className={`tag bg-raised ${isOpen(d) ? 'text-warn' : 'text-muted'}`}>{DECISION[d.status] ?? d.status}</span></p>
           <p className='mt-1 text-sm text-muted'>{d.teamName}, {formatDateTime(d.createdAt)}</p>
-          <p className='mt-2 whitespace-pre-line text-fg wrap-anywhere'>{d.reason}</p>
+          <p translate='no' className='mt-2 whitespace-pre-line text-fg wrap-anywhere'>{d.reason}</p>
           <Screenshots urls={d.screenshots} />
-          {d.resolution && <div className='mt-3 bg-raised p-3 text-fg wrap-anywhere'><b>Admin’s decision</b><p className='whitespace-pre-line'>{d.resolution}</p></div>}
+          {d.resolution && <div className='mt-3 bg-raised p-3 text-fg wrap-anywhere'><b>Admin’s decision</b><p translate='no' className='whitespace-pre-line'>{d.resolution}</p></div>}
         </li>
       ))}</ul>}
       {open && canRaise ? <DisputeForm room={room} reload={reload} onDone={() => setOpen(false)} /> : canRaise ? <>
