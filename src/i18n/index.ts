@@ -47,14 +47,14 @@ export function applyDirection() {
 }
 
 // These only take numbers. "Team {1}" is for "Team 2", not for a team called "Team Lagos".
-const NUMBERED = /^((Team|Player|Match|Round|Round of|Upcoming|Live|Results|Lobby|Place) \{1\}|\{1\} (of \{2\}|points|players|teams|maps?|titles?|wins?|kills?))$/;
+const NUMBERED = /^((Team|Player|Match|Round|Round of|Upcoming|Live|Results|Lobby|Place|Map|Won|Lost) \{1\}|\{1\} (of \{2\}|points|players|teams|maps?|titles?|wins?|kills?|votes?|matches|meetings|K\/D)|of \{1\}|Up \{1\} since last week)$/;
 
 function toPattern([key, to]: [string, string]): Pattern {
   const order: string[] = [];
   const source = key.split(/(\{\d\})/).map((part, i, all) => {
     if (i % 2 === 0) return part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     order.push(part);
-    if (NUMBERED.test(key)) return '([A-Z]?\\d[\\d.-]*)';
+    if (NUMBERED.test(key)) return '([A-Z]?\\d[\\d.–-]*)';
     // A value stuck to the word before it, as in "Password{1}", can be missing.
     return /[^\s(“]$/.test(all[i - 1]) ? '(.*?)' : '(.+?)';
   }).join('');
