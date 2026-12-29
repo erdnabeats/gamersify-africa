@@ -4,6 +4,8 @@ import { error, json, type AuthUser, type RouteContext } from '../lib/http';
 import { prisma } from '../lib/prisma-db';
 import { canRun, ORGANISER_ROLE } from '../lib/staff';
 import { storage } from '../lib/storage';
+import { managerOnly } from './pick-ban-routes';
+import { entryProblem } from './roster-rules';
 import { RULES_MAX } from './ruleset';
 import { inSeason, royalePoints, royaleRanking, type RankedTournament } from './royale-ranking';
 import { fillGroups, groupStandings, LOBBY_MAX, resultProblem, roundName, spreadGroups, structureProblem, type LobbyResult, type RoyaleRound } from './royale-rules';
@@ -35,6 +37,13 @@ const details = ({ id, name, date, status, teamCount, grouping, rounds, placemen
   groups: groups.map(({ id, round, number, teamIds }) => ({ id, round, number, teamIds })),
   lobbies: lobbies.map(({ id, groupId, round, number, startsAt, results }) => ({ id, groupId, round, number, startsAt, results })),
 });
+
+// Battle royales a team manager can enter or is playing in.
+async function openTo(teamId: string) {
+  const rows = await summaries({ status: { in: ['upcoming', 'ongoing'] } });
+  const mine = new Set((await prisma.royaleTeam.findMany({ where: { teamId }, select: { tournamentId: true } })).map(t => t.tournamentId));
+  return rows.map(t => ({ ...t, registered: mine.has(t.id) }));
+}
 
 async function summaries(where: Prisma.RoyaleTournamentWhereInput) {
   const rows = await prisma.royaleTournament.findMany({ where: { ...where, deletedAt: null }, orderBy: { createdAt: 'desc' }, include: { _count: { select: { teams: true } } } });
@@ -122,6 +131,32 @@ export function royaleRoutes({ staffOnly, audit }: Options): Record<string, any[
     'GET /api/public/royale/:id': [async ({ params }: RouteContext) => {
       const tournament = await prisma.royaleTournament.findFirst({ where: { id: params.id, deletedAt: null, status: { not: 'draft' } }, include });
       return tournament ? json({ tournament: details(tournament) }) : missing();
+    }],
+
+    'GET /api/manager/royale': [...managerOnly, async ({ user }: RouteContext) => json({ tournaments: await openTo(user!.teamId!) })],
+
+    'POST /api/manager/royale/:id/register': [...managerOnly, async ({ user, params }: RouteContext) => {
+      const team = await prisma.team.findFirst({ where: { id: user!.teamId!, deletedAt: null }, include: { players: { where: { deletedAt: null } } } });
+      if (!team) return error('Assigned team was not found.', 404);
+      if (team.status === 'banned') return error('Your team is banned, so it cannot enter.', 403);
+      const problem = entryProblem(team.players, 'battle-royale');
+      if (problem) return error(problem, 409);
+      const refused = await prisma.$transaction(async tx => {
+        await tx.$queryRaw`SELECT "id" FROM "codm_royale_tournaments" WHERE "id" = ${params.id} FOR UPDATE`;
+        const t = await tx.royaleTournament.findFirst({ where: { id: params.id, deletedAt: null, status: { not: 'draft' } }, include: { teams: true } });
+        if (!t) return missing();
+        if (t.teams.some(entry => entry.teamId === team.id)) return;
+        if (hasStarted(t)) return error('The groups are drawn, so no more teams can enter.', 409);
+        // A host may have typed this team's name before it had a page here.
+        const nameKey = team.name.trim().toLowerCase();
+        const typed = t.teams.find(entry => entry.nameKey === nameKey);
+        if (typed) await tx.royaleTeam.update({ where: { id: typed.id }, data: { teamId: team.id } });
+        else if (t.teams.length >= t.teamCount) return error('This tournament is full.', 409);
+        else await tx.royaleTeam.create({ data: { tournamentId: t.id, name: team.name, nameKey, teamId: team.id, position: Math.max(0, ...t.teams.map(entry => entry.position)) + 1 } });
+      }, { timeout: 15000 });
+      if (refused) return refused;
+      await audit(user, 'TEAM_MANAGER_REGISTER', 'battle_royale', params.id, team.id);
+      return json({ tournaments: await openTo(team.id) });
     }],
 
     'GET /api/admin/royale': [...hosts, async ({ user }: RouteContext) => json({ tournaments: await summaries(user!.role === ORGANISER_ROLE ? { organiserId: user!.userId } : {}) })],

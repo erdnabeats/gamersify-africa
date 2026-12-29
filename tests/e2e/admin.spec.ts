@@ -12,7 +12,7 @@ async function addTeam(page: Page, name: string, withLogo = false) {
   const people = page.getByLabel('In-game name');
   await expect(people).toHaveCount(5);
   for (let i = 0; i < 4; i++) await people.nth(i).fill(`${name} ${i}`);
-  await expect(page.getByText('Add 1 more player.')).toBeVisible();
+  await expect(page.getByText('Enough for Battle Royale. Multiplayer needs one more player.')).toBeVisible();
   await people.nth(4).fill(`${name} 4`);
   await expect(page.getByText('The roster is complete.')).toBeVisible();
   if (withLogo) {

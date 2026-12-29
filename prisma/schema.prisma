@@ -89,6 +89,9 @@ model Player {
   country            String?
   weaponRoles        String[]          @default([])
   uid                String            @default("")
+  // The phone or tablet they play on. Private, like the UID.
+  device             String            @default("")
+  deviceSerial       String            @default("")
   status             String            @default("active")
   photoPath          String?
   verificationStatus String            @default("unverified")
