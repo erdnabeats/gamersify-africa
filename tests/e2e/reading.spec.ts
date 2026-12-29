@@ -89,3 +89,15 @@ test('player numbers come from the result screenshots and count once the result 
   const { submission } = await send(mine, 'GET', `/api/manager/matches/${match.id}/room`);
   expect(await status(mine, 'PUT', `${readings}/1`, { screenshots: submission.paths[0], lines })).toBe(409);
 });
+
+test('an admin can try the reader on a picture', async ({ adminPage: admin, browser }) => {
+  const url = '/api/admin/read-screenshot';
+  expect((await (await browser.newContext()).request.post(url, { data: {} })).status()).toBe(401);
+  expect((await admin.request.post(url, { data: { contentType: 'text/html', base64: 'eA==' } })).status()).toBe(400);
+  const player = { side: 'left', name: 'KBR Zuma', score: 3985, kills: 31, deaths: 20, assists: 5, time: '01:47', damage: null, mvp: 'gold' };
+  await admin.route(`**${url}`, route => route.fulfill({ json: { isResult: true, mode: 'Hardpoint', map: 'COMBINE', leftScore: 250, rightScore: 170, players: [player] } }));
+  await admin.goto('/admin/matches');
+  await admin.getByLabel('Choose screenshots').setInputFiles({ name: 'end.png', mimeType: 'image/png', buffer: PIXEL });
+  const table = admin.getByRole('table', { name: 'Hardpoint COMBINE, 250 to 170' });
+  await expect(table.getByRole('row', { name: /KBR Zuma/ })).toContainText('31');
+});

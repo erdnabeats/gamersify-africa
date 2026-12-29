@@ -57,6 +57,7 @@ When a manager attaches the end screen of a map, the server asks Google's Gemini
 - It is off until `GEMINI_API_KEY` is set. Create the key in Google AI Studio, on the free plan, without adding billing.
 - The free plan has a daily limit. When it is used up, results can still be sent, only without player numbers.
 - On the free plan Google may use and look at the screenshots, and it may not be used for people in the UK, Switzerland or the European Economic Area, or on sites aimed at under 18s.
+- To check that it works, open **Matches** in the admin area and use **Try the screenshot reader**. It shows what is read from a picture and keeps nothing.
 - The models and the call are in `backend/lib/gemini.ts`. The question it is asked is in `backend/features/reading-routes.ts`.
 
 ## Search engines

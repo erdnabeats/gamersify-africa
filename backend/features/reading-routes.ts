@@ -1,4 +1,4 @@
-import { canRead, readPictures, ReadError } from '../lib/gemini';
+import { canRead, readPictures, ReadError, type Picture } from '../lib/gemini';
 import { error, json, type RouteContext } from '../lib/http';
 import { prisma } from '../lib/prisma-db';
 import { canRun, ORGANISER_ROLE } from '../lib/staff';
@@ -25,7 +25,18 @@ Two teams of five are side by side, each with its own table. The team on the lef
 - mvp: "gold" for the yellow MVP badge, "silver" for the white or blue one, otherwise "none".
 Copy each number exactly. Use null for one you cannot read; never guess.`;
 
+// Gives back a sentence when it does not work.
+async function look(pictures: Picture[]) {
+  try {
+    return await readPictures(PROMPT, pictures, seenSchema);
+  } catch (err) {
+    const busy = err instanceof ReadError && err.busy;
+    return busy ? 'The screenshot reader is busy or has reached its free limit. Try again later, or send the result without player numbers.' : 'The player numbers could not be read. Try again, or send the result without them.';
+  }
+}
+
 const TYPES: Record<string, string> = { jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp' };
+const OFF = 'Reading player numbers from screenshots is not switched on yet.';
 const NOT_YOURS = 'Match not found or not assigned to your team.';
 
 const find = (id: string) => prisma.match.findFirst({ where: { id, deletedAt: null, tournament: { deletedAt: null, status: { not: 'draft' } } }, include: { tournament: true, readings: true } });
@@ -93,6 +104,18 @@ export function readingRoutes({ staffOnly, rateLimit }: Options): Record<string,
       return match && canRun(user, match.tournament) ? json(await view(match)) : error('Match not found.', 404);
     }],
 
+    // Lets staff see what the reader makes of a picture, without a match. Nothing is kept.
+    'POST /api/admin/read-screenshot': [...staffOnly('Tournament Admin', 'Match Admin'), async ({ user, body }: RouteContext) => {
+      const mimeType = String(body?.contentType ?? '');
+      const content = String(body?.base64 ?? '');
+      if (!Object.values(TYPES).includes(mimeType) || !content) return error('A screenshot must be JPG, PNG or WebP.', 400);
+      if (content.length * 0.75 > 3 * 1024 * 1024) return error('A screenshot must be 3 MB or smaller.', 400);
+      if (!canRead()) return error(OFF, 503);
+      if (!rateLimit(`reading:${user!.userId}`, 30, 3600 * 1000)) return error('Too many screenshots. Try again in an hour.', 429);
+      const seen = await look([{ mimeType, data: Buffer.from(content, 'base64') }]);
+      return typeof seen === 'string' ? error(seen, 503) : json(seen);
+    }],
+
     // Reads the pictures of one map. Nothing is saved until the manager has looked at it.
     'POST /api/manager/matches/:id/readings/:game': [...managerOnly, async ({ user, params, body }: RouteContext) => {
       const match = await mine(user, params.id);
@@ -100,17 +123,12 @@ export function readingRoutes({ staffOnly, rateLimit }: Options): Record<string,
       const game = gameOf(params.game, match.bestOf);
       const paths = pathsOf(body?.screenshots, match.id, user!.teamId!);
       if (!game || !paths) return error('Attach the screenshots again.', 400);
-      if (!canRead()) return error('Reading player numbers from screenshots is not switched on yet.', 503);
+      if (!canRead()) return error(OFF, 503);
       if (!rateLimit(`reading:${user!.userId}`, 30, 3600 * 1000)) return error('Too many screenshots. Try again in an hour.', 429);
       const pictures = await Promise.all(paths.map(async path => ({ mimeType: TYPES[path.split('.').pop()!] ?? 'image/jpeg', data: await storage.bytes(path) })));
       if (!pictures.every((p): p is { mimeType: string; data: Buffer } => p.data !== null)) return error('Attach the screenshots again.', 400);
-      let seen;
-      try {
-        seen = await readPictures(PROMPT, pictures, seenSchema);
-      } catch (err) {
-        const busy = err instanceof ReadError && err.busy;
-        return error(busy ? 'The screenshot reader is busy or has reached its free limit. Try again later, or send the result without player numbers.' : 'The player numbers could not be read. Try again, or send the result without them.', 503);
-      }
+      const seen = await look(pictures);
+      if (typeof seen === 'string') return error(seen, 503);
       const teams = [match.teamAId, match.teamBId];
       const [roster, pickBan, past] = await Promise.all([
         rosterOf(teams), roomPickBan(match.id),
