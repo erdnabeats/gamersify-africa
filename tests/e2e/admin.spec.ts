@@ -8,6 +8,7 @@ const pixel = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQ
 async function addTeam(page: Page, name: string, withLogo = false) {
   await page.goto('/admin/teams/new');
   await page.getByLabel('Team name').fill(name);
+  await choose(page, 'Team country', 'Ghana');
   const people = page.getByLabel('In-game name');
   await expect(people).toHaveCount(5);
   for (let i = 0; i < 4; i++) await people.nth(i).fill(`${name} ${i}`);
@@ -96,6 +97,38 @@ test.describe('Admin area', () => {
     await page.getByLabel('Rules').fill('Best of five.');
     await page.getByRole('button', { name: 'Save page' }).click();
     await expect(page.getByText('Tournament page updated.')).toBeVisible();
+  });
+
+  test('a team keeps its country, region and weapon roles', async ({ adminPage: page }, info) => {
+    const name = `Gold ${stamp}${info.project.name[0]}`;
+    await page.request.post('/api/admin/tiers', { data: { name: `Gold tier ${stamp}${info.project.name[0]}`, maxTeams: 10 } });
+    await page.goto('/admin/teams/new');
+    await choose(page, 'Tier', { label: `Gold tier ${stamp}${info.project.name[0]} (0 of 10 teams)` });
+    await page.getByLabel('Team name').fill(name);
+    const [teamCountry, captainCountry] = [0, 1].map(i => page.getByRole('combobox', { name: 'Country' }).nth(i));
+    const region = page.getByRole('combobox', { name: 'Region' });
+    const pick = async (box: typeof region, country: string) => { await box.click(); await page.getByRole('listbox').locator(`[data-value="${country}"]`).click(); };
+    await pick(teamCountry, 'Cameroon');
+    await expect(region).toHaveAttribute('data-value', '');
+    await pick(teamCountry, 'Ghana');
+    await expect(region).toHaveAttribute('data-value', 'West Africa');
+    await pick(captainCountry, 'United Kingdom');
+    for (let i = 0; i < 5; i++) await page.getByLabel('In-game name').nth(i).fill(`${name} ${i}`);
+    const captain = page.getByRole('group', { name: `Weapon roles, ${name} 0` });
+    await captain.getByRole('button', { name: 'SMG' }).click();
+    await captain.getByRole('button', { name: 'Sniper' }).click();
+    await page.getByRole('button', { name: 'Create team' }).click();
+    await expect(page.getByText(`${name} saved.`)).toBeVisible();
+
+    await page.getByRole('link', { name: `Edit ${name}` }).click();
+    await expect(teamCountry).toHaveAttribute('data-value', 'Ghana');
+    await expect(captain.getByRole('button', { pressed: true })).toHaveText(['Sniper', 'SMG']);
+
+    const { teams } = await (await page.request.get('/api/public/teams')).json();
+    await page.goto(`/teams/${teams.find((t: { name: string }) => t.name === name).id}`);
+    await expect(page.getByText('Ghana, West Africa')).toBeVisible();
+    await expect(page.getByText('Captain, United Kingdom')).toBeVisible();
+    await expect(page.getByText('Sniper, SMG')).toBeVisible();
   });
 
   test('an owner approves a team manager, who can then sign in', async ({ adminPage: page, browser }, info) => {

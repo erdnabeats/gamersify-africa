@@ -1,3 +1,4 @@
+import { teamPlace } from '../lib/format';
 import { useEffect, useState } from 'react';
 import { locale } from '../i18n';
 import { Link } from '../lib/router';
@@ -61,7 +62,7 @@ export function Podium({ teams }: { teams: Team[] }) {
               <span className='mb-4 flex flex-col items-center gap-2 px-1 text-center'>
                 <TeamAvatar team={t} size={i ? 'h-14 w-14 sm:h-20 sm:w-20' : 'h-20 w-20 sm:h-28 sm:w-28'} />
                 <b className='line-clamp-2 text-sm leading-tight wrap-anywhere sm:text-xl'>{t.name}</b>
-                <span className='hidden text-sm text-muted sm:block'>{t.region || 'Africa'}</span>
+                <span className='hidden text-sm text-muted sm:block'>{teamPlace(t)}</span>
               </span>
               <span className='podium-step' style={{ background: splitColors(t.name, 160, 62) }}>
                 <span className='sr-only'>Rank </span><b className='font-display text-5xl leading-none font-black sm:text-8xl'>{i + 1}</b>

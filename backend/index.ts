@@ -16,6 +16,7 @@ import { featureRoutes } from './features/routes';
 import { emailBody, sendEmail } from './lib/email';
 import { canRun, isStaffRole, ORGANISER_ROLE, OWNER_ROLE, sectionsFor } from './lib/staff';
 import { newLink } from './features/staff-routes';
+import { COUNTRIES, readChoice, readWeaponRoles, REGIONS } from './features/team-options';
 
 // The owners. They can do everything, including choosing the other admins and their roles.
 const ADMIN_EMAILS = ['damiisaka@gmail.com', 'gamersifyaf@gmail.com'];
@@ -163,7 +164,8 @@ function validateRoster(roster: any[]) {
       role: p.role,
       photoPath: p.photoPath || '',
       photoUrl: p.photoUrl || '',
-      country: p.country || '',
+      country: readChoice(p.country, COUNTRIES, 'country'),
+      weaponRoles: readWeaponRoles(p.weaponRoles, p.role),
       status: p.status || 'active',
     };
   });
@@ -206,6 +208,7 @@ async function syncPlayersForTeam(team: any, rosterInput?: any[]) {
       realName: person.realName || '',
       role: person.role,
       country: person.country || '',
+      weaponRoles: person.weaponRoles,
       status: person.status || 'active',
       photoPath: person.photoPath || '',
       createdAt: match?.createdAt || now(),
@@ -1007,7 +1010,7 @@ export const handler = router({
       tierName: team.tierName,
       logoPath: team.logoPath || '',
       logoUrl: team.logoUrl || '',
-      region: b.region == null ? (team.region || '') : String(b.region).trim(),
+      region: team.region || '',
       status: team.status,
       socialLinks: b.socialLinks == null ? (team.socialLinks || {}) : b.socialLinks,
       points: team.points || 0,
@@ -1377,8 +1380,12 @@ export const handler = router({
   }
 
   let roster: any[];
+  let country = '';
+  let region = '';
 
   try {
+    country = readChoice(b.country, COUNTRIES, 'country');
+    region = readChoice(b.region, REGIONS, 'region');
     roster = validateRoster(b.roster || []);
   } catch (e) {
     return error(
@@ -1396,7 +1403,8 @@ export const handler = router({
     tierName: tier.name,
     logoPath: '',
     logoUrl: '',
-    region: b.region || '',
+    region,
+    country,
     status: TEAM_STATUSES.includes(b.status) ? b.status : 'active',
     socialLinks: b.socialLinks || {},
     points: 0,
@@ -1452,12 +1460,14 @@ export const handler = router({
     if (b.status != null && !TEAM_STATUSES.includes(b.status)) return error('Invalid team status.', 400);
 
     let roster: any[] | null = null;
-    if (Array.isArray(b.roster)) {
-      try {
-        roster = validateRoster(b.roster);
-      } catch (e) {
-        return error(e instanceof Error ? e.message : 'Invalid roster.', 400);
-      }
+    let country = team.country || '';
+    let region = team.region || '';
+    try {
+      if (b.country != null) country = readChoice(b.country, COUNTRIES, 'country');
+      if (b.region != null) region = readChoice(b.region, REGIONS, 'region');
+      if (Array.isArray(b.roster)) roster = validateRoster(b.roster);
+    } catch (e) {
+      return error(e instanceof Error ? e.message : 'Invalid roster.', 400);
     }
 
     // Only send real Prisma Team fields to the database.
@@ -1468,7 +1478,8 @@ export const handler = router({
       tierName: target.name,
       logoPath: b.logoPath == null ? team.logoPath : String(b.logoPath),
       logoUrl: b.logoUrl == null ? team.logoUrl : String(b.logoUrl),
-      region: b.region == null ? (team.region || '') : String(b.region).trim(),
+      region,
+      country,
       status: b.status == null ? team.status : String(b.status),
       socialLinks: b.socialLinks == null ? (team.socialLinks || {}) : b.socialLinks,
       points: b.points == null ? (team.points || 0) : Number(b.points),
@@ -2284,8 +2295,8 @@ export const handler = router({
       if (player.teamId) rosterCounts.set(player.teamId, (rosterCounts.get(player.teamId) || 0) + 1);
     }
     return json({ filename: 'codm-teams.csv', csv: csv([
-      ['Team', 'Tier', 'Region', 'Status', 'Points', 'Roster Count'],
-      ...teams.map(t => [t.name, t.tierName, t.region, t.status, t.points || 0, rosterCounts.get(t.id) || 0]),
+      ['Team', 'Tier', 'Country', 'Region', 'Status', 'Points', 'Roster Count'],
+      ...teams.map(t => [t.name, t.tierName, t.country, t.region, t.status, t.points || 0, rosterCounts.get(t.id) || 0]),
     ]) });
   }],
 

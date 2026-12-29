@@ -74,6 +74,7 @@ export function PlayerDetail({ id, teams }: { id: string; teams: Team[] }) {
             <p className='mt-2 text-muted'>
               {player.role}, {player.teamId ? <Link to={`/teams/${player.teamId}`} className='text-link'>{player.teamName || 'View team'}</Link> : 'free agent'}
             </p>
+            {!!player.weaponRoles?.length && <p className='label text-lg'>{player.weaponRoles.join(', ')}</p>}
             <p className='text-sm text-muted'>{[player.realName, player.country, `Player ID ${player.playerId}`].filter(Boolean).join(', ')}</p>
           </div>
         </div>

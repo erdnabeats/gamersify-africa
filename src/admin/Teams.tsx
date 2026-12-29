@@ -1,5 +1,7 @@
 import { confirm } from '../components/confirm';
 import { useState } from 'react';
+import { playsMatches, regionOf, REGIONS } from '../../backend/features/team-options';
+import { CountrySelect, WeaponRoles } from '../components/player-fields';
 import { Input, Select, Status, TeamAvatar } from '../components/ui';
 import { Nothing, plainButton, useLoad, Waiting } from '../features/ui';
 import { api } from '../lib/api';
@@ -31,7 +33,7 @@ function rosterProblem(roster: Member[]) {
 
 function TeamForm({ team, tiers }: { team: Team | null; tiers: Tier[] }) {
   const { teams, isOwner, run, fail, refresh } = useAdmin();
-  const { values, field } = useForm({ name: team?.name ?? '', tierId: team?.tierId ?? tiers[0]?.id ?? '', region: team?.region ?? 'Nigeria', status: team?.status ?? 'active' });
+  const { values, field, setValues } = useForm({ name: team?.name ?? '', tierId: team?.tierId ?? tiers[0]?.id ?? '', country: team?.country ?? '', region: team?.region ?? '', status: team?.status ?? 'active' });
   const [logo, setLogo] = useState<Picture | null>(null);
   const [roster, setRoster] = useState<Member[]>(() => (team ? team.roster.map(p => ({ ...p, key: nextKey++ })) : ['Captain', 'Player', 'Player', 'Player', 'Player'].map(blank)));
   const change = (key: number, values: Partial<Member>) => setRoster(all => all.map(p => (p.key === key ? { ...p, ...values } : p)));
@@ -74,7 +76,8 @@ function TeamForm({ team, tiers }: { team: Team | null; tiers: Tier[] }) {
         <div className={columns}>
           <Input label='Team name' required maxLength={60} {...field('name')} />
           <Select label='Tier' required options={tiers.map(t => [t.id, `${t.name} (${teams.filter(x => x.tierId === t.id).length} of ${t.maxTeams} teams)`])} {...field('tierId')} />
-          <Input label='Country or region' maxLength={60} {...field('region')} />
+          <CountrySelect label='Team country' required value={values.country} onChange={country => setValues(now => ({ ...now, country, region: regionOf(country) }))} />
+          <Select label='Region' hint='Filled in from the country where one fits. You can change it.' options={[['', 'No region'], ...REGIONS.map(x => [x, x] as [string, string])]} {...field('region')} />
           <Select label='Status' options={[['active', 'Active'], ['inactive', 'Not active'], ['banned', 'Banned']]} {...field('status')} />
         </div>
         <div>
@@ -93,8 +96,9 @@ function TeamForm({ team, tiers }: { team: Team | null; tiers: Tier[] }) {
                 <Input label='In-game name' maxLength={40} value={p.inGameName} onChange={inGameName => change(p.key, { inGameName })} />
                 <Select label='Role' value={p.role} onChange={role => change(p.key, { role })} options={roles} />
                 <Input label='Real name' maxLength={80} value={p.realName || ''} onChange={realName => change(p.key, { realName })} />
-                <Input label='Country' maxLength={60} value={p.country || ''} onChange={country => change(p.key, { country })} />
+                <CountrySelect anywhere value={p.country || ''} onChange={country => change(p.key, { country })} />
               </div>
+              {playsMatches(p.role) && <div className='mt-4'><WeaponRoles who={who} value={p.weaponRoles ?? []} onChange={weaponRoles => change(p.key, { weaponRoles })} /></div>}
             </li>
           );
         })}</ul>
@@ -142,7 +146,7 @@ export function Teams({ id }: { id: string }) {
   const tiers = data.tiers.filter(t => t.active);
   const team = teams.find(t => t.id === id);
   if (tiers.length && (id === 'new' || team)) return <TeamForm key={id} team={team ?? null} tiers={tiers} />;
-  const shown = teams.filter(t => includes(`${t.name} ${t.region || ''} ${t.tier}`, search)).sort((a, b) => a.name.localeCompare(b.name));
+  const shown = teams.filter(t => includes(`${t.name} ${t.country || ''} ${t.region || ''} ${t.tier}`, search)).sort((a, b) => a.name.localeCompare(b.name));
   const tierBlock = isOwner && <Tiers tiers={tiers} onSaved={() => { reload(); refresh(); }} />;
   return (
     <div className='space-y-6'>

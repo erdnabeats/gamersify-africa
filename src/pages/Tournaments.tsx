@@ -4,7 +4,7 @@ import { Countdown, TournamentPoster, Versus } from '../components/match-night';
 import { Facts, TournamentKinds } from '../components/page-parts';
 import { EmailUpdatesLink } from '../features/EmailUpdatesPage';
 import { api } from '../lib/api';
-import { formatDateTime, inPlayOrder, withTeamNames, withTier } from '../lib/format';
+import { formatDateTime, inPlayOrder, teamPlace, withTeamNames, withTier } from '../lib/format';
 import { Link } from '../lib/router';
 import type { Match, Team, Tournament, TournamentDetailData } from '../lib/types';
 
@@ -134,7 +134,7 @@ export function TournamentDetail({ id }: { id: string }) {
               {participants.map(t => (
                 <li key={t.id}>
                   <Link to={`/teams/${t.id}`} className='row-link grid-cols-[auto_minmax(0,1fr)_auto]'>
-                    <TeamAvatar team={t} /><b className='truncate'>{t.name}</b><span className='text-sm text-muted'>{t.region || 'Africa'}</span>
+                    <TeamAvatar team={t} /><b className='truncate'>{t.name}</b><span className='text-sm text-muted'>{teamPlace(t)}</span>
                   </Link>
                 </li>
               ))}
