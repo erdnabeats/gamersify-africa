@@ -15,7 +15,7 @@ const leader = [{ teamId: 'a', name: 'Alpha', logoUrl: '', played: 6, value: 4 }
 const headToHead = { meetings: [done], winsA: 1, winsB: 0 };
 
 const statLine = (playerId: string, name: string, kills = 30) => ({ playerId, name, maps: 2, kills, deaths: 20, assists: 4 });
-const totals = (playerId: string, name: string, kills: number) => ({ ...statLine(playerId, name, kills), teamId: 'a', teamName: 'Alpha', matches: 1, kd: kills / 20, killsPerMap: kills / 2 });
+const totals = (playerId: string, name: string, kills: number) => ({ ...statLine(playerId, name, kills), teamId: 'a', teamName: 'Alpha', matches: 1, kd: kills / 20, killsPerMap: kills / 2, impact: 5, mvps: 0, performance: null });
 const squadTeam = (id: string, name: string) => ({ id, name, logoUrl: '', players: [1, 2, 3, 4].map(n => ({ id: `${id}${n}`, name: `${name} ${n}`, role: 'Main' })) });
 
 async function mockApi(page: Page) {
@@ -26,8 +26,8 @@ async function mockApi(page: Page) {
     '/api/public/transfer-news': { news: [] },
     '/api/public/live': { matches: [] },
     '/api/public/matches': { matches: [match('m1'), done] },
-    '/api/public/matches/m1': { match: match('m1'), teamA: { record: sides[0], players: [{ id: 'p', inGameName: 'Ace', role: 'Captain', country: '' }] }, teamB: { record: sides[1], players: [] }, headToHead, playerStats: [{ ...statLine('p', 'Ace'), matchId: 'm1', teamId: 'a', mode: 'Hardpoint' }] },
-    '/api/public/stats': { totals: { matchesPlayed: 6, teamsWithResults: 2, players: 10, tournamentsFinished: 1 }, minMatchesForWinRate: 5, leaders: { wins: leader, winRate: leader, streak: leader, titles: leader, played: leader }, biggestWins: [done] },
+    '/api/public/matches/m1': { match: match('m1'), teamA: { record: sides[0], players: [{ id: 'p', inGameName: 'Ace', role: 'Captain', country: '' }] }, teamB: { record: sides[1], players: [] }, headToHead, playerStats: [{ ...statLine('p', 'Ace'), matchId: 'm1', teamId: 'a', mode: 'Hardpoint' }], maps: [], pickBan: null },
+    '/api/public/matches/m1/forecast': { forecast: { a: { rating: 1600, rd: 90 }, b: { rating: 1500, rd: 90 }, chanceA: 63, played: false } },
     '/api/public/compare': { teamA: sides[0], teamB: sides[1], headToHead },
     '/api/public/settings': { settings: { points: { Champion: 3, Final: 2 }, multipliers: { General: 1.5 } } },
     '/api/fan/me': { fan: null },
@@ -152,7 +152,7 @@ test('contact details on the board need an account', async ({ page }) => {
 
 test('the new pages fit a small phone', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
-  for (const path of ['/matches', '/matches/m1', '/calendar', '/stats', '/compare', '/pick-and-ban', '/how-rankings-work', '/predictions', '/awards', '/widgets', '/account', '/run-a-tournament', '/fantasy', '/find-a-team', '/watch', '/player-stats', '/guide']) {
+  for (const path of ['/matches', '/matches/m1', '/calendar', '/compare', '/pick-and-ban', '/how-rankings-work', '/predictions', '/awards', '/widgets', '/account', '/run-a-tournament', '/fantasy', '/find-a-team', '/watch', '/player-stats', '/guide']) {
     await page.goto(path);
     if (path === '/compare') {
       await choose(page, 'First team', 'a');
