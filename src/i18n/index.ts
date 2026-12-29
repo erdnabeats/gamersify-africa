@@ -32,7 +32,7 @@ export function preferredLanguage(saved: string | null, browser: readonly string
 }
 
 // The control rooms have their own wording that is only written in English.
-const onStaffPage = () => /\/(admin|referee)(\/|$)/.test(window.location.pathname);
+const onStaffPage = () => /\/admin(\/|$)/.test(window.location.pathname);
 export const pageLanguage = (): Language => (language === 'en' || onStaffPage() ? 'en' : language);
 
 // For dates. Arabic keeps the digits used everywhere else on the site.

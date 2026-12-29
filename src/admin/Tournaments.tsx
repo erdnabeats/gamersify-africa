@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { RulesetField } from '../components/ruleset';
 import { BackLink, Input, Select, Status, TeamAvatar, TextArea } from '../components/ui';
 import { Nothing, plainButton, primaryButton, useLoad, Waiting } from '../features/ui';
+import { LEAGUE, LEAGUE_MAX } from '../../backend/features/league';
 import { api } from '../lib/api';
 import { formatDateTime, toDateTimeInput } from '../lib/format';
 import { adminPath } from '../lib/navigation';
@@ -31,10 +32,11 @@ function SetupForm({ tournament: t }: { tournament: Tournament | null }) {
   const { run, refresh, isOrganiser } = useAdmin();
   const seasons = useLoad<{ seasons: { id: string; name: string }[] }>(isOrganiser ? null : '/api/admin/seasons');
   const info = useInfo(t);
-  const { values, field } = useForm({
+  const { values, field, setValues } = useForm({
     name: t?.name ?? '', type: t?.type ?? 'General', format: t?.format ?? 'Single Elimination', bracketSize: String(t?.bracketSize ?? 8), date: toDateTimeInput(t?.date), status: t?.status ?? 'registration',
     seeding: t?.seeding ?? 'random', seasonId: t?.seasonId ?? '', multiplier: t ? String(t.multiplier) : '',
   });
+  const league = values.format === LEAGUE;
   const save = async () => {
     const { multiplier, date, ...rest } = values;
     const body = { ...rest, ...info.values, bracketSize: Number(values.bracketSize), date: date ? new Date(date).toISOString() : null, ...(multiplier && { multiplier: Number(multiplier) }) };
@@ -48,9 +50,9 @@ function SetupForm({ tournament: t }: { tournament: Tournament | null }) {
       <div className={columns}>
         <Input label='Name' required maxLength={100} {...field('name')} />
         <Input label='Start, in your time zone' type='datetime-local' {...field('date')} />
-        <Select label='Stage' options={[['draft', 'Not open yet'], ['registration', 'Registration open'], ['check-in', 'Check-in open']]} hint='Play starts when you draw the bracket' {...field('status')} />
-        <Select label='Bracket size' options={['4', '8', '16', '32', '64'].map(n => [n, `${n} teams`])} {...field('bracketSize')} />
-        <Select label='Format' options={same(['Single Elimination', 'Double Elimination', ...(t?.format === 'Round Robin' ? ['Round Robin'] : [])])} {...field('format')} />
+        <Select label='Stage' options={[['draft', 'Not open yet'], ['registration', 'Registration open'], ['check-in', 'Check-in open']]} hint={league ? 'Play starts when you make the schedule' : 'Play starts when you draw the bracket'} {...field('status')} />
+        <Select label={league ? 'Places' : 'Bracket size'} options={['4', '8', '16', '32', '64'].filter(n => !league || Number(n) <= LEAGUE_MAX).map(n => [n, `${n} teams`])} {...field('bracketSize')} />
+        <Select label='Format' options={same(['Single Elimination', 'Double Elimination', LEAGUE])} hint={league ? `Every team plays every other team once, up to ${LEAGUE_MAX} teams` : undefined} {...field('format')} onChange={format => setValues(v => ({ ...v, format, bracketSize: format === LEAGUE && Number(v.bracketSize) > LEAGUE_MAX ? String(LEAGUE_MAX) : v.bracketSize }))} />
         <Select label='How teams are placed' options={[['random', 'Random draw'], ['ranking', 'By ranking points'], ...(['random', 'ranking'].includes(values.seeding) ? [] : [[values.seeding, 'In order of registration'] as [string, string]])]} {...field('seeding')} />
         <Select label='Who can enter' options={[['General', 'Every tier'], ['Tier 1 Only', 'Tier 1 only'], ['Tier 2 Only', 'Tier 2 only'], ['Invitational', 'Invitational'], ...(isOrganiser ? [] : [['Custom', 'Custom'] as [string, string]])]} {...field('type')} />
         {!isOrganiser && <Input label='Ranking points multiplier' type='number' min='0' step='any' required={Boolean(t)} hint={t ? undefined : 'Leave empty to use the one for this type'} {...field('multiplier')} />}
@@ -125,10 +127,13 @@ function Manage({ tournament: t }: { tournament: Tournament }) {
     if (result && then) navigate(then);
     refresh();
   };
+  const league = t.format === LEAGUE;
+  const games = count * (count - 1) / 2;
   const matches = adminPath('matches', t.id);
-  const next = t.status === 'ongoing' ? { title: 'Play is under way', text: 'Enter each result and the winners move through the bracket on their own.' + (ranked ? ' The final awards the ranking points.' : '') }
+  const next = t.status === 'ongoing' ? { title: 'Play is under way', text: league ? 'Enter each result and the table updates on its own. The tournament ends with the last result' + (ranked ? ', which awards the ranking points.' : '.') : 'Enter each result and the winners move through the bracket on their own.' + (ranked ? ' The final awards the ranking points.' : '') }
     : t.status === 'completed' ? { title: 'This tournament is finished', text: ranked ? 'Ranking points have been awarded.' : 'It gave no ranking points.' }
     : t.status === 'cancelled' ? { title: 'This tournament was cancelled', text: '' }
+    : league ? { title: count < 2 ? 'Register at least two teams' : 'Ready to make the schedule', text: count < 2 ? 'You can make the schedule after that.' : `${plural(count, 'team')} registered, so ${plural(games, 'match', 'matches')}. Making the schedule closes registration and starts play.` }
     : { title: count < 2 ? 'Register at least two teams' : 'Ready to draw the bracket', text: count < 2 ? 'You can draw the bracket after that.' : `${plural(count, 'team')} registered. Drawing the bracket closes registration and starts play.` };
   return (
     <div className='space-y-6'>
@@ -140,11 +145,11 @@ function Manage({ tournament: t }: { tournament: Tournament }) {
       </div>
       <Block title={next.title} text={next.text}>
         <div className='flex flex-wrap gap-2'>
-          {!hasStarted(t) && <button type='button' disabled={busy || count < 2} onClick={() => act(`Draw the bracket for ${plural(count, 'team')}? Registration closes and play starts.`, () => api.post(`/api/admin/tournaments/${t.id}/generate-bracket`), 'Bracket drawn.', matches)} className={primaryButton}>Draw the bracket</button>}
+          {!hasStarted(t) && <button type='button' disabled={busy || count < 2} onClick={() => act(`${league ? 'Make the schedule' : 'Draw the bracket'} for ${plural(count, 'team')}? Registration closes and play starts.`, () => api.post(`/api/admin/tournaments/${t.id}/generate-bracket`), league ? 'Schedule made.' : 'Bracket drawn.', matches)} className={primaryButton}>{league ? 'Make the schedule' : 'Draw the bracket'}</button>}
           {t.status === 'ongoing' && <Link to={matches} className='button'>Enter results</Link>}
           {t.status === 'completed' && <Link to={matches} className={plainButton}>See the results</Link>}
           <Link to={`/tournaments/${t.id}`} className={plainButton}>Public page</Link>
-          {t.status === 'ongoing' && <Button danger onClick={() => act('Reset this bracket? Every match and result in it is deleted, and registration opens again. This cannot be undone.', () => api.post(`/api/admin/tournaments/${t.id}/reset-bracket`), 'Bracket reset. Registration is open again.')}>Reset bracket</Button>}
+          {t.status === 'ongoing' && <Button danger onClick={() => act(`Reset this ${league ? 'schedule' : 'bracket'}? Every match and result in it is deleted, and registration opens again. This cannot be undone.`, () => api.post(`/api/admin/tournaments/${t.id}/reset-bracket`), `${league ? 'Schedule' : 'Bracket'} reset. Registration is open again.`)}>Reset {league ? 'schedule' : 'bracket'}</Button>}
         </div>
       </Block>
       {isOwner && t.organiserId && <RankingChoice tournament={t} />}

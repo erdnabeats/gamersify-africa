@@ -229,3 +229,8 @@ test.describe('Admin area', () => {
     await expect(page.getByRole('listitem').filter({ hasText: `Season ${id}` })).toContainText('2027');
   });
 });
+
+test('an owner can back up every table', async ({ adminPage: page }) => {
+  const saved = await page.request.post('/api/admin/backup/create');
+  expect(saved.ok(), await saved.text()).toBe(true);
+});

@@ -6,7 +6,6 @@
  "This account is not authorized as a Team Manager.": "Ce compte n'est pas autorisé comme responsable d'équipe.",
  "This account cannot open the admin area.": "Ce compte ne peut pas ouvrir l'espace d'administration.",
  "Sign-in failed.": "Échec de la connexion.",
- "Referee sign-in failed.": "Échec de la connexion de l'arbitre.",
  "If the account exists, a reset link has been sent.": "Si le compte existe, un lien de réinitialisation a été envoyé.",
  "Reset link generated for local development. {1}": "Lien de réinitialisation créé pour le développement local. {1}",
  "Could not request a password reset.": "Impossible de demander la réinitialisation du mot de passe.",
@@ -539,7 +538,6 @@
  "About us": "À propos",
  "Contact us": "Nous contacter",
  "Admin control room": "Espace admin",
- "Referee control room": "Espace arbitre",
  "Playing now": "En cours",
  "Next match": "Prochain match",
  "Last result": "Dernier résultat",
@@ -1410,5 +1408,9 @@
  "Best performance on one map": "Meilleure performance sur une carte",
  "Next to everyone else on the map, where 1.00 is average": "Par rapport à tous les autres sur la carte, où 1.00 est la moyenne",
  "Compare two CODM players": "Comparer deux joueurs CODM",
- "Their numbers for this team, best performance first": "Leurs chiffres dans cette équipe, meilleure performance d'abord"
+ "Their numbers for this team, best performance first": "Leurs chiffres dans cette équipe, meilleure performance d'abord",
+ "Schedule": "Calendrier",
+ "{1} schedule": "Calendrier : {1}",
+ "The schedule appears here once it has been made.": "Le calendrier apparaîtra ici une fois établi.",
+ "Every team plays every other team once. Most wins finishes first. Level teams are split by the matches between them, then by maps won and lost.": "Chaque équipe affronte toutes les autres une fois. L’équipe qui a le plus de victoires termine première. Les équipes à égalité sont départagées par leurs confrontations directes, puis par les cartes gagnées et perdues."
 }

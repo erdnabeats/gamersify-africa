@@ -112,9 +112,9 @@ export function PlayerAvatar({ player, size = 'h-10 w-10' }: { player: Person | 
 }
 
 // `note` adds a line under a match, such as its map scores.
-export function Bracket({ matches, note }: { matches: Match[]; note?: (match: Match) => ReactNode }) {
+export function Bracket({ matches, note, empty = 'The bracket appears here once it has been drawn.' }: { matches: Match[]; note?: (match: Match) => ReactNode; empty?: string }) {
   const [selected, setSelected] = useState('');
-  if (!matches.length) return <Empty text='The bracket appears here once it has been drawn.' />;
+  if (!matches.length) return <Empty text={empty} />;
   const groupMap = new Map<string, { bracket: string; round: number; name: string }>();
   matches.forEach(m => {
     const bracket = m.bracket || 'winners';

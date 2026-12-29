@@ -15,7 +15,7 @@ import type { Staff } from './admin/kit';
 import { FeaturePage, isFeaturePath, PickBanNotice, SiteSearch } from './features';
 import { Home } from './pages/Home';
 import { About, Contact, NotFound } from './pages/Info';
-import { RefereePortal, TeamManagerPortal, TeamManagerSignup } from './pages/Portals';
+import { TeamManagerPortal, TeamManagerSignup } from './pages/Portals';
 import { Production } from './pages/Production';
 import { Live } from './pages/Live';
 import { News } from './pages/News';
@@ -52,7 +52,6 @@ function App() {
   const [passwordResetConfirm, setPasswordResetConfirm] = useState('');
   const [managerSignupOpen, setManagerSignupOpen] = useState(false);
   const [adminMessage, setAdminMessage] = useState('');
-  const [refereeSignedIn, setRefereeSignedIn] = useState(false);
 
   useEffect(() => { localStorage.setItem('gamersify_theme', darkMode ? 'dark' : 'light'); document.documentElement.classList.toggle('light', !darkMode); document.documentElement.style.colorScheme = darkMode ? 'dark' : 'light'; document.querySelector('meta[name="theme-color"]')?.setAttribute('content', darkMode ? '#120538' : '#ffffff'); }, [darkMode]);
 
@@ -161,7 +160,6 @@ function App() {
     setLoginOpen(true);
   };
 
-  const signInReferee = async () => { setAdminMessage(''); try { await auth.signIn({ scope: 'openid email profile offline_access' }); await api.get('/api/referee/me'); setRefereeSignedIn(true); navigate('/referee'); } catch (e:any) { setAdminMessage(e?.message || 'Referee sign-in failed.'); } };
 
   const closeLogin = () => {
     setLoginOpen(false);
@@ -229,7 +227,6 @@ function App() {
     await auth.signOut();
     setStaff(null);
     setManagerSignedIn(false);
-    setRefereeSignedIn(false);
     navigate('/');
   };
 
@@ -251,7 +248,6 @@ function App() {
       case 'event-production': return <Production />;
       case 'about': return <About />;
       case 'contact': return <Contact />;
-      case 'referee': return <RefereePortal signedIn={refereeSignedIn} onSignIn={signInReferee} onSignOut={signOut} />;
       case 'manager': return authReady ? <TeamManagerPortal teams={teams} signedIn={managerSignedIn} onSignIn={signIn} onSignOut={signOut} onSignUp={() => setManagerSignupOpen(true)} /> : <Loading />;
       case 'admin': return !authReady ? <Loading /> : staff ? <AdminArea staff={staff} path={path} teams={teams} tournaments={tournaments} loading={publicLoading} refresh={loadPublic} onSignOut={signOut} /> : <AdminSignIn onSignIn={signIn} />;
       default: return <NotFound />;
@@ -264,7 +260,7 @@ function App() {
       <a href='#main' className='skip-link'>Skip to content</a>
       <SiteHeader path={path} dark={darkMode} onToggleTheme={() => setDarkMode(v => !v)} account={account} search={<SiteSearch onNavigate={navigate} />} />
 
-      {!['admin', 'manager', 'referee'].includes(section) && <ScoreStrip matches={liveMatches} />}
+      {!['admin', 'manager'].includes(section) && <ScoreStrip matches={liveMatches} />}
 
       <main id='main' tabIndex={-1} className='flex-1 outline-none'>
         {managerSignedIn && path !== '/pick-and-ban' && <PickBanNotice />}

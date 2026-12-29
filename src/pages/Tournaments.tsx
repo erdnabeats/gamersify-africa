@@ -5,6 +5,7 @@ import { Countdown, TournamentPoster, Versus } from '../components/match-night';
 import { Facts, TournamentKinds } from '../components/page-parts';
 import { RulesetLink, RulesetSection } from '../components/ruleset';
 import { EmailUpdatesLink } from '../features/EmailUpdatesPage';
+import { isLeague } from '../../backend/features/league';
 import { api } from '../lib/api';
 import { formatDateTime, inPlayOrder, teamPlace, withTeamNames, withTier } from '../lib/format';
 import { Link } from '../lib/router';
@@ -45,7 +46,7 @@ export function Tournaments({ tournaments, teams, loading }: { tournaments: Tour
       ) : loading ? <Loading text='Loading tournaments' /> : <Empty text={tournaments.length ? 'No tournaments at this stage.' : 'New tournaments are listed here when they are announced.'} />}
       {featured && matches.length > 0 && (
         <section className='mt-16'>
-          <SectionHead title={`${featured.name} bracket`} to={`/tournaments/${featured.id}`} action='Tournament page' />
+          <SectionHead title={isLeague(featured.format, matches) ? `${featured.name} schedule` : `${featured.name} bracket`} to={`/tournaments/${featured.id}`} action='Tournament page' />
           <Bracket matches={withTeamNames(matches, teams)} />
         </section>
       )}
@@ -72,6 +73,7 @@ export function TournamentDetail({ id }: { id: string }) {
   if (error) return <>{back}<Empty text={error} /></>;
   if (!data) return <>{back}<Loading text='Loading tournament' /></>;
   const { tournament, participants, matches, standings } = data;
+  const league = isLeague(tournament.format, matches);
   const live = matches.filter(m => ['live', 'ready', 'pending-result'].includes(m.status));
   const next = matches.filter(m => m.status === 'scheduled' && m.teamAId && m.teamBId);
   const shown = (live.length ? live : next).slice(0, 3);
@@ -107,8 +109,9 @@ export function TournamentDetail({ id }: { id: string }) {
       )}
 
       <section>
-        <SectionHead title='Bracket' />
-        <Bracket matches={matches} />
+        <SectionHead title={league ? 'Schedule' : 'Bracket'} />
+        {league && <p className='mb-4 max-w-[70ch] text-muted'>Every team plays every other team once. Most wins finishes first. Level teams are split by the matches between them, then by maps won and lost.</p>}
+        <Bracket matches={matches} empty={league ? 'The schedule appears here once it has been made.' : undefined} />
       </section>
 
       <TournamentNumbers id={id} />
@@ -119,14 +122,14 @@ export function TournamentDetail({ id }: { id: string }) {
           {standings.length ? (
             <div className='bg-panel p-2'>
               <table className='w-full'>
-                <thead className='text-sm text-muted'><tr><th className='w-10 p-3 text-start font-normal'><span className='sr-only'>Rank</span></th><th className='p-3 text-start font-normal'>Team</th><th className='p-3 text-end font-normal'>Won</th><th className='p-3 text-end font-normal'>Lost</th><th className='p-3 text-end font-normal'>Points</th></tr></thead>
+                <thead className='text-sm text-muted'><tr><th className='w-10 p-3 text-start font-normal'><span className='sr-only'>Rank</span></th><th className='p-3 text-start font-normal'>Team</th><th className='p-3 text-end font-normal'>Won</th><th className='p-3 text-end font-normal'>Lost</th><th className='p-3 text-end font-normal'>{league ? 'Maps' : 'Points'}</th></tr></thead>
                 <tbody>
                   {standings.map(r => (
                     <tr key={r.teamId}>
                       <td className='p-3 font-display text-lg font-bold tabular-nums text-muted'>{r.rank}</td>
                       <td className='w-full max-w-0 px-3'><Link to={`/teams/${r.teamId}`} className='block truncate py-3 font-semibold hover:underline'>{r.teamName}</Link></td>
                       <td className='p-3 text-end tabular-nums'>{r.wins}</td><td className='p-3 text-end tabular-nums'>{r.losses}</td>
-                      <td className='p-3 text-end font-display text-lg font-bold tabular-nums'>{r.points}</td>
+                      <td className='p-3 text-end font-display text-lg font-bold whitespace-nowrap tabular-nums'>{league ? `${r.mapsWon ?? 0}–${r.mapsLost ?? 0}` : r.points}</td>
                     </tr>
                   ))}
                 </tbody>
