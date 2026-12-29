@@ -3,7 +3,9 @@ import type { Prisma } from '@prisma/client';
 import { error, json, type AuthUser, type RouteContext } from '../lib/http';
 import { prisma } from '../lib/prisma-db';
 import { canRun, ORGANISER_ROLE } from '../lib/staff';
+import { storage } from '../lib/storage';
 import { RULES_MAX } from './ruleset';
+import { inSeason, royalePoints, royaleRanking, type RankedTournament } from './royale-ranking';
 import { fillGroups, groupStandings, LOBBY_MAX, resultProblem, roundName, spreadGroups, structureProblem, type LobbyResult, type RoyaleRound } from './royale-rules';
 
 type Options = {
@@ -28,15 +30,38 @@ const roundsOf = (t: { rounds: Prisma.JsonValue }) => t.rounds as unknown as Roy
 const resultsOf = (lobby: { results: Prisma.JsonValue }) => lobby.results as unknown as LobbyResult[];
 const hasStarted = (t: { status: string }) => ['ongoing', 'completed'].includes(t.status);
 
-const details = ({ id, name, date, status, teamCount, grouping, rounds, placementPoints, killPoints, currentRound, prizePool, rules, mapsModes, organiserName, teams, groups, lobbies }: Full) => ({
-  id, name, date, status, teamCount, grouping, rounds, placementPoints, killPoints, currentRound, prizePool, rules, mapsModes, organiserName, teams,
+const details = ({ id, name, date, status, teamCount, grouping, rounds, placementPoints, killPoints, currentRound, ranked, prizePool, rules, mapsModes, organiserName, teams, groups, lobbies }: Full) => ({
+  id, name, date, status, teamCount, grouping, rounds, placementPoints, killPoints, currentRound, ranked, prizePool, rules, mapsModes, organiserName, teams,
   groups: groups.map(({ id, round, number, teamIds }) => ({ id, round, number, teamIds })),
   lobbies: lobbies.map(({ id, groupId, round, number, startsAt, results }) => ({ id, groupId, round, number, startsAt, results })),
 });
 
 async function summaries(where: Prisma.RoyaleTournamentWhereInput) {
   const rows = await prisma.royaleTournament.findMany({ where: { ...where, deletedAt: null }, orderBy: { createdAt: 'desc' }, include: { _count: { select: { teams: true } } } });
-  return rows.map(({ id, name, date, status, teamCount, rounds, currentRound, organiserName, _count }) => ({ id, name, date, status, teamCount, rounds, currentRound, organiserName, entered: _count.teams }));
+  return rows.map(({ id, name, date, status, teamCount, rounds, currentRound, ranked, organiserName, _count }) => ({ id, name, date, status, teamCount, rounds, currentRound, ranked, organiserName, entered: _count.teams }));
+}
+
+// The tables for one tier and season. A player has the points of the team they are in now,
+// as in the multiplayer rankings.
+export async function royaleRankings(tier = '', seasonId = '') {
+  const [rows, allTeams, players, settings, season] = await Promise.all([
+    prisma.royaleTournament.findMany({ where: { deletedAt: null, status: 'completed', ranked: true }, include: { teams: true, groups: true, lobbies: true } }),
+    prisma.team.findMany({ where: { deletedAt: null, ...(tier && { tierName: tier }) } }),
+    prisma.player.findMany({ where: { deletedAt: null }, select: { id: true, inGameName: true, teamId: true } }),
+    prisma.setting.findFirst(),
+    seasonId ? prisma.season.findFirst({ where: { id: seasonId, deletedAt: null } }) : null,
+  ]);
+  const tournaments = rows
+    .map((t): RankedTournament => ({ ...t, date: (t.date ?? t.createdAt).toISOString(), lobbies: t.lobbies.map(l => ({ ...l, results: resultsOf(l) })) }))
+    .filter(t => !seasonId || (season && inSeason(t.date, season)));
+  const { teams, history } = royaleRanking(tournaments, allTeams.map(({ id, name, logoUrl, logoPath, region, country, tierName }) => ({ id, name, logoUrl, logoPath, region, country, tierName })), royalePoints(settings?.royalePoints));
+  const teamOf = new Map(teams.map((t, at) => [t.id, { ...t, at }]));
+  return {
+    teams: await Promise.all(teams.map(async ({ logoPath, ...t }) => (logoPath ? { ...t, logoUrl: (await storage.url([logoPath]))[0]?.url ?? '' } : t))),
+    players: players.flatMap(p => { const team = teamOf.get(p.teamId ?? ''); return team ? [{ ...p, teamName: team.name, points: team.points, at: team.at }] : []; })
+      .sort((a, b) => a.at - b.at || a.inGameName.localeCompare(b.inGameName)).map(({ at, ...p }) => p),
+    history,
+  };
 }
 
 // What visitors read. These can change at any time.
@@ -90,6 +115,8 @@ export function royaleRoutes({ staffOnly, audit }: Options): Record<string, any[
   };
 
   return {
+    'GET /api/public/rankings/battle-royale': [async ({ query }: RouteContext) => json(await royaleRankings(String(query.tier || ''), String(query.seasonId || '')))],
+
     'GET /api/public/royale': [async () => json({ tournaments: await summaries({ status: { not: 'draft' } }) })],
 
     'GET /api/public/royale/:id': [async ({ params }: RouteContext) => {
@@ -112,7 +139,7 @@ export function royaleRoutes({ staffOnly, audit }: Options): Record<string, any[
       if (organiser && await prisma.royaleTournament.count({ where: { organiserId: user!.userId, deletedAt: null, status: { not: 'completed' } } }) >= OPEN_LIMIT) {
         return error(`You can have ${OPEN_LIMIT} unfinished battle royale tournaments at a time. Finish or delete one first.`, 409);
       }
-      const tournament = await prisma.royaleTournament.create({ data: { ...page, ...setup, ...(organiser && { organiserId: user!.userId, organiserName: user!.name || 'Community organiser' }) }, include });
+      const tournament = await prisma.royaleTournament.create({ data: { ...page, ...setup, ...(organiser && { ranked: false, organiserId: user!.userId, organiserName: user!.name || 'Community organiser' }) }, include });
       await audit(user, 'CREATE', 'battle_royale', tournament.id, tournament.name);
       return json({ tournament: details(tournament) }, 201);
     }],
@@ -124,6 +151,12 @@ export function royaleRoutes({ staffOnly, audit }: Options): Record<string, any[
       if (problem) return error(problem, 400);
       if (setup && setup.teamCount < t.teams.length) return error(`${t.teams.length} teams have already entered. Remove some first, or allow more teams.`, 409);
       await tx.royaleTournament.update({ where: { id: t.id }, data: { ...page, ...setup } });
+    })],
+
+    // Only an owner decides what counts in the rankings. Works after the final too.
+    'PUT /api/admin/royale/:id/ranked': [...staffOnly(), ({ user, params, body }: RouteContext) => change(user, params.id, body.ranked ? 'RANKING_POINTS_ON' : 'RANKING_POINTS_OFF', async (tx, t) => {
+      if (typeof body.ranked !== 'boolean') return error('Choose whether this tournament gives ranking points.', 400);
+      await tx.royaleTournament.update({ where: { id: t.id }, data: { ranked: body.ranked } });
     })],
 
     'DELETE /api/admin/royale/:id': [...hosts, ({ user, params }: RouteContext) => change(user, params.id, 'DELETE', async (tx, t) => {

@@ -14,11 +14,11 @@ export type RoyaleLobby = { id: string; groupId: string; round: number; number: 
 export type Points = { placementPoints: number[]; killPoints: number };
 export type RoyaleTournament = Points & {
   id: string; name: string; date: string | null; status: 'draft' | 'upcoming' | 'ongoing' | 'completed';
-  teamCount: number; grouping: 'random' | 'order'; rounds: RoyaleRound[]; currentRound: number;
+  teamCount: number; grouping: 'random' | 'order'; rounds: RoyaleRound[]; currentRound: number; ranked: boolean;
   prizePool: string; rules: string; mapsModes: string; organiserName: string | null;
   teams: { id: string; name: string; teamId: string | null }[]; groups: RoyaleGroup[]; lobbies: RoyaleLobby[];
 };
-export type RoyaleSummary = Pick<RoyaleTournament, 'id' | 'name' | 'date' | 'status' | 'teamCount' | 'rounds' | 'currentRound' | 'organiserName'> & { entered: number };
+export type RoyaleSummary = Pick<RoyaleTournament, 'id' | 'name' | 'date' | 'status' | 'teamCount' | 'rounds' | 'currentRound' | 'ranked' | 'organiserName'> & { entered: number };
 export type RoyaleStanding = { teamId: string; rank: number; points: number; wins: number; kills: number; played: number };
 export type RoundPlan = { teams: number; sizes: number[]; lobbiesEach: number; through: number; problem: string };
 

@@ -5,7 +5,7 @@ test('a host runs a solo 1v1 knockout from entries to champion', async ({ adminP
   await sayYes(host);
   const name = `Solo Cup ${Date.now()}`;
 
-  await openSection(host, 'Solo 1v1');
+  await openSection(host, 'Solo tournaments');
   await host.getByRole('link', { name: 'New solo tournament' }).click();
   await host.getByLabel('Name', { exact: true }).fill(name);
   await host.getByLabel('Number of players').fill('2');
@@ -26,7 +26,7 @@ test('a host runs a solo 1v1 knockout from entries to champion', async ({ adminP
   // A visitor finds it full, until the host adds places.
   const visitor = await (await browser.newContext()).newPage();
   await visitor.goto('/tournaments');
-  await visitor.getByRole('navigation', { name: 'Kind of tournament' }).getByRole('link', { name: 'Solo 1v1' }).click();
+  await visitor.getByRole('navigation', { name: 'Game mode' }).getByRole('link', { name: 'Solo' }).click();
   await visitor.getByRole('link', { name: new RegExp(name) }).click();
   await expect(visitor.getByRole('heading', { name: 'Every place is taken' })).toBeVisible();
   await host.getByRole('button', { name: 'Add 8 places' }).click();

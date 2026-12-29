@@ -242,7 +242,7 @@ function App() {
     if (isFeaturePath(path)) return <FeaturePage path={path} isAdmin={isOwner} sections={staff?.sections ?? []} manager={authReady ? managerSignedIn : null} onSignIn={signIn} onNavigate={navigate} />;
     switch (section) {
       case 'live': return <Live />;
-      case 'rankings': return <Rankings tournaments={tournaments} />;
+      case 'rankings': return <Rankings path={path} tournaments={tournaments} />;
       case 'tournaments': return id ? <TournamentDetail id={id} /> : <Tournaments tournaments={tournaments} teams={teams} loading={publicLoading} />;
       case 'teams': return id ? <TeamDetail id={id} /> : <Teams teams={rankedTeams} loading={publicLoading} />;
       case 'players': return id ? <PlayerDetail id={id} teams={teams} /> : <Players />;

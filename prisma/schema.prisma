@@ -13,6 +13,8 @@ model Setting {
   tiers              Json
   multipliers        Json
   points             Json
+  // Battle royale points for each final place. Empty until an owner changes them.
+  royalePoints       Json?
   calculationVersion Int      @default(1)
   rankingTieBreakers Json
   maxPlayers         Int      @default(5)
@@ -965,6 +967,8 @@ model RoyaleTournament {
   killPoints      Float         @default(0)
   // 0 until the first groups are drawn.
   currentRound    Int           @default(0)
+  // Whether it counts in the battle royale rankings.
+  ranked          Boolean       @default(true)
   prizePool       String        @default("")
   rules           String        @default("")
   mapsModes       String        @default("")

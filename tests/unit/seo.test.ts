@@ -1,11 +1,10 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { moreNav, primaryNav } from '../../src/lib/navigation';
+import { publicPaths as paths } from '../../src/lib/navigation';
 import { headTags, isSearchable, pageSeo, publicUrl } from '../../src/lib/seo';
 
 const SITE = 'https://example.com/folder/';
-const paths = ['/', ...[...primaryNav, ...moreNav.flatMap(group => group.items)].map(item => item.path)];
 
 test('every page has its own title and description, short enough to be shown whole', () => {
   const pages = paths.map(path => pageSeo(path) ?? assert.fail(`${path} has nothing in seo.ts`));

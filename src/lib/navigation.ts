@@ -5,32 +5,46 @@ export type NavItem = { path: string; label: string };
 
 export const DISCORD_URL = 'https://discord.gg/tXsvH49BxR';
 
+// The three ways to play. The site, its menus and the admin area are all arranged by these.
+// Solo has no rankings.
+export type Mode = 'multiplayer' | 'solo' | 'royale';
+export const modes: { id: Mode; label: string; about: string; items: NavItem[] }[] = [
+  { id: 'multiplayer', label: 'Multiplayer', about: 'Team against team: tournaments, matches and rankings.', items: [
+    { path: '/tournaments', label: 'Tournaments' },
+    { path: '/matches', label: 'Matches' },
+    { path: '/rankings', label: 'Team rankings' },
+    { path: '/rankings/players', label: 'Player rankings' },
+  ] },
+  { id: 'solo', label: 'Solo', about: 'One player against one player, until one is left.', items: [
+    { path: '/solo', label: 'Tournaments' },
+  ] },
+  { id: 'royale', label: 'Battle Royale', about: 'Full lobbies, with points for every place and their own rankings.', items: [
+    { path: '/battle-royale', label: 'Tournaments' },
+    { path: '/rankings/battle-royale', label: 'Team rankings' },
+    { path: '/rankings/battle-royale/players', label: 'Player rankings' },
+  ] },
+];
+export const modeOf = (id: Mode) => modes.find(mode => mode.id === id)!;
+const modeGroup = (id: Mode) => ({ title: modeOf(id).label, items: modeOf(id).items });
+
 // Always visible in the desktop header.
 export const primaryNav: NavItem[] = [
-  { path: '/live', label: 'Live' },
-  { path: '/tournaments', label: 'Tournaments' },
+  ...modes.map(mode => ({ path: mode.items[0].path, label: mode.label })),
   { path: '/rankings', label: 'Rankings' },
   { path: '/teams', label: 'Teams' },
-  { path: '/players', label: 'Players' },
 ];
 
-// Behind "More" on desktop, and listed in full in the phone menu and footer.
+// Behind "More" on desktop, and the whole phone menu and footer. It has every page.
 export const moreNav: { title: string; items: NavItem[] }[] = [
-  { title: 'Join in', items: [
-    { path: '/predictions', label: 'Predictions' },
-    { path: '/brackets', label: 'Whole brackets' },
-    { path: '/guess-the-player', label: 'Guess the player' },
-    { path: '/fantasy', label: 'Fantasy' },
-    { path: '/awards', label: 'Awards' },
-    { path: '/find-a-team', label: 'Find a team' },
-    { path: '/guide', label: 'Guides' },
-    { path: '/account', label: 'Fan account' },
-    { path: '/email-updates', label: 'Email updates' },
+  modeGroup('multiplayer'),
+  modeGroup('solo'),
+  modeGroup('royale'),
+  { title: 'Compete', items: [
+    { path: '/live', label: 'Live' },
+    { path: '/teams', label: 'Teams' },
+    { path: '/players', label: 'Players' },
   ] },
   { title: 'Matches and stats', items: [
-    { path: '/matches', label: 'Matches' },
-    { path: '/solo', label: 'Solo 1v1' },
-    { path: '/battle-royale', label: 'Battle royale' },
     { path: '/watch', label: 'Watch' },
     { path: '/calendar', label: 'Calendar' },
     { path: '/stats', label: 'Stats' },
@@ -44,6 +58,17 @@ export const moreNav: { title: string; items: NavItem[] }[] = [
     { path: '/compare', label: 'Compare teams' },
     { path: '/how-rankings-work', label: 'How rankings work' },
   ] },
+  { title: 'Join in', items: [
+    { path: '/predictions', label: 'Predictions' },
+    { path: '/brackets', label: 'Whole brackets' },
+    { path: '/guess-the-player', label: 'Guess the player' },
+    { path: '/fantasy', label: 'Fantasy' },
+    { path: '/awards', label: 'Awards' },
+    { path: '/find-a-team', label: 'Find a team' },
+    { path: '/guide', label: 'Guides' },
+    { path: '/account', label: 'Fan account' },
+    { path: '/email-updates', label: 'Email updates' },
+  ] },
   { title: 'Gamersify', items: [
     { path: '/about', label: 'About us' },
     { path: '/news', label: 'Transfer news' },
@@ -56,23 +81,34 @@ export const moreNav: { title: string; items: NavItem[] }[] = [
   ] },
 ];
 
+const allItems = [...primaryNav, ...moreNav.flatMap(group => group.items)];
+// Every public page once. Some pages are in more than one menu.
+export const publicPaths = ['/', ...new Set(allItems.map(item => item.path))];
+
 // The admin menu. The server decides which sections each admin role can open.
 export const adminNav: { title: string; items: { id: AdminSection; label: string; about: string }[] }[] = [
   { title: '', items: [
     { id: 'overview', label: 'Overview', about: 'What needs doing now, and what is coming up.' },
   ] },
-  { title: 'Competition', items: [
-    { id: 'tournaments', label: 'Tournaments', about: 'Create events, register teams and draw brackets.' },
-    { id: 'solo', label: 'Solo 1v1', about: 'Knockouts between single players: places, maps, brackets and results.' },
-    { id: 'royale', label: 'Battle royale', about: 'Set the groups, lobbies and points, then enter each lobby.' },
+  { title: 'Multiplayer', items: [
+    { id: 'tournaments', label: 'Tournaments', about: 'Create team events, register teams and draw brackets.' },
     { id: 'matches', label: 'Matches', about: 'Enter results, and set match times and stream links.' },
     { id: 'disputes', label: 'Disputes', about: 'Problems that team managers have raised about a match.' },
-    { id: 'integrity', label: 'Integrity', about: 'Check teams and players, record sanctions and keep match evidence.' },
+  ] },
+  { title: 'Solo', items: [
+    { id: 'solo', label: 'Solo tournaments', about: 'Knockouts between single players: places, maps, brackets and results.' },
+  ] },
+  { title: 'Battle Royale', items: [
+    { id: 'royale', label: 'Battle Royale tournaments', about: 'Set the groups, lobbies and points, then enter each lobby.' },
+  ] },
+  { title: 'Rankings', items: [
+    { id: 'rankings', label: 'Rankings', about: 'Team and player rankings for Multiplayer and Battle Royale.' },
+    { id: 'settings', label: 'Ranking points', about: 'How many points each finish is worth, in Multiplayer and in Battle Royale.' },
     { id: 'seasons', label: 'Seasons', about: 'Group tournaments so rankings can be shown by season.' },
-    { id: 'settings', label: 'Ranking points', about: 'How many points each finish is worth.' },
   ] },
   { title: 'Teams and people', items: [
     { id: 'teams', label: 'Teams', about: 'Team profiles, rosters and tiers.' },
+    { id: 'integrity', label: 'Integrity', about: 'Check teams and players, record sanctions and keep match evidence.' },
     { id: 'managers', label: 'Team managers', about: 'Accounts that let a manager look after their own team.' },
     { id: 'organisers', label: 'Organisers', about: 'People from outside Gamersify who run their own tournaments here.' },
     { id: 'admins', label: 'Admins', about: 'Who can work in this admin area, and what they can do.' },
@@ -95,14 +131,16 @@ const otherTitles: NavItem[] = [
 
 export const isCurrent = (path: string, item: string) => path === item || path.startsWith(`${item}/`);
 
+// The ranking pages sit under each other, so a menu marks only the one that is open.
+export const isMenuCurrent = (path: string, item: string) => (item.startsWith('/rankings') ? path === item : isCurrent(path, item));
+
 export function pageTitle(path: string) {
   const adminItem = adminNav.flatMap(group => group.items).find(entry => entry.id !== 'overview' && isCurrent(path, adminPath(entry.id)));
   if (adminItem) return `${adminItem.label}, Admin | Gamersify`;
   const page = pageSeo(path);
   if (page) return page.title;
-  const items = [...primaryNav, ...moreNav.flatMap(group => group.items), ...otherTitles];
-  const item = items.find(entry => isCurrent(path, entry.path));
+  const item = [...allItems, ...otherTitles].find(entry => isCurrent(path, entry.path));
   return item ? `${item.label} | Gamersify` : pageSeo('/').title;
 }
 
-export const findPage = (path: string) => [...primaryNav, ...moreNav.flatMap(group => group.items)].find(item => item.path === path);
+export const findPage = (path: string) => allItems.find(item => item.path === path);

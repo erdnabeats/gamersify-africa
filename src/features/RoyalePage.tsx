@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { BackLink, Choices, Empty, Loading, PageHead, SectionHead, Status, TeamAvatar } from '../components/ui';
 import { TournamentPoster } from '../components/match-night';
-import { Facts, TournamentKinds } from '../components/page-parts';
+import { Facts, ModeNav } from '../components/page-parts';
 import { RulesetLink, RulesetSection } from '../components/ruleset';
 import { formatDateTime } from '../lib/format';
 import { Link } from '../lib/router';
@@ -16,8 +16,8 @@ export function RoyalePage() {
   const { data, failed, reload } = useLoad<{ tournaments: RoyaleSummary[] }>('/api/public/royale');
   return (
     <div>
-      <TournamentKinds current={PATH} />
-      <PageHead title='Battle royale' subtitle='Full lobbies, points for every place, and only the best teams go through.' />
+      <ModeNav mode='royale' path={PATH} />
+      <PageHead title='Battle Royale tournaments' subtitle='Full lobbies, points for every place, and only the best teams go through.' />
       {!data ? <Waiting failed={failed} onRetry={reload} /> : !data.tournaments.length ? <Empty text='Battle royale tournaments are listed here when they are announced.' /> : (
         <ul className='grid gap-4 md:grid-cols-2 xl:grid-cols-3'>{data.tournaments.map(t => (
           <li key={t.id} className='grid'>
@@ -134,7 +134,7 @@ export function RoyaleDetail({ id }: { id: string }) {
         <h1 className='mt-3 font-display text-4xl font-bold wrap-anywhere sm:text-5xl lg:text-6xl'>{t.name}</h1>
         <div className='mt-8'><Facts items={facts} /></div>
         {t.rules && <div className='mt-4'><RulesetLink text={t.rules} /></div>}
-        <p className='mt-4 max-w-[70ch] text-muted'>{t.organiserName && `This tournament is run by ${t.organiserName}, not by Gamersify. `}It gives no ranking points.</p>
+        <p className='mt-4 max-w-[70ch] text-muted'>{t.organiserName && `This tournament is run by ${t.organiserName}, not by Gamersify. `}{t.ranked ? (t.organiserName ? 'Gamersify has confirmed that it gives ranking points.' : 'Its final places earn Battle Royale ranking points.') : 'It gives no ranking points.'}</p>
         {winner && <div className='mt-8 flex items-center gap-5 bg-raised p-5 sm:p-7'><TeamAvatar team={{ id: winner.teamId ?? '', name: winner.name } as Team} large /><p className='min-w-0'><span className='block text-muted'>Winner</span><b className='block font-display text-2xl font-extrabold wrap-anywhere sm:text-4xl'>{winner.name}</b></p></div>}
       </div>
       {t.currentRound > 0 && <>

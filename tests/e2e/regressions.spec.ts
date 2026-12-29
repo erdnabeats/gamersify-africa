@@ -55,7 +55,7 @@ test('brackets show team names and readable dates', async ({ page }) => {
 
 test('a signed-in admin stays in the control room after a reload', async ({ page }) => {
   const user = { id: 'u', email: 'admin@example.test', role: 'Super Admin', sections: ['overview'] };
-  await mockApi(page, { '/api/auth/me': { user, authenticated: true }, '/api/admin/me': { user }, '/api/admin/dashboard': { counts: { teams: 2, tournaments: 1, matches: 1, openMatches: 1, tiers: 2 }, attention: {}, upcomingTournaments: [], recentActivity: [] } });
+  await mockApi(page, { '/api/auth/me': { user, authenticated: true }, '/api/admin/me': { user }, '/api/admin/dashboard': { counts: { teams: 2, tournaments: 1, matches: 1, openMatches: 1, tiers: 2, solo: 0, royale: 0 }, attention: {}, upcomingTournaments: [], openSolo: [], openRoyale: [], recentActivity: [] } });
   await page.goto('/');
   await page.locator('header').getByRole('button', { name: 'Admin', exact: true }).click();
   await page.reload();
@@ -73,8 +73,13 @@ test('header buttons fit on the screen', async ({ page }) => {
   await mockApi(page);
   await page.goto('/');
   const button = page.locator('header').getByRole('button', { name: 'Sign in' });
-  const box = (await button.boundingBox())!;
-  expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize()!.width);
+  // The menu is at its tightest where it first appears, and where the language choice joins it.
+  const { width, height } = page.viewportSize()!;
+  for (const size of width < 1024 ? [width] : [1024, 1180, 1280]) {
+    await page.setViewportSize({ width: size, height });
+    const box = (await button.boundingBox())!;
+    expect(box.x + box.width).toBeLessThanOrEqual(size);
+  }
 });
 
 test('pages keep their address, and the back button works', async ({ page }) => {
@@ -97,7 +102,7 @@ test('no page is wider than the screen', async ({ page }) => {
     '/api/public/players': { players: [] },
   });
   await page.setViewportSize({ width: 320, height: 640 });
-  for (const path of ['/', '/live', '/tournaments', '/rankings', '/teams', '/players', '/news', '/about', '/contact', '/manager', '/admin', '/become-an-admin']) {
+  for (const path of ['/', '/live', '/tournaments', '/matches', '/solo', '/battle-royale', '/rankings', '/rankings/players', '/rankings/battle-royale', '/how-rankings-work', '/teams', '/players', '/news', '/about', '/contact', '/manager', '/admin', '/become-an-admin']) {
     await page.goto(path);
     await expect(page.getByRole('heading').first()).toBeVisible();
     await page.waitForLoadState('networkidle');

@@ -2,7 +2,7 @@ import { confirm } from '../components/confirm';
 import { useState } from 'react';
 import { BackLink, Bracket, Choices, Empty, Input, Loading, PageHead, PlayerAvatar, SectionHead, Status } from '../components/ui';
 import { Countdown, TournamentPoster } from '../components/match-night';
-import { Facts, TournamentKinds } from '../components/page-parts';
+import { Facts, ModeNav } from '../components/page-parts';
 import { RulesetLink, RulesetSection } from '../components/ruleset';
 import { t as translate } from '../i18n';
 import { api } from '../lib/api';
@@ -22,8 +22,8 @@ export function SoloPage() {
   const shown = data?.tournaments.filter(t => stage === 'all' || t.status === stages[stage]) ?? [];
   return (
     <div>
-      <TournamentKinds current='/solo' />
-      <PageHead title='Solo 1v1' subtitle='One player against one player. Lose a match and you are out; win them all and you are champion.'>
+      <ModeNav mode='solo' path='/solo' />
+      <PageHead title='Solo tournaments' subtitle='One player against one player. Lose a match and you are out; win them all and you are champion.'>
         <Choices label='Stage' value={stage} onChange={setStage} options={[['all', 'All'], ['open', 'Open to enter'], ['playing', 'In progress'], ['finished', 'Finished']]} />
       </PageHead>
       {!data ? <Waiting failed={failed} onRetry={reload} /> : shown.length ? (
