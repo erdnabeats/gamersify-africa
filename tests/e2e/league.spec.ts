@@ -17,7 +17,7 @@ test('a Round Robin has every team meet once, and the last result awards the poi
 
   await page.goto('/admin/tournaments/new');
   await page.getByLabel('Name', { exact: true }).fill(`League ${id}`);
-  await choose(page, 'Format', { label: 'Round Robin' });
+  await choose(page, 'Format', { label: 'League only (round robin)' });
   await page.getByRole('button', { name: 'Create tournament' }).click();
   await expect(page).toHaveURL(/tournaments\/(?!new)[^/]+$/);
   const cup = page.url().split('/').pop()!;

@@ -11,7 +11,8 @@ const shape = (m: any): BracketMatch => ({
 });
 
 const shown = { deletedAt: null, status: { in: ['ongoing', 'completed'] } };
-const matches = { where: { deletedAt: null } };
+// Only the knockout can be called. Before it is drawn, there is nothing to pick.
+const matches = { where: { deletedAt: null, bracket: { notIn: ['group', 'swiss'] } } };
 
 export function bracketPickRoutes(rateLimit: RateLimit): Record<string, any[]> {
   const find = async (id: string) => {

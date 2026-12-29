@@ -1,5 +1,6 @@
 import argon2 from 'argon2';
 import crypto from 'node:crypto';
+import { Prisma } from '@prisma/client';
 import { router, json, error } from './lib/http';
 import {
   requireAuth,
@@ -22,6 +23,7 @@ import { banCheck, findSaved, readUid, uidProblem, withoutUid } from './features
 import { COUNTRIES, readChoice, readWeaponRoles, REGIONS } from './features/team-options';
 import { RULES_MAX } from './features/ruleset';
 import { isLeague, LEAGUE, LEAGUE_MAX, leagueFinished, leagueSchedule, leagueTable } from './features/league';
+import { drawGroups, firstRound, isFirstStage, knockoutOf, nextStep, readSetup, STAGED, teamsNeeded, type Stages } from './features/stages';
 
 // The owners. They can do everything, including choosing the other admins and their roles.
 const ADMIN_EMAILS = ['damiisaka@gmail.com', 'gamersifyaf@gmail.com'];
@@ -406,6 +408,10 @@ function makeDoubleBracket(tournamentId: string, ids: string[], size: number) {
   return winners.concat(losers, grand);
 }
 
+const knockoutRows = (tournamentId: string, places: string[], double: boolean) => (double
+  ? makeDoubleBracket(tournamentId, places, places.length)
+  : linkSingleBracket(makeSingleBracket(tournamentId, places, places.length)));
+
 async function roleAllowed(user: any, roles: string[]) {
   return roles.includes(user?.role);
 }
@@ -417,6 +423,7 @@ function assertTournamentEditable(tournament: any, role: string, fields: string[
   return error('This tournament is locked in its current lifecycle state. Super Admin can only change operational metadata after start.', 409);
 }
 
+const FORMATS = ['Single Elimination', 'Double Elimination', LEAGUE, ...STAGED];
 const LEAGUE_FULL = `A Round Robin can have up to ${LEAGUE_MAX} teams, because everyone plays everyone.`;
 const TEAM_STATUSES = ['active', 'inactive', 'banned'];
 const FINAL_MATCH_STATUSES = ['completed', 'forfeit', 'no-show', 'disqualified'];
@@ -439,7 +446,7 @@ function normalizeMatchStatus(value: unknown) {
 
 // What an organiser may set on their own tournament. Takes everything else out of `b`,
 // and gives back a problem with what is left.
-const ORGANISER_FIELDS = ['name', 'type', 'format', 'bracketSize', 'date', 'registrationDeadline', 'status', 'seeding', 'prizePool', 'rules', 'mapsModes'];
+const ORGANISER_FIELDS = ['name', 'type', 'format', 'bracketSize', 'date', 'registrationDeadline', 'status', 'seeding', 'prizePool', 'rules', 'mapsModes', 'stages'];
 const ORGANISER_OPEN_LIMIT = 3;
 function organiserChange(b: any) {
   for (const key of Object.keys(b)) if (!ORGANISER_FIELDS.includes(key)) delete b[key];
@@ -501,7 +508,7 @@ function placementsOf(tournament: any, matches: any[], teams: any[]) {
     const entered = teams.filter(t => (tournament.participants || []).includes(t.id));
     return Object.fromEntries(leagueTable(entered, matches).map(row => [row.teamId, ['Champion', 'Final'][row.rank - 1] || 'Participation'])) as Record<string, string>;
   }
-  const finished = matches.filter(m => !m.deletedAt && m.winnerId && FINAL_MATCH_STATUSES.includes(m.status));
+  const finished = knockoutOf(matches).filter(m => !m.deletedAt && m.winnerId && FINAL_MATCH_STATUSES.includes(m.status));
   const final = finished.find(m => m.matchKey === 'GF-2') || finished.find(m => m.matchKey === 'GF-1') || finished.find(m => !m.winnerTargetKey);
   const champion = final?.winnerId;
   const placement: Record<string, string> = {};
@@ -524,6 +531,47 @@ async function finishLeague(tournamentId: string, user: any) {
   const tournament = await getById<any>(TABLES.tournaments, tournamentId);
   const matches = (await listAll<any>(TABLES.matches)).filter(m => m.tournamentId === tournamentId && !m.deletedAt);
   if (tournament?.status === 'ongoing' && matches.some(m => m.bracket === 'league')) await finalizePoints(tournament, user);
+}
+
+// Matches that can no longer be drawn again: they are being played, or the managers have used their match room.
+async function begunMatches(matches: any[]) {
+  const ids = matches.map(m => m.id);
+  const [picked, sent] = await Promise.all([
+    prisma.pickBan.findMany({ where: { matchId: { in: ids } }, select: { matchId: true } }),
+    prisma.matchSubmission.findMany({ where: { matchId: { in: ids } }, select: { matchId: true } }),
+  ]);
+  const used = new Set([...picked, ...sent].map(x => x.matchId));
+  return (m: any) => used.has(m.id) || !['scheduled', 'check-in', 'locked', 'bye', 'cancelled'].includes(m.status);
+}
+const stageMatches = (tournamentId: string) => prisma.match.findMany({ where: { tournamentId, deletedAt: null } });
+
+// The knockout is drawn from the first stage, so those results are fixed once it has begun.
+async function firstStageProblem(match: any) {
+  if (!isFirstStage(match)) return '';
+  const knockout = knockoutOf(await stageMatches(match.tournamentId));
+  return knockout.some(await begunMatches(knockout)) ? 'The knockout has started from these results, so they can no longer change.' : '';
+}
+
+// After a first stage result: pairs the next Swiss round, or draws the knockout once every match is in.
+async function moveStage(tournamentId: string, user: any) {
+  const tournament = await getById<any>(TABLES.tournaments, tournamentId);
+  const stages = tournament?.stages as Stages | null;
+  if (!stages?.draw || tournament.status !== 'ongoing') return;
+  const matches = await stageMatches(tournamentId);
+  const step = nextStep(tournamentId, stages, matches, await begunMatches(matches));
+  if (!step) return;
+  const drawn = await prisma.$transaction(async tx => {
+    // Two results can come in at the same moment. Only one of them may draw.
+    const { count } = await tx.tournament.updateMany({ where: { id: tournamentId, bracketVersion: tournament.bracketVersion }, data: { bracketVersion: { increment: 1 } } });
+    if (!count) return false;
+    await tx.match.deleteMany({ where: { id: { in: step.remove.map(m => m.id!) } } });
+    if (step.rows) await tx.match.createMany({ data: step.rows });
+    if (step.places) await tx.match.createMany({ data: knockoutRows(tournamentId, step.places, stages.knockout === 'double') });
+    return true;
+  });
+  if (!drawn) return;
+  if (step.places) await settleByes(tournamentId);
+  await audit(user, step.places ? 'DRAW_KNOCKOUT' : step.rows ? 'DRAW_SWISS_ROUND' : 'UNDO_DRAW', 'tournament', tournamentId);
 }
 
 async function finalizePoints(tournament: any, user: any) {
@@ -559,6 +607,8 @@ async function saveResult(user: any, matchId: string, body: any) {
   if (winnerId && ![match.teamAId, match.teamBId].includes(winnerId)) return error('The winner must be one of the two teams.', 400);
   if (match.status === 'locked') return error('This match is locked until the bracket makes it active.', 409);
   if (['completed', 'forfeit', 'disqualified'].includes(status) && (!match.teamAId || !match.teamBId) && status !== 'no-show') return error('A finalized match requires two participating teams.', 409);
+  const fixed = await firstStageProblem(match);
+  if (fixed) return error(fixed, 409);
   const allowedMapModes = ['Hardpoint', 'Search and Destroy', 'Control'];
   const mapResults = Array.isArray(b.mapResults) ? b.mapResults.map((x: any) => ({ mode: String(x.mode), teamAWins: Math.max(0, Number(x.teamAWins || 0)), teamBWins: Math.max(0, Number(x.teamBWins || 0)) })).filter((x: any) => allowedMapModes.includes(x.mode) && (x.teamAWins + x.teamBWins) > 0) : (Array.isArray(match.mapResults) ? match.mapResults : []);
   if (mapResults.some((x: any) => x.teamAWins + x.teamBWins > 5)) return error('A map mode cannot contain more than 5 maps.', 400);
@@ -583,10 +633,11 @@ async function saveResult(user: any, matchId: string, body: any) {
       await db.update(TABLES.matches, [{ id: reset.id, record: resetRecord }]);
     }
   }
+  if (isFirstStage(match)) await moveStage(match.tournamentId, user);
   await audit(user, 'UPDATE_RESULT', 'match', match.id, b.reason || '');
   await notifySubscribers('tournament', match.tournamentId, { matchId: match.id, winnerId, status });
   // Double elimination ends at the grand final unless the losers-bracket team forces a reset.
-  const decided = match.matchKey === 'GF-1' ? winnerId === match.teamAId : Boolean(match.matchKey) && !match.winnerTargetKey;
+  const decided = match.matchKey === 'GF-1' ? winnerId === match.teamAId : Boolean(match.matchKey) && !match.winnerTargetKey && !isFirstStage(match);
   if (winnerId && decided) await finalizePoints(tournament, user);
   return json({ match: await getById<any>(TABLES.matches, match.id) });
 }
@@ -838,7 +889,8 @@ export const handler = router({
     const events = (await listAll<any>(TABLES.pointEvents)).filter(e => e.teamId === params.id);
     const tournaments = (await listAll<any>(TABLES.tournaments)).filter(t => !t.deletedAt && (t.participants || []).includes(params.id));
     const allMatches = await listAll<any>(TABLES.matches);
-    const finishIn = (t: any) => placementsOf(t, allMatches.filter(m => m.tournamentId === t.id))[params.id];
+    const allTeams = await listAll<any>(TABLES.teams);
+    const finishIn = (t: any) => placementsOf(t, allMatches.filter(m => m.tournamentId === t.id), allTeams)[params.id];
     const matches = allMatches.filter(m => !m.deletedAt && (m.teamAId === params.id || m.teamBId === params.id));
     const completed = matches.filter(m => ['completed', 'forfeit', 'no-show', 'disqualified'].includes(m.status));
     const wins = completed.filter(m => m.winnerId === params.id).length;
@@ -897,15 +949,18 @@ export const handler = router({
     const completed = matches.filter(m => ['completed', 'forfeit', 'no-show', 'disqualified'].includes(m.status));
     const finishes: Record<string, string> = tournament.status === 'completed' ? placementsOf(tournament, matches, participants) : {};
     const table = isLeague(tournament.format, matches) ? new Map(leagueTable(participants, matches).map(row => [row.teamId, row])) : null;
+    // After a first stage, how far a team got in the knockout says more than how many matches it won.
+    const reached = ({ teamId, placement }: any) => (placement === 'Champion' ? 1000 : placement === 'Final' ? 999
+      : Math.max(-1, ...knockoutOf(completed).filter(m => m.winnerId !== teamId && [m.teamAId, m.teamBId].includes(teamId)).map(m => (m.bracket === 'losers' ? 100 : 0) + m.round)));
     const standings = participants.map((team: any) => {
       const played = completed.filter(m => m.teamAId === team.id || m.teamBId === team.id);
       const wins = played.filter(m => m.winnerId === team.id).length;
       const losses = played.filter(m => m.winnerId && m.winnerId !== team.id).length;
       const event = events.find(e => e.teamId === team.id);
-      const lastLoss = played.filter(m => m.winnerId && m.winnerId !== team.id).sort((a,b) => Number(b.round || 0) - Number(a.round || 0))[0];
+      const lastLoss = knockoutOf(played).filter(m => m.winnerId && m.winnerId !== team.id).sort((a,b) => Number(b.round || 0) - Number(a.round || 0))[0];
       const placement = event?.placement || finishes[team.id] || (lastLoss && !table ? lastLoss.roundName : (played.length ? 'In progress' : 'Registered'));
       return { teamId: team.id, teamName: team.name, logoUrl: team.logoUrl || '', tier: team.tierName || team.tier || '', played: played.length, wins, losses, points: Number(event?.points || 0), placement, ...(table && { mapsWon: table.get(team.id)!.mapsWon, mapsLost: table.get(team.id)!.mapsLost }) };
-    }).sort((a,b) => table ? table.get(a.teamId)!.rank - table.get(b.teamId)!.rank : b.points - a.points || b.wins - a.wins || a.losses - b.losses || a.teamName.localeCompare(b.teamName));
+    }).sort((a,b) => (tournament.stages ? reached(b) - reached(a) : 0) || (table ? table.get(a.teamId)!.rank - table.get(b.teamId)!.rank : b.points - a.points || b.wins - a.wins || a.losses - b.losses || a.teamName.localeCompare(b.teamName)));
     const placements = standings.map((row, index) => ({ rank: index + 1, ...row }));
     const publicParticipants = await freshTeams(participants);
     return json({
@@ -1812,8 +1867,10 @@ export const handler = router({
     const format = b.format || 'Single Elimination';
     const size = Number(b.bracketSize || 16);
     if (![4, 8, 16, 32, 64].includes(size)) return error('Bracket size must be 4, 8, 16, 32 or 64.', 400);
-    if (!['Single Elimination', 'Double Elimination', 'Round Robin'].includes(format)) return error('Unsupported format.', 400);
+    if (!FORMATS.includes(format)) return error('Unsupported format.', 400);
     if (format === LEAGUE && size > LEAGUE_MAX) return error(LEAGUE_FULL, 400);
+    const stages = STAGED.includes(format) ? readSetup(format, b.stages, size) : null;
+    if (typeof stages === 'string') return error(stages, 400);
     const name = String(b.name || '').trim();
     if (!name) return error('Tournament name is required.', 400);
     const organiser = user?.role === ORGANISER_ROLE;
@@ -1825,7 +1882,7 @@ export const handler = router({
     const date = parseDate(b.date), registrationDeadline = parseDate(b.registrationDeadline);
     if (date === undefined || registrationDeadline === undefined) return error('Enter a valid date.', 400);
     const [id] = await db.add(TABLES.tournaments, [{
-      name, type, format, bracketSize: size,
+      name, type, format, bracketSize: size, ...(stages && { stages }),
       date, timezone: b.timezone || 'Africa/Lagos',
       registrationDeadline, checkInWindow: b.checkInWindow || '',
       maxTeams: Number((!organiser && b.maxTeams) || size), status: b.status || 'draft',
@@ -1855,8 +1912,7 @@ export const handler = router({
     const requestedFields = Object.keys(b);
     const lockError = assertTournamentEditable(tournament, user!.role!, requestedFields);
     if (lockError) return lockError;
-    const allowedFormats = ['Single Elimination', 'Double Elimination', 'Round Robin'];
-    if (b.format && !allowedFormats.includes(b.format)) return error('Unsupported format.', 400);
+    if (b.format && !FORMATS.includes(b.format)) return error('Unsupported format.', 400);
     const dates: any = {};
     for (const key of ['date', 'registrationDeadline']) if (key in b) {
       dates[key] = parseDate(b[key]);
@@ -1865,6 +1921,13 @@ export const handler = router({
     const bracketSize = b.bracketSize ? Number(b.bracketSize) : tournament.bracketSize;
     if (![4, 8, 16, 32, 64].includes(bracketSize)) return error('Bracket size must be 4, 8, 16, 32 or 64.', 400);
     if ((b.format || tournament.format) === LEAGUE && bracketSize > LEAGUE_MAX && !['ongoing', 'completed'].includes(tournament.status)) return error(LEAGUE_FULL, 400);
+    delete b.stages;
+    if (!['ongoing', 'completed', 'cancelled'].includes(tournament.status)) {
+      const format = b.format || tournament.format;
+      const stages = STAGED.includes(format) ? readSetup(format, (body as any)?.stages ?? tournament.stages, bracketSize) : null;
+      if (typeof stages === 'string') return error(stages, 400);
+      b.stages = stages ?? Prisma.DbNull;
+    }
     if ((tournament.participants || []).length > bracketSize) return error('More teams are registered than this bracket size allows. Remove some teams first.', 409);
     if ('name' in b && !String(b.name).trim()) return error('Tournament name is required.', 400);
     if ('seasonId' in b) b.seasonId = b.seasonId || null;
@@ -1952,16 +2015,19 @@ export const handler = router({
     if (tournament.seeding === 'random') seeded.sort(() => Math.random() - 0.5);
     const league = tournament.format === LEAGUE;
     if (league && seeded.length > LEAGUE_MAX) return error(LEAGUE_FULL, 409);
+    const setup = STAGED.includes(tournament.format) ? tournament.stages as Stages : null;
+    if (setup && seeded.length < teamsNeeded(setup)) return error(`This format needs at least ${teamsNeeded(setup)} teams, and ${seeded.length} are registered. Register more teams, or change the format details.`, 409);
+    const stages = setup && { ...setup, draw: drawGroups(seeded, setup.groups) };
     const existing = (await listAll<any>(TABLES.matches)).filter(m => m.tournamentId === tournament.id);
     if (existing.some(m => !m.deletedAt && FINAL_MATCH_STATUSES.includes(m.status))) return error('Results have already been entered. Reset the bracket first if you want to draw it again.', 409);
     if (existing.length) await db.delete(TABLES.matches, existing.map(m => m.id));
-    const rows = league ? leagueSchedule(tournament.id, seeded) : tournament.format === 'Double Elimination'
+    const rows = stages ? firstRound(tournament.id, stages) : league ? leagueSchedule(tournament.id, seeded) : tournament.format === 'Double Elimination'
       ? makeDoubleBracket(tournament.id, seeded, size)
       : linkSingleBracket(makeSingleBracket(tournament.id, seeded, size));
     // One insert: a big league has hundreds of matches.
     await prisma.match.createMany({ data: rows });
     await settleByes(tournament.id);
-    await db.update(TABLES.tournaments, [{ id: tournament.id, record: { ...tournament, status: 'ongoing', bracketGeneratedAt: now(), bracketVersion: Number(tournament.bracketVersion || 0) + 1 } }]);
+    await db.update(TABLES.tournaments, [{ id: tournament.id, record: { ...tournament, status: 'ongoing', ...(stages && { stages }), bracketGeneratedAt: now(), bracketVersion: Number(tournament.bracketVersion || 0) + 1 } }]);
     await audit(user, 'GENERATE_BRACKET', 'tournament', tournament.id);
     return json({ matches: (await listAll<any>(TABLES.matches)).filter(m => m.tournamentId === tournament.id) });
   }],
@@ -1975,9 +2041,12 @@ export const handler = router({
     if (!(await roleAllowed(user, ['Super Admin']))) return error(NOT_ALLOWED, 403);
     const match = await getById<any>(TABLES.matches, params.id);
     if (!match) return error('Match not found.', 404);
+    const fixed = await firstStageProblem(match);
+    if (fixed) return error(fixed, 409);
     await db.update(TABLES.matches, [{ id: match.id, record: { ...match, deletedAt: now(), status: 'cancelled' } }]);
     await audit(user, 'SOFT_DELETE', 'match', match.id);
     await finishLeague(match.tournamentId, user);
+    if (isFirstStage(match)) await moveStage(match.tournamentId, user);
     return json({ deleted: true });
   }],
 
@@ -2023,7 +2092,7 @@ export const handler = router({
     if (['completed', 'cancelled'].includes(tournament.status)) return error('Completed or cancelled tournaments cannot be reset.', 400);
     const matches = (await listAll<any>(TABLES.matches)).filter(m => m.tournamentId === tournament.id && !m.deletedAt);
     if (matches.length) await db.delete(TABLES.matches, matches.map(m => m.id));
-    await db.update(TABLES.tournaments, [{ id: tournament.id, record: { ...tournament, status: 'registration', bracketGeneratedAt: null, pointsFinalized: false } }]);
+    await db.update(TABLES.tournaments, [{ id: tournament.id, record: { ...tournament, status: 'registration', ...(tournament.stages && { stages: { ...tournament.stages, draw: undefined } }), bracketGeneratedAt: null, pointsFinalized: false } }]);
     await audit(user, 'RESET_BRACKET', 'tournament', tournament.id);
     return json({ reset: true });
   }],

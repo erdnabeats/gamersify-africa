@@ -15,6 +15,8 @@ test('translates whole phrases, and phrases with values in them', () => {
   assert.equal(t('Follow Lagos Lions'), 'Suivre Lagos Lions');
   assert.equal(t('This tournament is run by Lagos Crew, not by Gamersify.'), 'Ce tournoi est organisé par Lagos Crew, et non par Gamersify.');
   assert.equal(t('Best of 5'), 'Au meilleur des 5');
+  assert.equal(t('Group stage, Round 2'), 'Phase de groupes, tour 2');
+  assert.equal(t('Group B, Round 2'), 'Groupe B, Tour 2');
   assert.equal(t('Lagos Open, Semifinal'), 'Lagos Open, Demi-finale');
   assert.equal(t('Loading teams…'), 'Chargement des équipes…');
 });

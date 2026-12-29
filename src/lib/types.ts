@@ -1,3 +1,4 @@
+import type { Stages } from '../../backend/features/stages';
 import type { Pools } from '../../backend/features/pick-ban-rules';
 
 export type Player = { id: string; playerId: string; inGameName: string; realName?: string; photoUrl?: string; country?: string; weaponRoles?: string[]; role: string; status?: string; teamId?: string; teamName?: string; teamTier?: string; stats?: { matchesPlayed: number; wins: number; losses: number; winRate: number; tournamentsPlayed: number } };
@@ -41,6 +42,8 @@ export type Tournament = {
   ranked?: boolean;
   // The maps for pick and ban. Empty when it is off.
   mapPools?: Pools | null;
+  // Set when groups, a league or Swiss rounds come before the knockout.
+  stages?: Stages | null;
 };
 export type Match = {
   id: string;

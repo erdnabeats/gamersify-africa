@@ -153,6 +153,8 @@ model Tournament {
   ranked               Boolean                  @default(true)
   // The maps teams pick and ban from, by mode. Empty when the tournament does not use pick and ban.
   mapPools             Json?
+  // Groups, league or Swiss before a knockout: how many go through, and the draw. Empty for the other formats.
+  stages               Json?
   createdAt            DateTime                 @default(now())
   updatedAt            DateTime                 @updatedAt
   deletedAt            DateTime?

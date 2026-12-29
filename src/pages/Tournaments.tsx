@@ -6,6 +6,8 @@ import { Facts, TournamentKinds } from '../components/page-parts';
 import { RulesetLink, RulesetSection } from '../components/ruleset';
 import { EmailUpdatesLink } from '../features/EmailUpdatesPage';
 import { isLeague } from '../../backend/features/league';
+import { knockoutOf } from '../../backend/features/stages';
+import { StagedTournament } from '../features/stages';
 import { api } from '../lib/api';
 import { formatDateTime, inPlayOrder, teamPlace, withTeamNames, withTier } from '../lib/format';
 import { Link } from '../lib/router';
@@ -46,8 +48,8 @@ export function Tournaments({ tournaments, teams, loading }: { tournaments: Tour
       ) : loading ? <Loading text='Loading tournaments' /> : <Empty text={tournaments.length ? 'No tournaments at this stage.' : 'New tournaments are listed here when they are announced.'} />}
       {featured && matches.length > 0 && (
         <section className='mt-16'>
-          <SectionHead title={isLeague(featured.format, matches) ? `${featured.name} schedule` : `${featured.name} bracket`} to={`/tournaments/${featured.id}`} action='Tournament page' />
-          <Bracket linked matches={withTeamNames(matches, teams)} />
+          <SectionHead title={isLeague(featured.format, matches) || !knockoutOf(matches).length ? `${featured.name} schedule` : `${featured.name} bracket`} to={`/tournaments/${featured.id}`} action='Tournament page' />
+          <Bracket linked matches={withTeamNames(knockoutOf(matches).length ? knockoutOf(matches) : matches, teams)} />
         </section>
       )}
     </div>
@@ -109,16 +111,17 @@ export function TournamentDetail({ id }: { id: string }) {
         </section>
       )}
 
-      <section>
+      {tournament.stages ? <StagedTournament stages={tournament.stages} matches={matches} participants={participants} places={tournament.bracketSize} /> : <section>
         <SectionHead title={league ? 'Schedule' : 'Bracket'} />
         {league && <p className='mb-4 max-w-[70ch] text-muted'>Every team plays every other team once. Most wins finishes first. Level teams are split by the matches between them, then by maps won and lost.</p>}
         <Bracket linked matches={matches} empty={league ? 'The schedule appears here once it has been made.' : undefined} />
-      </section>
+      </section>}
 
       <TournamentNumbers id={id} />
 
       <div className='grid gap-14 lg:grid-cols-2 lg:gap-12'>
-        <section>
+        {/* Until the end, the tables of the first stage say more. */}
+        {(!tournament.stages || tournament.status === 'completed') && <section>
           <SectionHead title='Standings' />
           {standings.length ? (
             <div className='bg-panel p-2'>
@@ -137,7 +140,7 @@ export function TournamentDetail({ id }: { id: string }) {
               </table>
             </div>
           ) : <Empty text='Standings appear after the first result.' />}
-        </section>
+        </section>}
         <section>
           <SectionHead title='Teams' />
           {participants.length ? (
