@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { DISPUTE_KINDS, gamesToPlay, MAX_MESSAGE, MAX_REASON, modesFor, type Room } from '../../backend/features/match-room-rules';
+import { DISPUTE_KINDS, gamesToPlay, MAX_MAP_SCREENSHOTS, MAX_MESSAGE, MAX_REASON, modesFor, type Room } from '../../backend/features/match-room-rules';
 import { stateOf } from '../../backend/features/pick-ban-rules';
 import { MAP_SCORE_LIMITS } from '../../backend/features/player-rules';
 import { confirm } from '../components/confirm';
@@ -63,7 +63,7 @@ function Games({ room, games }: { room: Room; games: { game: number; mode: strin
   ))}</ol>;
 }
 
-type Line = { map: string; a: string; b: string };
+type Line = { map: string; a: string; b: string; shots: Shot[] };
 const number = (text: string) => (text.trim() === '' ? null : Number(text));
 
 function ScoreForm({ room, reload, onDone }: PartProps & { onDone: () => void }) {
@@ -74,18 +74,17 @@ function ScoreForm({ room, reload, onDone }: PartProps & { onDone: () => void })
   const picked = room.pickBan?.done ? stateOf(room.pickBan).games : [];
   const [lines, setLines] = useState<Line[]>(() => modes.map((_, i) => {
     const old = submission?.games[i];
-    return { map: old?.map ?? '', a: old ? String(old.scoreA) : '', b: old ? String(old.scoreB) : '' };
+    return { map: old?.map ?? '', a: old ? String(old.scoreA) : '', b: old ? String(old.scoreB) : '', shots: (submission?.paths[i] ?? []).map((path, n) => ({ path, url: old!.screenshots[n] })) };
   }));
-  const [shots, setShots] = useState<Shot[]>(() => (submission?.paths ?? []).map((path, i) => ({ path, url: submission!.screenshots[i] })));
-  const [uploading, setUploading] = useState(false);
+  const [uploads, setUploads] = useState(0);
   const scores = lines.map(l => ({ scoreA: number(l.a), scoreB: number(l.b) }));
   const count = gamesToPlay(m.bestOf, scores);
   const wins = (a: boolean) => scores.slice(0, count).filter(({ scoreA, scoreB }) => scoreA !== null && scoreB !== null && (a ? scoreA > scoreB : scoreB > scoreA)).length;
   const set = (i: number, change: Partial<Line>) => setLines(all => all.map((l, n) => (n === i ? { ...l, ...change } : l)));
   const save = async (event: FormEvent) => {
     event.preventDefault();
-    const games = lines.slice(0, count).map((l, i) => ({ map: l.map, ...scores[i] }));
-    if (await send(() => api.put(`/api/manager/matches/${m.id}/result`, { games, screenshots: shots.map(s => s.path) }))) onDone();
+    const games = lines.slice(0, count).map((l, i) => ({ map: l.map, ...scores[i], screenshots: l.shots.map(s => s.path) }));
+    if (await send(() => api.put(`/api/manager/matches/${m.id}/result`, { games }))) onDone();
   };
   return (
     <form onSubmit={save} className='space-y-6'>
@@ -101,15 +100,18 @@ function ScoreForm({ room, reload, onDone }: PartProps & { onDone: () => void })
                 <Input label={nameA} type='number' inputMode='numeric' min={0} max={limit} required value={lines[i].a} onChange={a => set(i, { a })} />
                 <Input label={nameB} type='number' inputMode='numeric' min={0} max={limit} required value={lines[i].b} onChange={b => set(i, { b })} />
               </div>
+              <div className='mt-4'>
+                <ScreenshotPicker matchId={m.id} shots={lines[i].shots} max={MAX_MAP_SCREENSHOTS} label='Add result screenshot' onChange={shots => set(i, { shots })} onBusy={on => setUploads(n => n + (on ? 1 : -1))} />
+                {!lines[i].shots.length && <p className='mt-2 text-sm text-muted'>The end screen of this map, with every player's numbers.</p>}
+              </div>
             </fieldset>
           </li>
         );
       })}</ol>
       <p className='bg-raised p-4 text-fg' aria-live='polite'><b className='tabular-nums'>{nameA} {wins(true)}, {nameB} {wins(false)}</b><br /><span className='text-sm text-muted'>Maps won, worked out from the scores above.</span></p>
-      <ScreenshotPicker matchId={m.id} shots={shots} onChange={setShots} onBusy={setUploading} />
       <div>
         <div className='flex flex-wrap gap-3'>
-          <button disabled={busy || uploading} aria-busy={busy} className={primaryButton}>{busy ? 'Sending…' : 'Send result'}</button>
+          <button disabled={busy || uploads > 0} aria-busy={busy} className={primaryButton}>{busy ? 'Sending…' : 'Send result'}</button>
           {submission && <button type='button' onClick={onDone} className={plainButton}>Cancel</button>}
         </div>
         <p className='mt-2 text-sm text-muted'>The other manager confirms it, and then it is final.</p>
@@ -126,7 +128,8 @@ function Result({ room, reload, onDispute }: PartProps & { onDispute: () => void
   const rules = <p className='mb-5 text-muted'>Highest score on one map: Hardpoint {MAP_SCORE_LIMITS.Hardpoint}, Search and Destroy {MAP_SCORE_LIMITS['Search and Destroy']}, Control {MAP_SCORE_LIMITS.Control}.</p>;
   if (!m.teamA || !m.teamB) return <p className='text-muted'>Results open once both teams are known.</p>;
   const total = <p className='mb-4 font-display text-lg font-bold text-fg wrap-anywhere'>{m.teamA.name} <span className='tabular-nums'>{m.scoreA}</span>, {m.teamB.name} <span className='tabular-nums'>{m.scoreB}</span></p>;
-  if (room.final) return <>{total}<Games room={room} games={room.games} /><p className='mt-4 text-muted'>This result is final.</p></>;
+  const pictures = sent?.games.map(g => g.screenshots.length > 0 && <div key={g.game} className='mt-4'><h3 className='text-sm font-bold text-fg'>Map {g.game}</h3><Screenshots urls={g.screenshots} /></div>);
+  if (room.final) return <>{total}<Games room={room} games={room.games} />{pictures}<p className='mt-4 text-muted'>This result is final.</p></>;
   if (sent && !editing) {
     const [own, other] = sent.teamId === m.teamA.id ? [m.teamA.name, m.teamB.name] : [m.teamB.name, m.teamA.name];
     const mine = sent.teamId === teamId;
@@ -139,7 +142,7 @@ function Result({ room, reload, onDispute }: PartProps & { onDispute: () => void
       <>
         {total}
         <Games room={room} games={sent.games} />
-        <Screenshots urls={sent.screenshots} />
+        {pictures}
         <p className='mt-4 text-fg'>{disputed ? 'An admin is looking at a dispute about this match. The score waits until they decide.' : mine ? `Waiting for ${other} to confirm your score.` : teamId ? `${own} sent this score. Is it right?` : `${own} sent this score. Waiting for ${other} to confirm it.`}</p>
         {!disputed && teamId && <div className='mt-4 flex flex-wrap gap-3'>
           {mine ? <button type='button' onClick={() => setEditing(true)} className={plainButton}>Change the score</button> : <>

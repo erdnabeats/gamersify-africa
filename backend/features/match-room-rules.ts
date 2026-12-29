@@ -5,7 +5,11 @@ import { MAP_SCORE_LIMITS } from './player-rules';
 export type GameScore = { game: number; mode: Mode; map: string; scoreA: number; scoreB: number };
 export type GamesRead = { games: GameScore[]; scoreA: number; scoreB: number };
 
+// A map as a manager sent it, with the storage paths of its result screenshots.
+export type SentGame = GameScore & { screenshots: string[] };
+
 export const MAX_SCREENSHOTS = 5;
+export const MAX_MAP_SCREENSHOTS = 3;
 export const MAX_MESSAGE = 500;
 export const MAX_REASON = 2000;
 
@@ -79,7 +83,8 @@ export type Room = {
   // The maps that count, once the result is final.
   games: { game: number; mode: string; map: string; scoreA: number; scoreB: number }[];
   // `paths` lets the team that sent it keep its screenshots when it changes the score.
-  submission: { teamId: string; games: GameScore[]; screenshots: string[]; paths: string[]; version: string } | null;
+  // `games` has links to the screenshots, `paths` has their names in storage, map by map.
+  submission: { teamId: string; games: SentGame[]; paths: string[][]; version: string } | null;
   disputes: RoomDispute[];
   messages: { id: string; teamId: string; body: string; createdAt: string }[];
 };

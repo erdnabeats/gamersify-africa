@@ -10,7 +10,6 @@ CREATE TABLE "codm_match_submissions" (
     "teamId" TEXT NOT NULL,
     "rivalId" TEXT NOT NULL,
     "games" JSONB NOT NULL,
-    "screenshots" TEXT[] DEFAULT ARRAY[]::TEXT[],
     "sentBy" TEXT NOT NULL,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" TIMESTAMP(3) NOT NULL,

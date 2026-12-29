@@ -287,9 +287,8 @@ model MatchSubmission {
   // Who sent it, and who they played. The match can get other teams if an earlier result is corrected.
   teamId      String
   rivalId     String
-  // [{ game, mode, map, scoreA, scoreB }], where A is the match's team A.
+  // [{ game, mode, map, scoreA, scoreB, screenshots }], where A is the match's team A.
   games       Json
-  screenshots String[] @default([])
   sentBy      String
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt

@@ -8,6 +8,11 @@ const stamp = Date.now().toString(36);
 // A real, tiny picture.
 const PIXEL = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
 
+async function upload(page: Page, matchId: string) {
+  const response = await page.request.post(`/api/manager/matches/${matchId}/screenshots`, { data: { contentType: 'image/png', base64: PIXEL.toString('base64') } });
+  return (await response.json()).path as string;
+}
+
 // Four teams with a manager each, drawn into a tournament.
 async function setUp(admin: Page, id: string, extra: object, pools: object | null) {
   const send = async (method: string, path: string, data: object = {}) => {
@@ -112,13 +117,24 @@ test('two managers run their match from the bracket: maps, chat, scores, a dispu
   await enter(1, 250, 180);
   // One map each, so a third is asked for.
   await enter(3, 3, 1);
-  await mine.getByLabel('Attach screenshots').setInputFiles({ name: 'score.png', mimeType: 'image/png', buffer: PIXEL });
-  await expect(mine.getByAltText('Screenshot 1')).toBeVisible();
+  const shoot = async (map: number) => {
+    const group = mine.getByRole('group', { name: new RegExp(`^Map ${map}:`) });
+    await group.getByLabel('Add result screenshot').setInputFiles({ name: 'score.png', mimeType: 'image/png', buffer: PIXEL });
+    await expect(group.getByAltText('Screenshot 1')).toBeVisible();
+  };
+  await shoot(1);
+  await shoot(2);
+  await mine.getByRole('button', { name: 'Send result' }).click();
+  await expect(mine.getByText('Add a screenshot of the result of map 3.')).toBeVisible();
+  await shoot(3);
   await mine.getByRole('button', { name: 'Send result' }).click();
   await expect(mine.getByText(/^Waiting for .* to confirm your score/)).toBeVisible();
-  const good = [{ scoreA: 250, scoreB: 1 }, { scoreA: 6, scoreB: 0 }];
+  await expect(rival.getByAltText('Screenshot 1')).toHaveCount(3);
+  const [one, two] = [await upload(mine, match.id), await upload(mine, match.id)];
+  const good = [{ scoreA: 250, scoreB: 1, screenshots: [one] }, { scoreA: 6, scoreB: 0, screenshots: [two] }];
   expect((await api(mine, 'PUT', 'result', { games: [good[0], { scoreA: 21, scoreB: 0 }] })).status()).toBe(400);
-  expect((await api(mine, 'PUT', 'result', { games: good, screenshots: ['backups/x.json'] })).status()).toBe(400);
+  expect((await api(mine, 'PUT', 'result', { games: [good[0], { ...good[1], screenshots: ['backups/x.json'] }] })).status()).toBe(400);
+  expect((await api(mine, 'PUT', 'result', { games: [good[0], { ...good[1], screenshots: [one] }] })).status()).toBe(400);
   expect((await api(rival, 'PUT', 'result', { games: good })).status()).toBe(409);
   expect((await api(mine, 'POST', 'confirm', {})).status()).toBe(403);
   expect((await api(rival, 'POST', 'confirm', { version: 'old' })).status()).toBe(409);
@@ -175,7 +191,7 @@ test('managers can finish a Round Robin by themselves', async ({ adminPage: admi
   expect(matches).toHaveLength(6);
   for (const m of matches) {
     const [a, b] = [managers.get(m.teamAId)!, managers.get(m.teamBId)!];
-    const sent = await a.request.put(`/api/manager/matches/${m.id}/result`, { data: { games: [{ scoreA: 250, scoreB: 100 }, { scoreA: 6, scoreB: 2 }] } });
+    const sent = await a.request.put(`/api/manager/matches/${m.id}/result`, { data: { games: [{ scoreA: 250, scoreB: 100, screenshots: [await upload(a, m.id)] }, { scoreA: 6, scoreB: 2, screenshots: [await upload(a, m.id)] }] } });
     expect(sent.ok(), await sent.text()).toBeTruthy();
     const { submission } = await (await b.request.get(`/api/manager/matches/${m.id}/room`)).json();
     const confirmed = await b.request.post(`/api/manager/matches/${m.id}/confirm`, { data: { version: submission.version } });

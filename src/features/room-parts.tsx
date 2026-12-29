@@ -13,7 +13,8 @@ export function Screenshots({ urls }: { urls: string[] }) {
   ))}</ul>;
 }
 
-const LONGEST = 1920;
+// Wide enough to keep the small numbers of an end screen readable.
+const LONGEST = 2400;
 
 // Phone screenshots can be several megabytes, so they are made smaller before they are sent.
 async function shrink(file: File) {
@@ -25,7 +26,7 @@ async function shrink(file: File) {
     const scale = Math.min(1, LONGEST / Math.max(image.width, image.height));
     const canvas = Object.assign(document.createElement('canvas'), { width: Math.round(image.width * scale), height: Math.round(image.height * scale) });
     canvas.getContext('2d')!.drawImage(image, 0, 0, canvas.width, canvas.height);
-    return { base64: canvas.toDataURL('image/jpeg', 0.85), contentType: 'image/jpeg' };
+    return { base64: canvas.toDataURL('image/jpeg', 0.9), contentType: 'image/jpeg' };
   } catch {
     throw new Error('This picture could not be opened. Choose a JPG, PNG or WebP picture.');
   } finally {
@@ -35,7 +36,7 @@ async function shrink(file: File) {
 
 export type Shot = { path: string; url: string };
 
-export function ScreenshotPicker({ matchId, shots, onChange, onBusy }: { matchId: string; shots: Shot[]; onChange: (shots: Shot[]) => void; onBusy: (busy: boolean) => void }) {
+export function ScreenshotPicker({ matchId, shots, onChange, onBusy, max = MAX_SCREENSHOTS, label = 'Attach screenshots' }: { max?: number; label?: string; matchId: string; shots: Shot[]; onChange: (shots: Shot[]) => void; onBusy: (busy: boolean) => void }) {
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState('');
   const add = async (files: File[]) => {
@@ -45,7 +46,7 @@ export function ScreenshotPicker({ matchId, shots, onChange, onBusy }: { matchId
     onBusy(true);
     let next = shots;
     try {
-      if (shots.length + files.length > MAX_SCREENSHOTS) throw new Error(`Attach up to ${MAX_SCREENSHOTS} screenshots.`);
+      if (shots.length + files.length > max) throw new Error(`Attach up to ${max} screenshots.`);
       for (const file of files) {
         next = [...next, (await api.post<Shot>(`/api/manager/matches/${matchId}/screenshots`, await shrink(file))).data];
         onChange(next);
@@ -64,9 +65,9 @@ export function ScreenshotPicker({ matchId, shots, onChange, onBusy }: { matchId
           <button type='button' aria-label={`Remove screenshot ${i + 1}`} disabled={busy} onClick={() => onChange(shots.filter(s => s !== shot))} className='absolute end-0 top-0 grid h-11 w-11 place-items-center bg-ink/80 text-fg'><CloseIcon size={16} /></button>
         </li>
       ))}</ul>}
-      {shots.length < MAX_SCREENSHOTS && (
+      {shots.length < max && (
         <label className={`button-quiet cursor-pointer has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent ${busy ? 'opacity-60' : ''}`}>
-          <CameraIcon size={18} /><span>{busy ? 'Uploading…' : 'Attach screenshots'}</span>
+          <CameraIcon size={18} /><span>{busy ? 'Uploading…' : label}</span>
           <input type='file' multiple disabled={busy} accept='image/jpeg,image/png,image/webp' className='sr-only' onChange={e => { add([...(e.target.files ?? [])]); e.target.value = ''; }} />
         </label>
       )}

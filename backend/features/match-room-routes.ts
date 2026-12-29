@@ -6,7 +6,7 @@ import { prisma } from '../lib/prisma-db';
 import { canRun, ORGANISER_ROLE } from '../lib/staff';
 import { storage } from '../lib/storage';
 import type { RateLimit } from './fan-auth';
-import { DISPUTE_KINDS, MAX_MESSAGE, MAX_REASON, MAX_SCREENSHOTS, modeTotals, readGames, type GameScore, type Room } from './match-room-rules';
+import { DISPUTE_KINDS, MAX_MAP_SCREENSHOTS, MAX_MESSAGE, MAX_REASON, MAX_SCREENSHOTS, modeTotals, readGames, type Room, type SentGame } from './match-room-rules';
 import { MANAGER, managerOnly, pickBanProblem, roomPickBan } from './pick-ban-routes';
 import { DEFAULT_POOLS, stateOf, type Pools } from './pick-ban-rules';
 
@@ -38,19 +38,26 @@ const nameIn = (m: Row, teamId: string) => (m.teamAId === teamId ? m.teamA : m.t
 
 export const screenshotLinks = async (paths: string[]) => (await storage.url(paths ?? [])).map(({ url }) => url);
 
+// The result screenshots a manager sent with each map, for anything that reads them.
+export async function mapScreenshots(matchId: string) {
+  const match = await find(matchId);
+  const sent = match && submissionOf(match);
+  return ((sent?.games ?? []) as unknown as SentGame[]).map(({ game, mode, map, screenshots }) => ({ game, mode, map, teamId: sent!.teamId, paths: screenshots }));
+}
+
 // Once a result is final, its map scores go public. Maps an admin already entered are kept.
 export async function publishGames(matchId: string, scoreA: number, scoreB: number) {
   const match = await find(matchId);
   const sent = match && submissionOf(match);
   if (!sent) return;
-  const games = sent.games as unknown as GameScore[];
+  const games = sent.games as unknown as SentGame[];
   const wins = (a: boolean) => games.filter(g => (g.scoreA > g.scoreB) === a).length;
   // The admin decided on another score, so the maps the manager sent are not what counted.
   if (wins(true) !== scoreA || wins(false) !== scoreB) {
     await prisma.matchMap.deleteMany({ where: { matchId, OR: games.map(({ game, mode, scoreA, scoreB }) => ({ number: game, mode, scoreA, scoreB })) } });
     return;
   }
-  await prisma.matchMap.createMany({ data: games.map(({ game, ...g }) => ({ ...g, matchId, number: game })), skipDuplicates: true });
+  await prisma.matchMap.createMany({ data: games.map(({ game, mode, map, scoreA, scoreB }) => ({ matchId, number: game, mode, map, scoreA, scoreB })), skipDuplicates: true });
 }
 
 // When the last dispute is settled, the score that was sent waits for confirmation again.
@@ -74,12 +81,12 @@ async function roomView(match: Row, teamId: string | null): Promise<Room> {
   const team = async (t: Row['teamA']) => t && { id: t.id, name: t.name, logoUrl: t.logoPath ? (await storage.url([t.logoPath]))[0]?.url ?? '' : t.logoUrl ?? '' };
   const sent = submissionOf(match);
   const final = FINAL.includes(match.status);
-  const [teamA, teamB, pickBan, maps, disputes, messages, screenshots] = await Promise.all([
+  const [teamA, teamB, pickBan, maps, disputes, messages, sentGames] = await Promise.all([
     team(match.teamA), team(match.teamB), roomPickBan(match.id),
     final ? prisma.matchMap.findMany({ where: { matchId: match.id }, orderBy: { number: 'asc' } }) : [],
     prisma.dispute.findMany({ where: { matchId: match.id, deletedAt: null, teamId: { in: [match.teamAId, match.teamBId].filter(id => id !== null) } }, orderBy: { createdAt: 'desc' } }),
     prisma.matchMessage.findMany({ where: { matchId: match.id }, orderBy: { createdAt: 'desc' }, take: 200 }),
-    screenshotLinks(sent?.screenshots ?? []),
+    Promise.all(((sent?.games ?? []) as unknown as SentGame[]).map(async g => ({ ...g, screenshots: await screenshotLinks(g.screenshots) }))),
   ]);
   return {
     teamId,
@@ -95,7 +102,7 @@ async function roomView(match: Row, teamId: string | null): Promise<Room> {
     ongoing: match.tournament.status === 'ongoing',
     canReport: match.tournament.status === 'ongoing' && PLAYABLE.includes(match.status) && Boolean(match.teamAId && match.teamBId),
     games: final ? maps.map(({ number, mode, map, scoreA, scoreB }) => ({ game: number, mode, map, scoreA, scoreB })) : [],
-    submission: sent && { teamId: sent.teamId, games: sent.games as unknown as GameScore[], screenshots, paths: sent.teamId === teamId ? sent.screenshots : [], version: sent.updatedAt.toISOString() },
+    submission: sent && { teamId: sent.teamId, games: sentGames, paths: sent.teamId === teamId ? (sent.games as unknown as SentGame[]).map(g => g.screenshots) : [], version: sent.updatedAt.toISOString() },
     disputes: await Promise.all(disputes.map(async d => ({
       id: d.id, teamId: d.teamId, teamName: nameIn(match, d.teamId), game: d.game, kind: d.kind, reason: d.reason, status: d.status, resolution: d.resolution ?? '',
       createdAt: d.createdAt.toISOString(), screenshots: await screenshotLinks(d.screenshots),
@@ -111,9 +118,9 @@ export function matchRoomRoutes({ staffOnly, audit, rateLimit, saveResult }: Opt
     return match && [match.teamAId, match.teamBId].includes(user!.teamId!) ? match : null;
   }
   // Only pictures this team uploaded for this match.
-  const readScreenshots = (value: unknown, matchId: string, teamId: string) => {
+  const readScreenshots = (value: unknown, matchId: string, teamId: string, most = MAX_SCREENSHOTS) => {
     const paths = [...new Set((Array.isArray(value) ? value : []).map(String))];
-    if (paths.length > MAX_SCREENSHOTS) return `Attach up to ${MAX_SCREENSHOTS} screenshots.`;
+    if (paths.length > most) return `Attach up to ${most} screenshots.`;
     return paths.every(p => p.startsWith(`matches/${matchId}/${teamId}/`) && !p.includes('..')) ? paths : 'Attach the screenshots again.';
   };
 
@@ -172,15 +179,22 @@ export function matchRoomRoutes({ staffOnly, audit, rateLimit, saveResult }: Opt
       if (old && old.teamId !== teamId) return error('The other team already sent a score. Confirm it, or raise a dispute.', 409);
       const read = readGames(body?.games, match.bestOf);
       if (typeof read === 'string') return error(read, 400);
-      const screenshots = readScreenshots(body?.screenshots, match.id, teamId);
-      if (typeof screenshots === 'string') return error(screenshots, 400);
+      // Every map comes with a picture of its end screen, which the player stats are read from.
+      const screenshots: string[][] = [];
+      for (const { game } of read.games) {
+        const paths = readScreenshots(body.games[game - 1].screenshots, match.id, teamId, MAX_MAP_SCREENSHOTS);
+        if (typeof paths === 'string') return error(paths, 400);
+        if (!paths.length) return error(`Add a screenshot of the result of map ${game}.`, 400);
+        screenshots.push(paths);
+      }
+      if (new Set(screenshots.flat()).size < screenshots.flat().length) return error('Each map needs its own screenshot.', 400);
       // The maps the teams picked are the maps they played.
       const pickBan = await roomPickBan(match.id);
       const picked = pickBan?.done ? stateOf(pickBan).games : [];
       const pools = (match.tournament.mapPools as unknown as Pools | null) ?? DEFAULT_POOLS;
-      const games = read.games.map(g => ({ ...g, map: picked.find(p => p.game === g.game)?.map ?? (pools[g.mode].includes(g.map) ? g.map : '') }));
+      const games: SentGame[] = read.games.map((g, i) => ({ ...g, screenshots: screenshots[i], map: picked.find(p => p.game === g.game)?.map ?? (pools[g.mode].includes(g.map) ? g.map : '') }));
 
-      const data = { teamId, rivalId: rival.id, games, screenshots, sentBy: user!.email ?? '' };
+      const data = { teamId, rivalId: rival.id, games, sentBy: user!.email ?? '' };
       if (match.submission && !old) await prisma.matchSubmission.deleteMany({ where: { id: match.submission.id } });
       const saved = old
         ? await prisma.matchSubmission.updateMany({ where: { id: old.id, teamId, updatedAt: old.updatedAt }, data }).then(r => r.count > 0)
@@ -208,7 +222,7 @@ export function matchRoomRoutes({ staffOnly, audit, rateLimit, saveResult }: Opt
       if (sent.teamId === user!.teamId) return error('The other team has to confirm the score you sent.', 403);
       if (body?.version !== sent.updatedAt.toISOString()) return error('The score has changed. Look at it again before you confirm.', 409);
       if (await prisma.dispute.count({ where: { matchId: match.id, deletedAt: null, status: { in: OPEN } } })) return error('An admin is looking at a dispute about this match.', 409);
-      const games = sent.games as unknown as GameScore[];
+      const games = sent.games as unknown as SentGame[];
       const read = readGames(games, match.bestOf);
       if (typeof read === 'string') return error(read, 409);
       return saveResult(user, match.id, { scoreA: read.scoreA, scoreB: read.scoreB, status: 'completed', mapResults: modeTotals(games), reason: 'Confirmed by both teams' });
