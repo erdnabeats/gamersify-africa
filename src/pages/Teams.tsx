@@ -6,7 +6,7 @@ import { TeamStats } from '../features';
 import { FollowButton, isFinished, MatchRow, useLoad } from '../features/ui';
 import type { PublicMatch } from '../features/types';
 import { api } from '../lib/api';
-import { formatDateTime, withTier } from '../lib/format';
+import { formatDateTime, teamPlace, withTier } from '../lib/format';
 import { splitColors } from '../lib/team-colors';
 import { Link, navigate } from '../lib/router';
 import type { Team, TeamDetailData } from '../lib/types';
@@ -18,7 +18,7 @@ export function Teams({ teams, loading }: { teams: Team[]; loading: boolean }) {
   const tiers = Array.from(new Set(teams.map(t => t.tier))).sort();
   const term = search.trim().toLowerCase();
   const visible = teams.filter(t => (tier === 'All' || t.tier === tier)
-    && (!term || [t.name, t.region, ...(t.roster || []).map(p => p.inGameName)].some(text => text?.toLowerCase().includes(term))));
+    && (!term || [t.name, t.country, t.region, ...(t.roster || []).map(p => p.inGameName)].some(text => text?.toLowerCase().includes(term))));
 
   return (
     <div>
@@ -36,7 +36,7 @@ export function Teams({ teams, loading }: { teams: Team[]; loading: boolean }) {
                 <Link to={`/teams/${t.id}`} className='flex flex-1 items-center gap-5 p-5 -outline-offset-4! sm:flex-col sm:justify-center sm:pt-10 sm:text-center'>
                   <TeamAvatar team={t} size='h-20 w-20 sm:h-36 sm:w-36' />
                   <span className='min-w-0'>
-                    <span className='label block text-lg leading-tight'>{t.region || 'Africa'}</span>
+                    <span className='label block text-lg leading-tight'>{teamPlace(t)}</span>
                     <b className='block font-display text-xl leading-tight font-extrabold wrap-anywhere sm:text-2xl'>{t.name}</b>
                     <span className='mt-2 block font-semibold tabular-nums'>{t.tier}, {t.points} points</span>
                   </span>
@@ -87,9 +87,9 @@ export function TeamDetail({ id }: { id: string }) {
         {back}
         <div style={{ background: splitColors(team.name, 115, 64) }} className='poster on-brand flex flex-wrap items-center gap-6 p-6 sm:p-10'>
           <TeamAvatar team={team} size='h-24 w-24 sm:h-40 sm:w-40' />
-          <div className='min-w-0 flex-1'>
+          <div className='min-w-0 flex-1 basis-48'>
             <h1 className='font-display text-4xl font-bold wrap-anywhere sm:text-5xl'>{team.name}</h1>
-            <p className='mt-2 text-lg font-semibold'>{team.region || 'Africa'}, {team.tier}</p>
+            <p className='mt-2 text-lg font-semibold'>{teamPlace(team)}, {team.tier}</p>
           </div>
           <FollowButton teamId={team.id} name={team.name} />
         </div>

@@ -16,6 +16,9 @@ import { featureRoutes } from './features/routes';
 import { emailBody, sendEmail } from './lib/email';
 import { canRun, isStaffRole, ORGANISER_ROLE, OWNER_ROLE, sectionsFor } from './lib/staff';
 import { newLink } from './features/staff-routes';
+import { banCheck, findSaved, readUid, uidProblem, withoutUid } from './features/player-uid';
+import { COUNTRIES, readChoice, readWeaponRoles, REGIONS } from './features/team-options';
+import { RULES_MAX } from './features/ruleset';
 
 // The owners. They can do everything, including choosing the other admins and their roles.
 const ADMIN_EMAILS = ['damiisaka@gmail.com', 'gamersifyaf@gmail.com'];
@@ -49,7 +52,8 @@ function rateKey(user: any, scope: string) { return scope + ':' + String(user?.u
 async function createBackupSnapshot() { const tables = Object.values(TABLES).filter(table => table !== TABLES.sessions); const snapshot: Record<string, any[]> = {}; for (const table of tables) { const { items } = await db.list<any>(table, { limit: 100000 }); snapshot[table] = items; } const createdAt = now(); const path = 'backups/codm-' + createdAt.replace(/[:.]/g, '-') + '.json'; const [ok] = await storage.write([{ path, content: JSON.stringify({ version: 1, createdAt, tables: snapshot }), contentType: 'application/json' }]); if (!ok) throw new Error('Backup snapshot storage failed.'); const [id] = await db.add(TABLES.backupManifests, [{ path, createdAt, version: 1, tableCounts: Object.fromEntries(Object.entries(snapshot).map(([k,v]) => [k,v.length])), verified: true }]); return { id, path, createdAt }; }
 export const dailyBackupHandler = async (_event: { type: 'cron'; name: string; invocationId: string; scheduledTime: string }) => { try { await createBackupSnapshot(); return { statusCode: 200 }; } catch { return { statusCode: 500 }; } };
 
-async function freshTeamMedia(team: any) {
+// For staff and the team's own manager: the roster includes UIDs.
+async function privateTeam(team: any) {
   const next = { ...team };
 
   if (team.logoPath) {
@@ -74,6 +78,10 @@ async function freshTeamMedia(team: any) {
   }));
 
   return next;
+}
+async function freshTeamMedia(team: any) {
+  const full = await privateTeam(team);
+  return { ...full, roster: full.roster.map(withoutUid) };
 }
 async function freshTeams(teams: any[]) { return Promise.all(teams.map(freshTeamMedia)); }
 
@@ -163,7 +171,9 @@ function validateRoster(roster: any[]) {
       role: p.role,
       photoPath: p.photoPath || '',
       photoUrl: p.photoUrl || '',
-      country: p.country || '',
+      country: readChoice(p.country, COUNTRIES, 'country'),
+      weaponRoles: readWeaponRoles(p.weaponRoles, p.role),
+      uid: readUid(p.uid),
       status: p.status || 'active',
     };
   });
@@ -177,18 +187,13 @@ async function syncPlayersForTeam(team: any, rosterInput?: any[]) {
   const roster = Array.isArray(rosterInput) ? rosterInput : team.roster;
   if (!Array.isArray(roster)) return;
 
-  const existing = (await listAll<any>(TABLES.players))
-    .filter(p => p.teamId === team.id && !p.deletedAt);
+  const everyone = (await listAll<any>(TABLES.players)).filter(p => !p.deletedAt);
+  const existing = everyone.filter(p => p.teamId === team.id);
 
   const syncedRoster: any[] = [];
 
   for (const person of roster) {
-    const match = existing.find(p =>
-      p.playerId && person.playerId
-        ? p.playerId === person.playerId
-        : String(p.inGameName || '').toLowerCase() ===
-          String(person.inGameName || '').toLowerCase()
-    );
+    const match = findSaved(person, team.id, everyone);
 
     const playerId =
       match?.playerId ||
@@ -206,6 +211,8 @@ async function syncPlayersForTeam(team: any, rosterInput?: any[]) {
       realName: person.realName || '',
       role: person.role,
       country: person.country || '',
+      weaponRoles: person.weaponRoles,
+      uid: person.uid,
       status: person.status || 'active',
       photoPath: person.photoPath || '',
       createdAt: match?.createdAt || now(),
@@ -257,7 +264,7 @@ async function hydratePlayerStats(player: any, teams: any[], matches: any[], tou
   const completed = matches.filter(m => !m.deletedAt && player.teamId && (m.teamAId === player.teamId || m.teamBId === player.teamId) && ['completed','forfeit','no-show','disqualified'].includes(m.status));
   const wins = completed.filter(m => m.winnerId === player.teamId).length;
   const tournamentsPlayed = new Set(completed.map(m => m.tournamentId)).size;
-  return { ...player, teamName: team?.name || player.teamName || 'Free Agent', teamTier: team?.tierName || team?.tier || '', stats: { matchesPlayed: completed.length, wins, losses: Math.max(0, completed.length - wins), winRate: completed.length ? Math.round((wins / completed.length) * 1000) / 10 : 0, tournamentsPlayed } };
+  return { ...withoutUid(player), teamName: team?.name || player.teamName || 'Free Agent', teamTier: team?.tierName || team?.tier || '', stats: { matchesPlayed: completed.length, wins, losses: Math.max(0, completed.length - wins), winRate: completed.length ? Math.round((wins / completed.length) * 1000) / 10 : 0, tournamentsPlayed } };
 }
 async function tierCount(tierId: string) {
   const teams = await listAll<any>(TABLES.teams);
@@ -431,7 +438,7 @@ function organiserChange(b: any) {
   if ('status' in b && !['draft', 'registration', 'check-in'].includes(b.status)) return 'Choose a stage from the list.';
   if ('type' in b && !['General', 'Tier 1 Only', 'Tier 2 Only', 'Invitational'].includes(b.type)) return 'Choose who can enter from the list.';
   if ('seeding' in b && !['random', 'ranking'].includes(b.seeding)) return 'Choose how teams are placed from the list.';
-  for (const [key, max] of [['name', 100], ['prizePool', 120], ['mapsModes', 5000], ['rules', 20000]] as const) if (key in b) b[key] = String(b[key] ?? '').trim().slice(0, max);
+  for (const [key, max] of [['name', 100], ['prizePool', 120], ['mapsModes', 5000], ['rules', RULES_MAX]] as const) if (key in b) b[key] = String(b[key] ?? '').trim().slice(0, max);
   return '';
 }
 
@@ -897,7 +904,7 @@ export const handler = router({
     const seasonId = String(query.seasonId || ''); const totals = new Map<string, number>(); const events = new Map<string, any[]>();
     ledger.filter(e => !e.reversedAt && (!seasonId || e.seasonId === seasonId)).forEach(e => { totals.set(e.teamId, (totals.get(e.teamId)||0)+Number(e.points||0)); const list=events.get(e.teamId)||[]; list.push(e); events.set(e.teamId,list); });
     const ranked: any[] = teams.filter(t=>!t.deletedAt).filter(t=>!query.tier||t.tierName===query.tier).filter(t=>!query.region||t.region===query.region).map(t=>({ ...t, points: Math.round((totals.get(t.id) ?? (seasonId ? 0 : Number(t.points||0)))*100)/100, events: events.get(t.id)||[] })).sort((a:any,b:any)=>Number(b.points)-Number(a.points)||String(a.name).localeCompare(String(b.name))).map((t,i)=>({...t,rank:i+1}));
-    const playersRanked: any[] = players.filter(p=>!p.deletedAt).map((p:any):any=>({ ...p, points: ranked.find((t: any)=>t.id===p.teamId)?.points || 0, teamName: (ranked.find((t: any)=>t.id===p.teamId) as any)?.name || p.teamName || 'Free Agent' })).sort((a:any,b:any)=>Number(b.points)-Number(a.points)||String(a.inGameName).localeCompare(String(b.inGameName))).map((p,i)=>({...p,rank:i+1}));
+    const playersRanked: any[] = players.filter(p=>!p.deletedAt).map((p:any):any=>({ ...withoutUid(p), points: ranked.find((t: any)=>t.id===p.teamId)?.points || 0, teamName: (ranked.find((t: any)=>t.id===p.teamId) as any)?.name || p.teamName || 'Free Agent' })).sort((a:any,b:any)=>Number(b.points)-Number(a.points)||String(a.inGameName).localeCompare(String(b.inGameName))).map((p,i)=>({...p,rank:i+1}));
     const history = ranked.map((t: any)=>({teamId:t.id,teamName:t.name,tier:t.tierName,region:t.region,points:t.points,events:t.events.map((e: any)=>({tournamentId:e.tournamentId,tournamentName:tournaments.find((x: any)=>x.id===e.tournamentId)?.name||e.tournamentName,placement:e.placement,points:e.points,createdAt:e.createdAt}))}));
     return json({ teams: await freshTeams(ranked), players: playersRanked, history });
   }],
@@ -920,7 +927,7 @@ export const handler = router({
     if (!saved?.teamId) return error('No active Team Manager account is assigned to this email.', 403);
     const team = await getById<any>(TABLES.teams, saved.teamId);
     if (!team || team.deletedAt) return error('Assigned team was not found.', 404);
-    return json({ user: { email: user?.email, name: user?.name, role: 'Team Manager', teamId: team.id }, team: await freshTeamMedia(team) });
+    return json({ user: { email: user?.email, name: user?.name, role: 'Team Manager', teamId: team.id }, team: await privateTeam(team) });
   }],
 
   'GET /api/manager/tournaments': [requireAuth(), async ({ user }) => {
@@ -996,6 +1003,8 @@ export const handler = router({
     try {
       const currentRoster = (await freshTeamMedia(team)).roster || [];
       roster = validateRoster(Array.isArray(b.roster) ? b.roster : currentRoster);
+      const uidError = uidProblem(roster, team.id, (await listAll<any>(TABLES.players)).filter(p => !p.deletedAt), await listAll<any>(TABLES.sanctions), false);
+      if (uidError) throw new Error(uidError);
     } catch (e) {
       return error(e instanceof Error ? e.message : 'Invalid roster.', 400);
     }
@@ -1007,7 +1016,7 @@ export const handler = router({
       tierName: team.tierName,
       logoPath: team.logoPath || '',
       logoUrl: team.logoUrl || '',
-      region: b.region == null ? (team.region || '') : String(b.region).trim(),
+      region: team.region || '',
       status: team.status,
       socialLinks: b.socialLinks == null ? (team.socialLinks || {}) : b.socialLinks,
       points: team.points || 0,
@@ -1022,7 +1031,7 @@ export const handler = router({
     await db.update(TABLES.teams, [{ id: team.id, record: updated }]);
     await syncPlayersForTeam({ ...team, ...updated, id: team.id }, roster);
     await audit(user, 'UPDATE', 'team_manager_team', team.id, 'Team Manager self-service update');
-    return json({ team: await freshTeamMedia(await getById<any>(TABLES.teams, team.id)) });
+    return json({ team: await privateTeam(await getById<any>(TABLES.teams, team.id)) });
   }],
 
   'POST /api/public/team-manager-applications': [async ({ body }) => {
@@ -1377,9 +1386,15 @@ export const handler = router({
   }
 
   let roster: any[];
+  let country = '';
+  let region = '';
 
   try {
+    country = readChoice(b.country, COUNTRIES, 'country');
+    region = readChoice(b.region, REGIONS, 'region');
     roster = validateRoster(b.roster || []);
+    const uidError = uidProblem(roster, '', (await listAll<any>(TABLES.players)).filter(p => !p.deletedAt), await listAll<any>(TABLES.sanctions), true);
+    if (uidError) throw new Error(uidError);
   } catch (e) {
     return error(
       e instanceof Error ? e.message : 'Invalid roster.',
@@ -1396,7 +1411,8 @@ export const handler = router({
     tierName: tier.name,
     logoPath: '',
     logoUrl: '',
-    region: b.region || '',
+    region,
+    country,
     status: TEAM_STATUSES.includes(b.status) ? b.status : 'active',
     socialLinks: b.socialLinks || {},
     points: 0,
@@ -1429,6 +1445,15 @@ export const handler = router({
   }, 201);
 }],
 
+  'GET /api/admin/teams/:id': [...protectedAdmin, async ({ user, params }) => {
+    if (!(await roleAllowed(user, ['Super Admin', 'Tournament Admin']))) return error(NOT_ALLOWED, 403);
+    const team = await getById<any>(TABLES.teams, params.id);
+    if (!team || team.deletedAt) return error('Team not found.', 404);
+    const [full, players, sanctions] = await Promise.all([privateTeam(team), listAll<any>(TABLES.players), listAll<any>(TABLES.sanctions)]);
+    const banned = banCheck(players, sanctions);
+    return json({ team: { ...full, roster: full.roster.map((p: any) => ({ ...p, banned: banned(p) })) } });
+  }],
+
   'PUT /api/admin/teams/:id': [...protectedAdmin, async ({ user, params, body }) => {
     if (!(await roleAllowed(user, ['Super Admin', 'Tournament Admin']))) return error(NOT_ALLOWED, 403);
     const team = await getById<any>(TABLES.teams, params.id);
@@ -1452,12 +1477,18 @@ export const handler = router({
     if (b.status != null && !TEAM_STATUSES.includes(b.status)) return error('Invalid team status.', 400);
 
     let roster: any[] | null = null;
-    if (Array.isArray(b.roster)) {
-      try {
+    let country = team.country || '';
+    let region = team.region || '';
+    try {
+      if (b.country != null) country = readChoice(b.country, COUNTRIES, 'country');
+      if (b.region != null) region = readChoice(b.region, REGIONS, 'region');
+      if (Array.isArray(b.roster)) {
         roster = validateRoster(b.roster);
-      } catch (e) {
-        return error(e instanceof Error ? e.message : 'Invalid roster.', 400);
+        const uidError = uidProblem(roster, team.id, (await listAll<any>(TABLES.players)).filter(p => !p.deletedAt), await listAll<any>(TABLES.sanctions), true);
+        if (uidError) throw new Error(uidError);
       }
+    } catch (e) {
+      return error(e instanceof Error ? e.message : 'Invalid roster.', 400);
     }
 
     // Only send real Prisma Team fields to the database.
@@ -1468,7 +1499,8 @@ export const handler = router({
       tierName: target.name,
       logoPath: b.logoPath == null ? team.logoPath : String(b.logoPath),
       logoUrl: b.logoUrl == null ? team.logoUrl : String(b.logoUrl),
-      region: b.region == null ? (team.region || '') : String(b.region).trim(),
+      region,
+      country,
       status: b.status == null ? team.status : String(b.status),
       socialLinks: b.socialLinks == null ? (team.socialLinks || {}) : b.socialLinks,
       points: b.points == null ? (team.points || 0) : Number(b.points),
@@ -1488,7 +1520,7 @@ export const handler = router({
     }
 
     await audit(user, 'UPDATE', 'team', team.id);
-    return json({ team: await freshTeamMedia(await getById<any>(TABLES.teams, team.id)) });
+    return json({ team: await privateTeam(await getById<any>(TABLES.teams, team.id)) });
   }],
 
   'DELETE /api/admin/teams/:id': [...protectedAdmin, async ({ user, params }) => {
@@ -1515,8 +1547,8 @@ export const handler = router({
   );
 
   // Delete players belonging to the team.
-  const players = (await listAll<any>(TABLES.players))
-    .filter((p: any) => p.teamId === teamId);
+  const everyone = await listAll<any>(TABLES.players);
+  const players = everyone.filter((p: any) => p.teamId === teamId);
 
   if (players.length) {
     await db.delete(
@@ -1558,9 +1590,19 @@ export const handler = router({
     );
   }
 
-  // Delete sanctions belonging to the team.
-  const sanctions = (await listAll<any>(TABLES.sanctions))
+  // Delete sanctions belonging to the team, but keep those on players who
+  // have a UID or have since left. Otherwise this would clear their bans.
+  const teamSanctions = (await listAll<any>(TABLES.sanctions))
     .filter((r: any) => r.teamId === teamId);
+  const subject = (s: any) => everyone.find((p: any) => p.id === s.subjectId);
+  const uidOf = (s: any) => s.uid || subject(s)?.uid || '';
+  const keep = (s: any) => s.subjectType === 'player' && (uidOf(s) || (subject(s) && subject(s).teamId !== teamId));
+  const kept = teamSanctions.filter(keep);
+  const sanctions = teamSanctions.filter(s => !keep(s));
+
+  if (kept.length) {
+    await db.update(TABLES.sanctions, kept.map(s => ({ id: s.id, record: { teamId: null, uid: uidOf(s) } })));
+  }
 
   if (sanctions.length) {
     await db.delete(
@@ -2179,10 +2221,11 @@ export const handler = router({
   'GET /api/admin/integrity': [...protectedAdmin, async ({ user }) => {
     if (!(await roleAllowed(user, ['Super Admin', 'Tournament Admin']))) return error(NOT_ALLOWED, 403);
     const [teams, players, sanctions, matches] = await Promise.all([listAll<any>(TABLES.teams), listAll<any>(TABLES.players), listAll<any>(TABLES.sanctions), listAll<any>(TABLES.matches)]);
+    const banned = banCheck(players, sanctions);
     return json({
       teams: teams.filter(t => !t.deletedAt).map(t => ({ id:t.id, name:t.name, tier:t.tierName, verificationStatus:t.verificationStatus || 'unverified', verifiedAt:t.verifiedAt || null })),
-      players: players.filter(p => !p.deletedAt).map(p => ({ id:p.id, playerId:p.playerId, inGameName:p.inGameName, teamId:p.teamId, teamName:p.teamName, verificationStatus:p.verificationStatus || 'unverified', verifiedAt:p.verifiedAt || null })),
-      sanctions: sanctions.filter(s => !s.deletedAt).sort((a,b)=>time(b.issuedAt ?? b.createdAt) - time(a.issuedAt ?? a.createdAt)),
+      players: players.filter(p => !p.deletedAt).map(p => ({ id:p.id, playerId:p.playerId, inGameName:p.inGameName, uid:p.uid, banned:banned(p), teamId:p.teamId, teamName:p.teamName, verificationStatus:p.verificationStatus || 'unverified', verifiedAt:p.verifiedAt || null })),
+      sanctions: sanctions.filter(s => !s.deletedAt).map(s => ({ ...s, uid: s.uid || (s.subjectType === 'player' && players.find(p => p.id === s.subjectId)?.uid) || '' })).sort((a,b)=>time(b.issuedAt ?? b.createdAt) - time(a.issuedAt ?? a.createdAt)),
       evidenceRequiredMatches: matches.filter(m => !m.deletedAt && ['pending-result','disputed'].includes(m.status)).map(m => ({ id:m.id, tournamentId:m.tournamentId, teamAName:teams.find(t=>t.id===m.teamAId)?.name || m.teamAName, teamBName:teams.find(t=>t.id===m.teamBId)?.name || m.teamBName, status:m.status, evidenceUrl:m.evidenceUrl || '', roundName:m.roundName }))
     });
   }],
@@ -2222,7 +2265,8 @@ export const handler = router({
     if (!['team','player'].includes(subjectType)) return error('Invalid sanction subject.',400);
     if (!String(b.subjectId||'').trim() || !String(b.reason||'').trim()) return error('Subject and reason are required.',400);
     const expiresAt=parseDate(b.expiresAt); if(expiresAt===undefined)return error('Enter a valid end date.',400);
-    const [id]=await db.add(TABLES.sanctions,[{subjectType,subjectId:String(b.subjectId),subjectName:String(b.subjectName||''),teamId:String(b.teamId||'')||null,teamName:String(b.teamName||''),type,status,reason:String(b.reason),issuedAt:now(),expiresAt,createdAt:now(),deletedAt:null}]);
+    const uid=subjectType==='player'?(await getById<any>(TABLES.players,String(b.subjectId)))?.uid||'':'';
+    const [id]=await db.add(TABLES.sanctions,[{subjectType,uid,subjectId:String(b.subjectId),subjectName:String(b.subjectName||''),teamId:String(b.teamId||'')||null,teamName:String(b.teamName||''),type,status,reason:String(b.reason),issuedAt:now(),expiresAt,createdAt:now(),deletedAt:null}]);
     if(!id)return error('Sanction creation failed.',500);
     await audit(user,'CREATE_SANCTION','sanction',id,String(b.reason));
     return json({sanction:await getById<any>(TABLES.sanctions,id)},201);
@@ -2284,8 +2328,8 @@ export const handler = router({
       if (player.teamId) rosterCounts.set(player.teamId, (rosterCounts.get(player.teamId) || 0) + 1);
     }
     return json({ filename: 'codm-teams.csv', csv: csv([
-      ['Team', 'Tier', 'Region', 'Status', 'Points', 'Roster Count'],
-      ...teams.map(t => [t.name, t.tierName, t.region, t.status, t.points || 0, rosterCounts.get(t.id) || 0]),
+      ['Team', 'Tier', 'Country', 'Region', 'Status', 'Points', 'Roster Count'],
+      ...teams.map(t => [t.name, t.tierName, t.country, t.region, t.status, t.points || 0, rosterCounts.get(t.id) || 0]),
     ]) });
   }],
 

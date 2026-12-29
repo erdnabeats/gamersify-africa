@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { BackLink, Bracket, Choices, Empty, Input, Loading, PageHead, PlayerAvatar, SectionHead, Status } from '../components/ui';
 import { Countdown, TournamentPoster } from '../components/match-night';
 import { Facts, TournamentKinds } from '../components/page-parts';
+import { RulesetLink, RulesetSection } from '../components/ruleset';
 import { t as translate } from '../i18n';
 import { api } from '../lib/api';
 import { formatDateTime } from '../lib/format';
@@ -122,6 +123,7 @@ export function SoloDetail({ id }: { id: string }) {
         {champion && <p className='mt-4 text-xl text-fg'>Champion: <b>{champion.inGameName}</b></p>}
         {t.status === 'registration' && t.date && <div className='on-brand mt-8 max-w-lg'><Countdown to={t.date} /></div>}
         <div className='mt-8'><Facts items={facts} /></div>
+        {t.rules && <div className='mt-4'><RulesetLink text={t.rules} /></div>}
       </div>
 
       {t.status === 'registration' && <div className='max-w-2xl'><Entry tournament={t} entered={me} onChange={reload} /></div>}
@@ -159,7 +161,7 @@ export function SoloDetail({ id }: { id: string }) {
         ) : <Empty text='Nobody has entered yet.' />}
       </section>
 
-      {t.rules && <section className='max-w-[70ch]'><SectionHead title='Rules' /><p className='whitespace-pre-line text-muted wrap-anywhere'>{t.rules}</p></section>}
+      <RulesetSection text={t.rules} />
     </div>
   );
 }

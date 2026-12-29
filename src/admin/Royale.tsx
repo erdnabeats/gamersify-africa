@@ -1,5 +1,6 @@
 import { confirm } from '../components/confirm';
 import { Fragment, useState } from 'react';
+import { RulesetField } from '../components/ruleset';
 import { BackLink, Input, Select, Status, TextArea } from '../components/ui';
 import { Nothing, plainButton, primaryButton, useLoad, Waiting } from '../features/ui';
 import { api } from '../lib/api';
@@ -75,7 +76,7 @@ function usePage(t: RoyaleTournament | null) {
     more: <>
       <Input label='Prize' maxLength={120} placeholder='₦500,000' {...field('prizePool')} />
       <TextArea label='Maps and modes' rows={3} maxLength={2000} {...field('mapsModes')} />
-      <TextArea label='Rules' rows={6} maxLength={10000} {...field('rules')} />
+      <RulesetField kind='royale' {...field('rules')} />
     </>,
   };
 }

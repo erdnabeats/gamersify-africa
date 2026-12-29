@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { BackLink, Choices, Empty, Loading, PageHead, SectionHead, Status, TeamAvatar } from '../components/ui';
 import { TournamentPoster } from '../components/match-night';
 import { Facts, TournamentKinds } from '../components/page-parts';
+import { RulesetLink, RulesetSection } from '../components/ruleset';
 import { formatDateTime } from '../lib/format';
 import { Link } from '../lib/router';
 import type { Team, Tournament } from '../lib/types';
@@ -132,6 +133,7 @@ export function RoyaleDetail({ id }: { id: string }) {
         <div><Status status={t.status} /></div>
         <h1 className='mt-3 font-display text-4xl font-bold wrap-anywhere sm:text-5xl lg:text-6xl'>{t.name}</h1>
         <div className='mt-8'><Facts items={facts} /></div>
+        {t.rules && <div className='mt-4'><RulesetLink text={t.rules} /></div>}
         <p className='mt-4 max-w-[70ch] text-muted'>{t.organiserName && `This tournament is run by ${t.organiserName}, not by Gamersify. `}It gives no ranking points.</p>
         {winner && <div className='mt-8 flex items-center gap-5 bg-raised p-5 sm:p-7'><TeamAvatar team={{ id: winner.teamId ?? '', name: winner.name } as Team} large /><p className='min-w-0'><span className='block text-muted'>Winner</span><b className='block font-display text-2xl font-extrabold wrap-anywhere sm:text-4xl'>{winner.name}</b></p></div>}
       </div>
@@ -151,10 +153,8 @@ export function RoyaleDetail({ id }: { id: string }) {
         <SectionHead title='Teams' />
         {t.teams.length ? <ul className='grid gap-x-6 bg-panel p-4 sm:grid-cols-2 lg:grid-cols-3'>{t.teams.map(team => <li key={team.id} className='py-1'><TeamName team={team} /></li>)}</ul> : <Empty text='No teams have entered yet.' />}
       </section>}
-      {(t.rules || t.mapsModes) && <section className='max-w-[70ch] space-y-8'>
-        {t.rules && <div><SectionHead title='Rules' /><p className='whitespace-pre-line text-muted'>{t.rules}</p></div>}
-        {t.mapsModes && <div><SectionHead title='Maps and modes' /><p className='whitespace-pre-line text-muted'>{t.mapsModes}</p></div>}
-      </section>}
+      {t.mapsModes && <section className='max-w-[70ch]'><SectionHead title='Maps and modes' /><p className='whitespace-pre-line text-muted'>{t.mapsModes}</p></section>}
+      <RulesetSection text={t.rules} />
     </div>
   );
 }
