@@ -131,6 +131,47 @@ test.describe('Admin area', () => {
     await expect(page.getByText('Sniper, SMG')).toBeVisible();
   });
 
+  test('a ban follows a UID to another team, and the public never sees the UID', async ({ adminPage: page }, info) => {
+    const id = `${stamp}${info.project.name[0]}`;
+    const uid = `68${Date.now()}`;
+    const { tier } = await (await page.request.post('/api/admin/tiers', { data: { name: `Ban tier ${id}`, maxTeams: 10 } })).json();
+    const roster = (name: string, first: object) => ['Captain', 'Player', 'Player', 'Player', 'Player'].map((role, i) => ({ role, inGameName: `${name}${i}`, ...(i ? {} : first) }));
+    const create = (name: string, first: object) => page.request.post('/api/admin/teams', { data: { name, tierId: tier.id, country: 'Ghana', roster: roster(name, first) } });
+    const { team } = await (await create(`Old ${id}`, {})).json();
+
+    await page.goto(`/admin/teams/${team.id}`);
+    const card = page.getByRole('listitem').filter({ has: page.getByRole('button', { name: `Remove Old ${id}0` }) });
+    await card.getByLabel('UID').fill(uid);
+    await page.getByRole('button', { name: 'Save team' }).click();
+    await expect(page.getByText(`Old ${id} saved.`)).toBeVisible();
+    expect((await create(`New ${id}`, { uid })).status(), 'on another team').toBe(400);
+
+    await page.goto('/admin/integrity');
+    await page.getByRole('button', { name: 'Sanctions' }).click();
+    await page.getByRole('button', { name: 'New sanction' }).click();
+    await choose(page, 'For a', 'player');
+    await choose(page, 'Player', { label: `Old ${id}0 (Old ${id})` });
+    await choose(page, 'Sanction', 'ban');
+    await page.getByLabel('Reason').fill('Cheating');
+    await page.getByRole('button', { name: 'Issue sanction' }).click();
+    await expect(page.getByText(`UID ${uid}`)).toBeVisible();
+    await page.getByRole('button', { name: 'Players', exact: true }).click();
+    await page.getByLabel('Search by name, team or UID').fill(uid);
+    await expect(page.getByText('Banned', { exact: true })).toBeVisible();
+
+    for (const path of ['teams', `teams/${team.id}`, 'players', 'rankings']) {
+      const text = await (await page.request.get(`/api/public/${path}`)).text();
+      expect(text, path).toContain(`Old ${id}0`);
+      expect(text, path).not.toContain(uid);
+    }
+
+    // Deleting the team must not clear the ban.
+    expect((await page.request.delete(`/api/admin/teams/${team.id}`)).ok()).toBe(true);
+    const refused = await create(`New ${id}`, { uid });
+    expect(refused.status()).toBe(400);
+    expect(await refused.text()).toContain('banned player');
+  });
+
   test('an owner approves a team manager, who can then sign in', async ({ adminPage: page, browser }, info) => {
     const id = `${stamp}${info.project.name[0]}`;
     const email = `manager-${id}@example.test`;

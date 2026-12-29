@@ -1077,7 +1077,6 @@
  "Host your own tournament": "Organiser votre propre tournoi",
  "Book event production and live streaming": "Réserver la production et la diffusion d'un événement",
  "Read about Gamersify": "Découvrir Gamersify",
- "Edit each person’s name, country, role and weapon roles.": "Modifiez le nom, le pays, le rôle et les rôles d’arme de chaque personne.",
  "Algeria": "Algérie",
  "Angola": "Angola",
  "Benin": "Bénin",
@@ -1139,5 +1138,13 @@
  "Weapon roles": "Rôles d'arme",
  "Sniper": "Sniper",
  "Marksman": "Tireur de précision",
- "Shotgun": "Fusil à pompe"
+ "Shotgun": "Fusil à pompe",
+ "Edit each person’s name, UID, country, role and weapon roles.": "Modifiez le nom, l’UID, le pays, le rôle et les rôles d’arme de chaque personne.",
+ "Only Gamersify can change this.": "Seul Gamersify peut modifier ceci.",
+ "Copy it from the CODM profile. The public never sees it.": "Copiez-le depuis le profil CODM. Le public ne le voit jamais.",
+ "Only Gamersify can change a UID that is already saved.": "Seul Gamersify peut modifier un UID déjà enregistré.",
+ "Two people on this team have the same UID.": "Deux personnes de cette équipe ont le même UID.",
+ "One of these UIDs belongs to a player on another team.": "Un de ces UID appartient à un joueur d’une autre équipe.",
+ "One of these UIDs belongs to a banned player.": "Un de ces UID appartient à un joueur banni.",
+ "A UID has 5 to 30 letters and numbers. Copy it from the player’s CODM profile.": "Un UID contient de 5 à 30 lettres et chiffres. Copiez-le depuis le profil CODM du joueur."
 }

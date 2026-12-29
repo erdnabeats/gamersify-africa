@@ -1,7 +1,7 @@
 import type { Pools } from '../../backend/features/pick-ban-rules';
 
 export type Player = { id: string; playerId: string; inGameName: string; realName?: string; photoUrl?: string; country?: string; weaponRoles?: string[]; role: string; status?: string; teamId?: string; teamName?: string; teamTier?: string; stats?: { matchesPlayed: number; wins: number; losses: number; winRate: number; tournamentsPlayed: number } };
-export type Person = { playerId?: string; inGameName: string; role: string; realName?: string; photoUrl?: string; country?: string; weaponRoles?: string[]; status?: string };
+export type Person = { playerId?: string; inGameName: string; role: string; realName?: string; photoUrl?: string; country?: string; weaponRoles?: string[]; uid?: string; banned?: boolean; status?: string };
 export type MapWinRate = { mode: string; wins: number; mapsPlayed: number; winRate: number };
 export type TeamDetailData = { team: Team; stats: { tournamentsPlayed: number; matchesPlayed: number; wins: number; losses: number; winRate: number; bestPlacement: string; mapWinRates: MapWinRate[] }; tournamentHistory: { id: string; name: string; date: string; status: string; type: string; placement: string; points: number }[]; pointsBreakdown: { tournamentId: string; tournamentName?: string; placement: string; basePoints: number; multiplier: number; points: number; createdAt: string }[] };
 export type TournamentStanding = { rank: number; teamId: string; teamName: string; logoUrl?: string; tier: string; played: number; wins: number; losses: number; points: number; placement: string };

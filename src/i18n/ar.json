@@ -1106,7 +1106,6 @@
  "Host your own tournament": "نظّم بطولتك الخاصة",
  "Book event production and live streaming": "احجز إنتاج فعاليتك وبثها المباشر",
  "Read about Gamersify": "تعرّف على Gamersify",
- "Edit each person’s name, country, role and weapon roles.": "عدّل اسم كل شخص وبلده ودوره وأدوار سلاحه.",
  "Algeria": "الجزائر",
  "Angola": "أنغولا",
  "Benin": "بنين",
@@ -1168,5 +1167,13 @@
  "Weapon roles": "أدوار السلاح",
  "Sniper": "قناص",
  "Marksman": "رامٍ دقيق",
- "Shotgun": "بندقية خرطوش"
+ "Shotgun": "بندقية خرطوش",
+ "Edit each person’s name, UID, country, role and weapon roles.": "عدّل اسم كل شخص ومعرّفه (UID) وبلده ودوره وأدوار سلاحه.",
+ "Only Gamersify can change this.": "لا يمكن إلا لـ Gamersify تغيير هذا.",
+ "Copy it from the CODM profile. The public never sees it.": "انسخه من ملفك في CODM. لا يراه الجمهور أبدًا.",
+ "Only Gamersify can change a UID that is already saved.": "لا يمكن إلا لـ Gamersify تغيير معرّف محفوظ.",
+ "Two people on this team have the same UID.": "شخصان في هذا الفريق لديهما المعرّف نفسه.",
+ "One of these UIDs belongs to a player on another team.": "أحد هذه المعرّفات يخص لاعبًا في فريق آخر.",
+ "One of these UIDs belongs to a banned player.": "أحد هذه المعرّفات يخص لاعبًا محظورًا.",
+ "A UID has 5 to 30 letters and numbers. Copy it from the player’s CODM profile.": "يتكون المعرّف من 5 إلى 30 حرفًا ورقمًا. انسخه من ملف اللاعب في CODM."
 }

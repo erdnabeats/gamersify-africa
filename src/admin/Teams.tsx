@@ -42,7 +42,7 @@ function TeamForm({ team, tiers }: { team: Team | null; tiers: Tier[] }) {
   const save = async () => {
     if (problem) return fail(problem);
     const members = roster.filter(p => p.inGameName.trim());
-    const body = { ...values, name: values.name.trim(), roster: members.map(({ key, picture, ...person }) => person) };
+    const body = { ...values, name: values.name.trim(), roster: members.map(({ key, picture, banned, ...person }) => person) };
     const saved = await run(async () => {
       const { data } = await (team ? api.put(`/api/admin/teams/${team.id}`, body) : api.post('/api/admin/teams', body));
       // The team is saved by now, so a picture that fails must not look like the whole form failed.
@@ -82,7 +82,7 @@ function TeamForm({ team, tiers }: { team: Team | null; tiers: Tier[] }) {
         </div>
         <div>
           <h2 className='text-xl font-bold text-fg'>Roster</h2>
-          <p className='mt-1 text-muted'>One captain and 4 or 5 players, with up to 2 substitutes, a manager and a coach.</p>
+          <p className='mt-1 text-muted'>One captain and 4 or 5 players, with up to 2 substitutes, a manager and a coach. A UID shows who a player is even after a new name or team, so a ban follows them. It is never shown on the public site.</p>
         </div>
         <ul className='space-y-3'>{roster.map((p, i) => {
           const who = p.inGameName || `person ${i + 1}`;
@@ -92,8 +92,10 @@ function TeamForm({ team, tiers }: { team: Team | null; tiers: Tier[] }) {
                 <ImagePicker label={`photo of ${who}`} preview={p.picture?.base64 || p.photoUrl || ''} onChange={picture => change(p.key, { picture })} />
                 <Button aria-label={`Remove ${who}`} onClick={() => setRoster(all => all.filter(x => x.key !== p.key))}>Remove</Button>
               </div>
-              <div className='grid gap-4 sm:grid-cols-2 xl:grid-cols-4'>
+              {p.banned && <p className='mb-4 font-semibold text-accent'>Banned. See Integrity for the reason.</p>}
+              <div className='grid gap-4 sm:grid-cols-2 xl:grid-cols-3'>
                 <Input label='In-game name' maxLength={40} value={p.inGameName} onChange={inGameName => change(p.key, { inGameName })} />
+                <Input label='UID' maxLength={40} autoComplete='off' value={p.uid || ''} onChange={uid => change(p.key, { uid })} />
                 <Select label='Role' value={p.role} onChange={role => change(p.key, { role })} options={roles} />
                 <Input label='Real name' maxLength={80} value={p.realName || ''} onChange={realName => change(p.key, { realName })} />
                 <CountrySelect anywhere value={p.country || ''} onChange={country => change(p.key, { country })} />
@@ -138,6 +140,12 @@ function Tiers({ tiers, onSaved }: { tiers: Tier[]; onSaved: () => void }) {
   );
 }
 
+// The public list of teams has no UIDs, so load the full team first.
+function EditTeam({ id, tiers }: { id: string; tiers: Tier[] }) {
+  const { data, failed, reload } = useLoad<{ team: Team }>(`/api/admin/teams/${id}`);
+  return data ? <TeamForm team={data.team} tiers={tiers} /> : <Waiting failed={failed} onRetry={reload} />;
+}
+
 export function Teams({ id }: { id: string }) {
   const { teams, isOwner, loading, refresh } = useAdmin();
   const { data, failed, reload } = useLoad<{ tiers: Tier[] }>('/api/admin/tiers');
@@ -145,7 +153,8 @@ export function Teams({ id }: { id: string }) {
   if (!data || loading) return <Waiting failed={failed} onRetry={reload} />;
   const tiers = data.tiers.filter(t => t.active);
   const team = teams.find(t => t.id === id);
-  if (tiers.length && (id === 'new' || team)) return <TeamForm key={id} team={team ?? null} tiers={tiers} />;
+  if (tiers.length && id === 'new') return <TeamForm team={null} tiers={tiers} />;
+  if (tiers.length && team) return <EditTeam key={id} id={id} tiers={tiers} />;
   const shown = teams.filter(t => includes(`${t.name} ${t.country || ''} ${t.region || ''} ${t.tier}`, search)).sort((a, b) => a.name.localeCompare(b.name));
   const tierBlock = isOwner && <Tiers tiers={tiers} onSaved={() => { reload(); refresh(); }} />;
   return (

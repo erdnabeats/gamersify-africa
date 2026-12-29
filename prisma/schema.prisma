@@ -85,6 +85,7 @@ model Player {
   role               String
   country            String?
   weaponRoles        String[]          @default([])
+  uid                String            @default("")
   status             String            @default("active")
   photoPath          String?
   verificationStatus String            @default("unverified")
@@ -98,6 +99,7 @@ model Player {
 
   @@index([teamId])
   @@index([inGameName])
+  @@index([uid])
   @@index([status])
   @@map("codm_players")
 }
@@ -476,6 +478,7 @@ model Sanction {
   type        String
   status      String    @default("active")
   reason      String
+  uid         String    @default("")
   issuedAt    DateTime  @default(now())
   expiresAt   DateTime?
   createdAt   DateTime  @default(now())

@@ -6,8 +6,8 @@ import { api } from '../lib/api';
 import { formatDay } from '../lib/format';
 import { Block, Button, columns, FormBlock, includes, Row, Rows, useAdmin, useForm } from './kit';
 
-type Subject = { id: string; name?: string; inGameName?: string; tier?: string; teamId?: string; teamName?: string; verificationStatus: string };
-type Sanction = { id: string; subjectName: string; teamName: string; type: string; status: string; reason: string; issuedAt: string; expiresAt: string | null };
+type Subject = { id: string; name?: string; inGameName?: string; uid?: string; banned?: boolean; tier?: string; teamId?: string; teamName?: string; verificationStatus: string };
+type Sanction = { id: string; subjectName: string; teamName: string; uid: string; type: string; status: string; reason: string; issuedAt: string; expiresAt: string | null };
 type Evidence = { id: string; teamAName?: string; teamBName?: string; status: string; roundName: string; evidenceUrl: string };
 type Data = { teams: Subject[]; players: Subject[]; sanctions: Sanction[]; evidenceRequiredMatches: Evidence[] };
 
@@ -20,16 +20,17 @@ function Checks({ kind, items, onSaved }: { kind: 'team' | 'player'; items: Subj
   const { run, busy } = useAdmin();
   const [search, setSearch] = useState('');
   const [only, setOnly] = useState('');
-  const shown = items.filter(s => (!only || s.verificationStatus === only) && includes(`${nameOf(s)} ${s.teamName || ''}`, search));
+  const shown = items.filter(s => (!only || s.verificationStatus === only) && includes(`${nameOf(s)} ${s.teamName || ''} ${s.uid || ''}`, search));
   const save = (s: Subject, status: string) => run(() => api.put(`/api/admin/integrity/${kind}/${s.id}`, { verificationStatus: status }), `${nameOf(s)}: ${checks.find(([id]) => id === status)?.[1].toLowerCase()}.`).then(onSaved);
   return (
     <Block title={kind === 'team' ? 'Team checks' : 'Player checks'}>
       <div className={`${columns} mb-4 max-w-2xl items-end`}>
-        <Input label='Search' type='search' value={search} onChange={setSearch} />
+        <Input label={kind === 'team' ? 'Search' : 'Search by name, team or UID'} type='search' value={search} onChange={setSearch} />
         <Select label='Show' value={only} onChange={setOnly} options={[['', 'All'], ...checks]} />
       </div>
       {shown.length ? <Rows>{shown.slice(0, PAGE).map(s => (
-        <Row key={s.id} title={nameOf(s)} detail={kind === 'team' ? s.tier || 'No tier' : s.teamName || 'Free agent'}>
+        <Row key={s.id} title={nameOf(s)} detail={kind === 'team' ? s.tier || 'No tier' : `${s.teamName || 'Free agent'}, ${s.uid ? `UID ${s.uid}` : 'no UID yet'}`}>
+          {s.banned && <b className='text-accent'>Banned</b>}
           <Select hideLabel className='w-44' label={`Check for ${nameOf(s)}`} value={s.verificationStatus} disabled={busy} onChange={value => save(s, value)} options={checks.map(([id, label]) => [id, label])} />
         </Row>
       ))}</Rows> : <Nothing>Nothing to show.</Nothing>}
@@ -50,7 +51,7 @@ function SanctionForm({ data, onDone }: { data: Data; onDone: () => void }) {
     if (await run(() => api.post('/api/admin/integrity/sanctions', body), 'Sanction issued.')) onDone();
   };
   return (
-    <FormBlock title='New sanction' text='A record of the decision. To stop a team from entering tournaments, also change its status in Teams.' submit='Issue sanction' onSubmit={save}>
+    <FormBlock title='New sanction' text='A banned player cannot be added to another team with the same UID. To stop a team from entering tournaments, also change its status in Teams.' submit='Issue sanction' onSubmit={save}>
       <div className={columns}>
         <Select label='For a' options={[['team', 'Team'], ['player', 'Player']]} value={values.subjectType} onChange={subjectType => setValues(v => ({ ...v, subjectType, subjectId: '' }))} />
         <Select label={values.subjectType === 'team' ? 'Team' : 'Player'} required options={[['', 'Choose'], ...subjects.map(s => [s.id, values.subjectType === 'player' && s.teamName ? `${nameOf(s)} (${s.teamName})` : nameOf(s)] as [string, string])]} {...field('subjectId')} />
@@ -71,7 +72,7 @@ function Sanctions({ data, onSaved }: { data: Data; onSaved: () => void }) {
     {adding && <SanctionForm data={data} onDone={() => { setAdding(false); onSaved(); }} />}
     <Block title='Sanctions' action={<Button onClick={() => setAdding(v => !v)}>{adding ? 'Cancel' : 'New sanction'}</Button>}>
       {data.sanctions.length ? <Rows>{data.sanctions.map(s => (
-        <Row key={s.id} title={`${s.subjectName}, ${sanctionTypes.find(([id]) => id === s.type)?.[1].toLowerCase() ?? s.type}`} detail={<>{s.reason}<br />{state(s)}. Issued {formatDay(s.issuedAt)}.</>}>
+        <Row key={s.id} title={`${s.subjectName}, ${sanctionTypes.find(([id]) => id === s.type)?.[1].toLowerCase() ?? s.type}`} detail={<>{s.uid && <>UID {s.uid}<br /></>}{s.reason}<br />{state(s)}. Issued {formatDay(s.issuedAt)}.</>}>
           {s.status === 'active' && <Button aria-label={`Lift sanction on ${s.subjectName}`} onClick={() => lift(s)}>Lift</Button>}
         </Row>
       ))}</Rows> : <Nothing>No sanctions.</Nothing>}
