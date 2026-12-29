@@ -7,6 +7,7 @@ import { FANTASY_POINTS, MAX_PER_TEAM, SQUAD_SIZE, type SquadStanding } from '..
 import { FanForm, useFan, type Fan } from './fan';
 import { FanTable } from './FanTable';
 import { share, squadPicture } from './share';
+import { PlayTabs } from './play-tabs';
 import { formatDay, Heading, Logo, Nothing, panel, plainButton, primaryButton, useLoad, Waiting } from './ui';
 
 type Team = { id: string; name: string; logoUrl: string; players: { id: string; name: string; role: string }[] };
@@ -83,6 +84,7 @@ export function FantasyPage() {
   return (
     <div>
       <Heading title='Fantasy'>Pick five real players before a tournament starts. They score for you in every match they play. Free to play.</Heading>
+      <PlayTabs current='/fantasy' />
       <dl className='mb-6 flex flex-wrap gap-2'>{[['Kill', FANTASY_POINTS.kill], ['Assist', FANTASY_POINTS.assist], ['Death', FANTASY_POINTS.death]].map(([k, v]) => <div key={k} className={`${panel} flex items-baseline gap-2 px-4 py-2`}><dt className='text-muted'>{k}</dt><dd className='font-display font-bold text-fg'>{Number(v) > 0 && '+'}{v}</dd></div>)}<div className={`${panel} px-4 py-2 text-muted`}>Up to {MAX_PER_TEAM} players from one team</div></dl>
       {!data ? <Waiting failed={failed} onRetry={reload} /> : !t ? <Nothing>Squads open here as soon as a tournament has teams with players.</Nothing> : <>
         <div className='mb-6 flex flex-wrap items-end gap-3'>

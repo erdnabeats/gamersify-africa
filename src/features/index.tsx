@@ -2,6 +2,7 @@ import { AccountPage } from './AccountPage';
 import { BoardPage } from './BoardPage';
 import { AwardsPage } from './AwardsPage';
 import { BecomeAdminPage } from './BecomeAdminPage';
+import { BracketPicksPage, BracketsPage } from './BracketPicksPage';
 import { CalendarPage } from './CalendarPage';
 import { ComparePage } from './ComparePage';
 import { FantasyPage } from './FantasyPage';
@@ -15,6 +16,7 @@ import { MatchRoomPage } from './MatchRoomPage';
 import { PickBanPage } from './PickBanPage';
 import { PlayerStatsPage } from './PlayerStatsPage';
 import { PredictionsPage } from './PredictionsPage';
+import { PuzzlePage } from './PuzzlePage';
 import { RankingsGuidePage } from './RankingsGuidePage';
 import { RoyaleDetail, RoyalePage } from './RoyalePage';
 import { SoloDetail, SoloPage } from './SoloPage';
@@ -30,12 +32,13 @@ import type { PageProps } from './types';
 
 export { PickBanNotice } from './PickBanPage';
 
+export { BracketInvite } from './BracketPicksPage';
 export { PlayerStats, TeamStats, TournamentNumbers } from './ProfileStats';
 export { SiteSearch } from './SiteSearch';
 export { EmailUpdatesLink } from './EmailUpdatesPage';
 export { StaffManager } from './StaffManager';
 
-const PATHS = ['/matches', '/calendar', '/stats', '/compare', '/pick-and-ban', '/how-rankings-work', '/predictions', '/awards', '/widgets', '/account', '/run-a-tournament', '/become-an-admin', '/fantasy', '/find-a-team', '/watch', '/player-stats', '/guide', '/email-updates', '/battle-royale', '/solo', '/ratings', '/records', '/rivalries', '/report', '/year-in-review', '/head-to-head'];
+const PATHS = ['/matches', '/calendar', '/stats', '/compare', '/pick-and-ban', '/how-rankings-work', '/predictions', '/awards', '/widgets', '/account', '/run-a-tournament', '/become-an-admin', '/fantasy', '/find-a-team', '/watch', '/player-stats', '/guide', '/email-updates', '/battle-royale', '/solo', '/ratings', '/records', '/rivalries', '/report', '/year-in-review', '/head-to-head', '/brackets', '/guess-the-player'];
 
 // Shown on its own inside other sites, without the header and footer.
 export const EMBED_PATH = '/embed/matches';
@@ -43,7 +46,7 @@ export { EmbedMatches };
 
 const ROOM = /^\/matches\/([^/]+)\/room$/;
 export const isRoomPath = (path: string) => ROOM.test(path);
-export const isFeaturePath = (path: string) => PATHS.includes(path) || isRoomPath(path) || /^\/(matches|solo|battle-royale)\/[^/]+$/.test(path);
+export const isFeaturePath = (path: string) => PATHS.includes(path) || isRoomPath(path) || /^\/(matches|solo|battle-royale|brackets)\/[^/]+$/.test(path);
 
 // `isAdmin` is an owner. `sections` are the parts of the admin area the signed-in admin's role covers.
 // `manager` is null until the site knows whether a team manager is signed in.
@@ -56,7 +59,11 @@ export function FeaturePage({ path, isAdmin, sections, manager, onSignIn, onNavi
   if (soloId) return <SoloDetail key={soloId} id={decodeURIComponent(soloId)} />;
   const royaleId = path.match(/^\/battle-royale\/([^/]+)$/)?.[1];
   if (royaleId) return <RoyaleDetail key={royaleId} id={decodeURIComponent(royaleId)} />;
+  const bracketId = path.match(/^\/brackets\/([^/]+)$/)?.[1];
+  if (bracketId) return <BracketPicksPage key={bracketId} id={decodeURIComponent(bracketId)} />;
   switch (path) {
+    case '/brackets': return <BracketsPage />;
+    case '/guess-the-player': return <PuzzlePage />;
     case '/solo': return <SoloPage />;
     case '/matches': return <MatchesPage onNavigate={onNavigate} />;
     case '/battle-royale': return <RoyalePage />;

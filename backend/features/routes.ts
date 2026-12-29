@@ -4,6 +4,8 @@ import { canRun, ORGANISER_ROLE } from '../lib/staff';
 import { storage } from '../lib/storage';
 import { emailRoutes } from './email-routes';
 import { fanAuthRoutes, type RateLimit, type SendReset } from './fan-auth';
+import { bracketPickRoutes } from './bracket-pick-routes';
+import { puzzleRoutes } from './puzzle-routes';
 import { fanRoutes } from './fan-routes';
 import { buildCalendar } from './ics';
 import { soloRoutes } from './solo-routes';
@@ -49,6 +51,8 @@ export function featureRoutes({ adminOnly, staffOnly, owners, audit, rateLimit, 
     ...soloRoutes({ staffOnly, audit, rateLimit }),
     ...fanRoutes({ adminOnly: staffOnly('Tournament Admin', 'News Editor'), audit, publicMatches: async () => (await loadMatches()).matches }),
 
+    ...bracketPickRoutes(rateLimit),
+    ...puzzleRoutes(rateLimit),
     ...organiserRoutes({ adminOnly, audit, rateLimit, owners }),
     ...boardRoutes({ staffOnly, audit, rateLimit }),
     ...playerRoutes({ staffOnly, audit, loadMatches }),

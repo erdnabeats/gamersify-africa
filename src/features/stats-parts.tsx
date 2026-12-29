@@ -8,7 +8,7 @@ import { panel } from './ui';
 const TABS = [['/stats', 'Overview'], ['/player-stats', 'Player stats'], ['/ratings', 'Ratings'], ['/records', 'Records'], ['/rivalries', 'Rivalries'], ['/head-to-head', 'Head to head'], ['/report', 'Monthly report'], ['/year-in-review', 'Year in review']];
 
 // On a phone these rows scroll sideways, so bring the chosen item into the middle.
-function useChosenInView<T extends HTMLElement>(chosen: string) {
+export function useChosenInView<T extends HTMLElement>(chosen: string) {
   const box = useRef<T>(null);
   useEffect(() => {
     const [outer, inner] = [box.current?.getBoundingClientRect(), box.current?.querySelector('[aria-current]')?.getBoundingClientRect()];

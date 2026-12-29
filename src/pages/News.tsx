@@ -1,20 +1,42 @@
 import { ArrowRightIcon } from '../components/icons';
 import { useState } from 'react';
+import { Select } from '../components/controls';
 import { Choices, Empty, Loading, PageHead } from '../components/ui';
 import { EmailUpdatesLink } from '../features/EmailUpdatesPage';
+import { locale } from '../i18n';
 import { formatNewsDate } from '../lib/format';
 import type { TransferNews } from '../lib/types';
+
+// A player who joins has no old team in the story, and one who leaves has no new one.
+const MOVES: Record<string, [string, (n: TransferNews) => boolean]> = {
+  transfer: ['From one team to another', n => Boolean(n.fromTeam && n.toTeam)],
+  joined: ['Joined a team', n => Boolean(!n.fromTeam && n.toTeam)],
+  left: ['Left a team', n => Boolean(n.fromTeam && !n.toTeam)],
+};
+const monthOf = (n: TransferNews) => (n.publishedAt || '').slice(0, 7);
+const monthName = (month: string) => new Date(`${month}-15T12:00:00Z`).toLocaleDateString(locale(), { month: 'long', year: 'numeric' });
 
 export function News({ news, loading }: { news: TransferNews[]; loading: boolean }) {
   const [filter, setFilter] = useState('All');
   const categories = Array.from(new Set(news.map(n => n.category).filter(Boolean)));
-  const visible = news.filter(n => filter === 'All' || n.category === filter);
+  const [move, setMove] = useState('');
+  const [team, setTeam] = useState('');
+  const [month, setMonth] = useState('');
+  const teams = [...new Set(news.flatMap(n => [n.fromTeam, n.toTeam]).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+  const months = [...new Set(news.map(monthOf).filter(Boolean))].sort().reverse();
+  const visible = news.filter(n => (filter === 'All' || n.category === filter) && (!move || MOVES[move][1](n)) && (!team || [n.fromTeam, n.toTeam].includes(team)) && (!month || monthOf(n) === month));
+  const clear = () => { setFilter('All'); setMove(''); setTeam(''); setMonth(''); };
   return (
     <div>
       <PageHead title='Transfer news' subtitle='Player moves, signings and roster changes.'>
         {categories.length > 1 && <Choices label='Category' value={filter} onChange={setFilter} options={[['All', 'All'], ...categories.map(c => [c, c.charAt(0).toUpperCase() + c.slice(1)] as [string, string])]} />}
         <EmailUpdatesLink />
       </PageHead>
+      {news.length > 1 && teams.length > 0 && <div className='mb-6 grid gap-4 sm:grid-cols-3'>
+        <Select plain label='Move' value={move} onChange={setMove} options={[['', 'All moves'], ...Object.entries(MOVES).map(([id, [name]]) => [id, name] as [string, string])]} />
+        <Select plain label='Team' value={team} onChange={setTeam} options={[['', 'All teams'], ...teams.map(x => [x, x] as [string, string])]} />
+        <Select plain label='Month' value={month} onChange={setMonth} options={[['', 'Any month'], ...months.map(x => [x, monthName(x)] as [string, string])]} />
+      </div>}
       {visible.length ? (
         <div className='grid items-start gap-4 lg:grid-cols-2'>
           {visible.map(item => (
@@ -32,7 +54,7 @@ export function News({ news, loading }: { news: TransferNews[]; loading: boolean
             </article>
           ))}
         </div>
-      ) : loading ? <Loading text='Loading news' /> : <Empty text='Transfer stories appear here when they are published.' />}
+      ) : loading ? <Loading text='Loading news' /> : news.length ? <div className='bg-panel px-5 py-10 text-center'><p className='text-muted'>No stories match these filters.</p><button type='button' onClick={clear} className='button-quiet mt-4'>Clear filters</button></div> : <Empty text='Transfer stories appear here when they are published.' />}
     </div>
   );
 }
