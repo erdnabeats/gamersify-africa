@@ -4,7 +4,7 @@ export type Player = { id: string; playerId: string; inGameName: string; realNam
 export type Person = { playerId?: string; inGameName: string; role: string; realName?: string; photoUrl?: string; country?: string; weaponRoles?: string[]; uid?: string; banned?: boolean; status?: string };
 export type MapWinRate = { mode: string; wins: number; mapsPlayed: number; winRate: number };
 export type TeamDetailData = { team: Team; stats: { tournamentsPlayed: number; matchesPlayed: number; wins: number; losses: number; winRate: number; bestPlacement: string; mapWinRates: MapWinRate[] }; tournamentHistory: { id: string; name: string; date: string; status: string; type: string; placement: string; points: number }[]; pointsBreakdown: { tournamentId: string; tournamentName?: string; placement: string; basePoints: number; multiplier: number; points: number; createdAt: string }[] };
-export type TournamentStanding = { rank: number; teamId: string; teamName: string; logoUrl?: string; tier: string; played: number; wins: number; losses: number; points: number; placement: string };
+export type TournamentStanding = { rank: number; teamId: string; teamName: string; logoUrl?: string; tier: string; played: number; wins: number; losses: number; mapsWon?: number; mapsLost?: number; points: number; placement: string };
 export type TournamentDetailData = { tournament: Tournament & { prizePool?: string; rules?: string; mapsModes?: string }; participants: Team[]; matches: Match[]; standings: TournamentStanding[]; placements: TournamentStanding[]; prize: string };
 export type Team = {
   id: string;

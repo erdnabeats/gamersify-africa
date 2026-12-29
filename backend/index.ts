@@ -19,6 +19,7 @@ import { newLink } from './features/staff-routes';
 import { banCheck, findSaved, readUid, uidProblem, withoutUid } from './features/player-uid';
 import { COUNTRIES, readChoice, readWeaponRoles, REGIONS } from './features/team-options';
 import { RULES_MAX } from './features/ruleset';
+import { isLeague, LEAGUE, LEAGUE_MAX, leagueFinished, leagueSchedule, leagueTable } from './features/league';
 
 // The owners. They can do everything, including choosing the other admins and their roles.
 const ADMIN_EMAILS = ['damiisaka@gmail.com', 'gamersifyaf@gmail.com'];
@@ -410,6 +411,7 @@ function assertTournamentEditable(tournament: any, role: string, fields: string[
   return error('This tournament is locked in its current lifecycle state. Super Admin can only change operational metadata after start.', 409);
 }
 
+const LEAGUE_FULL = `A Round Robin can have up to ${LEAGUE_MAX} teams, because everyone plays everyone.`;
 const TEAM_STATUSES = ['active', 'inactive', 'banned'];
 const FINAL_MATCH_STATUSES = ['completed', 'forfeit', 'no-show', 'disqualified'];
 
@@ -487,8 +489,12 @@ async function advanceWinner(match: any, winnerId: string) {
   await routeBracketResult(match, winnerId, loserId);
 }
 
-// Where each team finished.
-function placementsOf(tournament: any, matches: any[]) {
+// Where each team finished. `teams` gives the names that settle a dead level league table.
+function placementsOf(tournament: any, matches: any[], teams: any[]) {
+  if (isLeague(tournament.format, matches)) {
+    const entered = teams.filter(t => (tournament.participants || []).includes(t.id));
+    return Object.fromEntries(leagueTable(entered, matches).map(row => [row.teamId, ['Champion', 'Final'][row.rank - 1] || 'Participation'])) as Record<string, string>;
+  }
   const finished = matches.filter(m => !m.deletedAt && m.winnerId && FINAL_MATCH_STATUSES.includes(m.status));
   const final = finished.find(m => m.matchKey === 'GF-2') || finished.find(m => m.matchKey === 'GF-1') || finished.find(m => !m.winnerTargetKey);
   const champion = final?.winnerId;
@@ -507,7 +513,18 @@ function placementsOf(tournament: any, matches: any[]) {
   return placement;
 }
 
+// A Round Robin has no final: it ends with whichever result comes in last.
+async function finishLeague(tournamentId: string, user: any) {
+  const tournament = await getById<any>(TABLES.tournaments, tournamentId);
+  const matches = (await listAll<any>(TABLES.matches)).filter(m => m.tournamentId === tournamentId && !m.deletedAt);
+  if (tournament?.status === 'ongoing' && matches.some(m => m.bracket === 'league')) await finalizePoints(tournament, user);
+}
+
 async function finalizePoints(tournament: any, user: any) {
+  if (tournament.status === 'ongoing') {
+    const matches = (await listAll<any>(TABLES.matches)).filter(m => m.tournamentId === tournament.id && !m.deletedAt);
+    if (isLeague(tournament.format, matches) && !leagueFinished(matches)) return;
+  }
   if (tournament.ranked !== false) await awardPoints(tournament, user);
   await db.update(TABLES.tournaments, [{
     id: tournament.id,
@@ -528,7 +545,7 @@ async function sumTeamPoints(teamIds: string[]) {
 
 async function awardPoints(tournament: any, user: any) {
   const s: any = await settings();
-  const placement = placementsOf(tournament, (await listAll<any>(TABLES.matches)).filter(m => m.tournamentId === tournament.id));
+  const placement = placementsOf(tournament, (await listAll<any>(TABLES.matches)).filter(m => m.tournamentId === tournament.id), await listAll<any>(TABLES.teams));
   const ledgerRows = await writePointLedger(tournament, placement, user);
   const events = await listAll<any>(TABLES.pointEvents);
   for (const teamId of tournament.participants || []) {
@@ -745,44 +762,6 @@ export const handler = router({
   }],
 
 
-  'GET /api/referee/me': [requireAuth(), async ({ user }) => {
-    const email=String(user?.email||'').toLowerCase(); const rows:any[]=await listAll<any>(TABLES.adminUsers);
-    const saved=rows.find((r:any)=>String(r.email||'').toLowerCase()===email&&r.role==='Referee'&&r.active!==false);
-    if(!saved)return error('No active Referee account is assigned to this email.',403);
-    return json({user:{email:user?.email,name:saved.name||user?.name,role:'Referee'},referee:saved});
-  }],
-  'GET /api/referee/matches': [requireAuth(), async ({ user }) => {
-    const email=String(user?.email||'').toLowerCase(); const rows:any[]=await listAll<any>(TABLES.adminUsers);
-    const saved=rows.find((r:any)=>String(r.email||'').toLowerCase()===email&&r.role==='Referee'&&r.active!==false);
-    if(!saved)return error('No active Referee account is assigned to this email.',403);
-    const assignments:any[]=await listAll<any>(TABLES.refereeAssignments); const ids=new Set(assignments.filter(a=>a.refereeEmail===email&&!a.revokedAt).map(a=>a.matchId));
-    const matches=await listAll<any>(TABLES.matches); return json({matches:matches.filter(m=>!m.deletedAt&&(ids.has(m.id)||saved.scope==='all'))});
-  }],
-  'PUT /api/referee/matches/:id/status': [requireAuth(), async ({ user, params, body }) => {
-    const email=String(user?.email||'').toLowerCase(); const admins:any[]=await listAll<any>(TABLES.adminUsers);
-    const saved=admins.find((r:any)=>String(r.email||'').toLowerCase()===email&&r.role==='Referee'&&r.active!==false);
-    if(!saved)return error('Forbidden',403);
-    const assignments:any[]=await listAll<any>(TABLES.refereeAssignments);
-    if(!assignments.some((a:any)=>a.matchId===params.id&&a.refereeEmail===email&&!a.revokedAt)&&saved.scope!=='all')return error('You are not assigned to this match.',403);
-    const match=await getById<any>(TABLES.matches,params.id); if(!match||match.deletedAt)return error('Match not found.',404);
-    const b:any=body||{}; const status=normalizeMatchStatus(b.status); const next={...match,status,refereeEmail:email,refereeNotes:String(b.notes||match.refereeNotes||''),updatedAt:now()};
-    if(['completed','forfeit','no-show','disqualified'].includes(status))next.completedAt=now(); delete next.id;
-    await db.update(TABLES.matches,[{id:match.id,record:next}]); await audit(user,'REFEREE_MATCH_STATUS','match',match.id,status);
-    return json({match:await getById<any>(TABLES.matches,match.id)});
-  }],
-  'PUT /api/referee/matches/:id/operations': [requireAuth(), async ({ user, params, body }) => {
-    const email=String(user?.email||'').toLowerCase(); const admins:any[]=await listAll<any>(TABLES.adminUsers);
-    const saved=admins.find((r:any)=>String(r.email||'').toLowerCase()===email&&r.role==='Referee'&&r.active!==false); if(!saved)return error('Forbidden',403);
-    const assignments:any[]=await listAll<any>(TABLES.refereeAssignments);
-    if(!assignments.some((a:any)=>a.matchId===params.id&&a.refereeEmail===email&&!a.revokedAt)&&saved.scope!=='all')return error('You are not assigned to this match.',403);
-    const match:any=await getById<any>(TABLES.matches,params.id); if(!match||match.deletedAt)return error('Match not found.',404);
-    const b:any=body||{}; const next:any={...match,updatedAt:now()};
-    for(const key of ['roomId','roomPassword','serverRegion','scheduledAt','checkInDeadline','pauseReason','evidenceUrl']) if(b[key]!==undefined) next[key]=String(b[key]).slice(0,500);
-    if(b.teamAReady!==undefined)next.teamAReady=Boolean(b.teamAReady); if(b.teamBReady!==undefined)next.teamBReady=Boolean(b.teamBReady);
-    if(b.technicalPause!==undefined)next.technicalPause=Boolean(b.technicalPause); if(b.technicalPause===false)next.pauseReason='';
-    delete next.id; await db.update(TABLES.matches,[{id:match.id,record:next}]); await audit(user,'REFEREE_MATCH_OPERATIONS','match',match.id);
-    return json({match:await getById<any>(TABLES.matches,match.id)});
-  }],
   'POST /api/manager/matches/:id/disputes': [requireAuth(), async ({ user, params, body }) => {
     const email=String(user?.email||'').toLowerCase(); const admins:any[]=await listAll<any>(TABLES.adminUsers);
     const saved=admins.find((r:any)=>String(r.email||'').toLowerCase()===email&&r.role==='Team Manager'&&r.active!==false);
@@ -870,16 +849,17 @@ export const handler = router({
     const matches = (await listAll<any>(TABLES.matches)).filter(m => m.tournamentId === params.id && !m.deletedAt);
     const events = (await listAll<any>(TABLES.pointEvents)).filter(e => e.tournamentId === params.id);
     const completed = matches.filter(m => ['completed', 'forfeit', 'no-show', 'disqualified'].includes(m.status));
-    const finishes: Record<string, string> = tournament.status === 'completed' ? placementsOf(tournament, matches) : {};
+    const finishes: Record<string, string> = tournament.status === 'completed' ? placementsOf(tournament, matches, participants) : {};
+    const table = isLeague(tournament.format, matches) ? new Map(leagueTable(participants, matches).map(row => [row.teamId, row])) : null;
     const standings = participants.map((team: any) => {
       const played = completed.filter(m => m.teamAId === team.id || m.teamBId === team.id);
       const wins = played.filter(m => m.winnerId === team.id).length;
       const losses = played.filter(m => m.winnerId && m.winnerId !== team.id).length;
       const event = events.find(e => e.teamId === team.id);
       const lastLoss = played.filter(m => m.winnerId && m.winnerId !== team.id).sort((a,b) => Number(b.round || 0) - Number(a.round || 0))[0];
-      const placement = event?.placement || finishes[team.id] || (lastLoss ? lastLoss.roundName : (played.length ? 'In progress' : 'Registered'));
-      return { teamId: team.id, teamName: team.name, logoUrl: team.logoUrl || '', tier: team.tierName || team.tier || '', played: played.length, wins, losses, points: Number(event?.points || 0), placement };
-    }).sort((a,b) => b.points - a.points || b.wins - a.wins || a.losses - b.losses || a.teamName.localeCompare(b.teamName));
+      const placement = event?.placement || finishes[team.id] || (lastLoss && !table ? lastLoss.roundName : (played.length ? 'In progress' : 'Registered'));
+      return { teamId: team.id, teamName: team.name, logoUrl: team.logoUrl || '', tier: team.tierName || team.tier || '', played: played.length, wins, losses, points: Number(event?.points || 0), placement, ...(table && { mapsWon: table.get(team.id)!.mapsWon, mapsLost: table.get(team.id)!.mapsLost }) };
+    }).sort((a,b) => table ? table.get(a.teamId)!.rank - table.get(b.teamId)!.rank : b.points - a.points || b.wins - a.wins || a.losses - b.losses || a.teamName.localeCompare(b.teamName));
     const placements = standings.map((row, index) => ({ rank: index + 1, ...row }));
     const publicParticipants = await freshTeams(participants);
     return json({
@@ -985,7 +965,7 @@ export const handler = router({
     if (!Number.isFinite(scoreA) || !Number.isFinite(scoreB) || scoreA === scoreB) return error('Enter numeric scores that show which team won.', 400); if (!match.teamAId || !match.teamBId) return error('This match is still waiting for a team.', 409);
     const winnerId = scoreA > scoreB ? match.teamAId : match.teamBId; if (winnerId !== saved.teamId) return error('Team Managers may only submit results where their team is the winner.', 403);
     const allowedMapModes = ['Hardpoint','Search and Destroy','Control']; const mapResults = Array.isArray(b.mapResults) ? b.mapResults.map((x: any) => ({ mode:String(x.mode), teamAWins:Math.max(0,Number(x.teamAWins||0)), teamBWins:Math.max(0,Number(x.teamBWins||0)) })).filter((x: any) => allowedMapModes.includes(x.mode) && x.teamAWins+x.teamBWins>0) : (Array.isArray(match.mapResults) ? match.mapResults : []); if (mapResults.some((x: any)=>x.teamAWins+x.teamBWins>5)) return error('A map mode cannot contain more than 5 maps.',400);
-    const updated = { ...match, scoreA, scoreB, winnerId, status, mapResults, notes: String(b.notes || match.notes || ''), evidenceUrl: String(b.evidenceUrl || match.evidenceUrl || ''), completedAt: now(), updatedAt: now(), resultVersion:Number(match.resultVersion||0)+1 }; delete updated.id; await db.update(TABLES.matches,[{id:match.id,record:updated}]); await advanceWinner(match,winnerId); await settleByes(match.tournamentId); await audit(user,'TEAM_MANAGER_SCORE_UPDATE','match',match.id,`Team ${saved.teamId}`); return json({ match: await getById<any>(TABLES.matches,match.id) });
+    const updated = { ...match, scoreA, scoreB, winnerId, status, mapResults, notes: String(b.notes || match.notes || ''), evidenceUrl: String(b.evidenceUrl || match.evidenceUrl || ''), completedAt: now(), updatedAt: now(), resultVersion:Number(match.resultVersion||0)+1 }; delete updated.id; await db.update(TABLES.matches,[{id:match.id,record:updated}]); await advanceWinner(match,winnerId); await settleByes(match.tournamentId); await audit(user,'TEAM_MANAGER_SCORE_UPDATE','match',match.id,`Team ${saved.teamId}`); await finishLeague(match.tournamentId,user); return json({ match: await getById<any>(TABLES.matches,match.id) });
   }],
 
   'PUT /api/manager/team': [requireAuth(), async ({ user, body }) => {
@@ -1049,18 +1029,6 @@ export const handler = router({
     return json({ application: { id, name, email, teamId, teamName: team.name, status: 'pending' } }, 201);
   }],
 
-  'GET /api/admin/referees': [...protectedAdmin, async ({ user }) => {
-    if(!(await roleAllowed(user,['Super Admin','Tournament Admin'])))return error(NOT_ALLOWED,403);
-    const rows:any[]=await listAll<any>(TABLES.adminUsers); return json({referees:rows.filter((r:any)=>r.role==='Referee').map(safeAccount)});
-  }],
-  'POST /api/admin/referees': [...protectedAdmin, async ({ user, body }) => {
-    if(!(await roleAllowed(user,['Super Admin'])))return error(NOT_ALLOWED,403);
-    const b:any=body||{}; const email=String(b.email||'').trim().toLowerCase(), name=String(b.name||'').trim();
-    if(!email||!email.includes('@'))return error('Valid referee email is required.',400);
-    const rows:any[]=await listAll<any>(TABLES.adminUsers); if(rows.some((r:any)=>String(r.email||'').toLowerCase()===email&&r.active!==false))return error('An active account already exists for this email.',409);
-    const [id]=await db.add(TABLES.adminUsers,[{email,name,role:'Referee',active:true,scope:'all',createdAt:now()}]); await audit(user,'CREATE','referee',id);
-    return json({referee:await getById<any>(TABLES.adminUsers,id)},201);
-  }],
   'GET /api/admin/disputes': [...protectedAdmin, async ({ user }) => {
     if(!(await roleAllowed(user,['Super Admin', 'Tournament Admin', 'Match Admin', ORGANISER_ROLE])))return error(NOT_ALLOWED,403);
     const [disputes, matches, teams, tournaments] = await Promise.all([listAll<any>(TABLES.disputes), listAll<any>(TABLES.matches), listAll<any>(TABLES.teams), listAll<any>(TABLES.tournaments)]);
@@ -1809,6 +1777,7 @@ export const handler = router({
     const size = Number(b.bracketSize || 16);
     if (![4, 8, 16, 32, 64].includes(size)) return error('Bracket size must be 4, 8, 16, 32 or 64.', 400);
     if (!['Single Elimination', 'Double Elimination', 'Round Robin'].includes(format)) return error('Unsupported format.', 400);
+    if (format === LEAGUE && size > LEAGUE_MAX) return error(LEAGUE_FULL, 400);
     const name = String(b.name || '').trim();
     if (!name) return error('Tournament name is required.', 400);
     const organiser = user?.role === ORGANISER_ROLE;
@@ -1859,6 +1828,7 @@ export const handler = router({
     }
     const bracketSize = b.bracketSize ? Number(b.bracketSize) : tournament.bracketSize;
     if (![4, 8, 16, 32, 64].includes(bracketSize)) return error('Bracket size must be 4, 8, 16, 32 or 64.', 400);
+    if ((b.format || tournament.format) === LEAGUE && bracketSize > LEAGUE_MAX && !['ongoing', 'completed'].includes(tournament.status)) return error(LEAGUE_FULL, 400);
     if ((tournament.participants || []).length > bracketSize) return error('More teams are registered than this bracket size allows. Remove some teams first.', 409);
     if ('name' in b && !String(b.name).trim()) return error('Tournament name is required.', 400);
     if ('seasonId' in b) b.seasonId = b.seasonId || null;
@@ -1944,13 +1914,16 @@ export const handler = router({
     let seeded = teamRows.filter(Boolean).map((t: any) => t.id);
     if (tournament.seeding === 'ranking') seeded.sort((a: string, b: string) => Number(teamRows.find((t: any) => t?.id === b)?.points || 0) - Number(teamRows.find((t: any) => t?.id === a)?.points || 0));
     if (tournament.seeding === 'random') seeded.sort(() => Math.random() - 0.5);
+    const league = tournament.format === LEAGUE;
+    if (league && seeded.length > LEAGUE_MAX) return error(LEAGUE_FULL, 409);
     const existing = (await listAll<any>(TABLES.matches)).filter(m => m.tournamentId === tournament.id);
     if (existing.some(m => !m.deletedAt && FINAL_MATCH_STATUSES.includes(m.status))) return error('Results have already been entered. Reset the bracket first if you want to draw it again.', 409);
     if (existing.length) await db.delete(TABLES.matches, existing.map(m => m.id));
-    const rows = tournament.format === 'Double Elimination'
+    const rows = league ? leagueSchedule(tournament.id, seeded) : tournament.format === 'Double Elimination'
       ? makeDoubleBracket(tournament.id, seeded, size)
       : linkSingleBracket(makeSingleBracket(tournament.id, seeded, size));
-    for (let i = 0; i < rows.length; i += 100) await db.add(TABLES.matches, rows.slice(i, i + 100));
+    // One insert: a big league has hundreds of matches.
+    await prisma.match.createMany({ data: rows });
     await settleByes(tournament.id);
     await db.update(TABLES.tournaments, [{ id: tournament.id, record: { ...tournament, status: 'ongoing', bracketGeneratedAt: now(), bracketVersion: Number(tournament.bracketVersion || 0) + 1 } }]);
     await audit(user, 'GENERATE_BRACKET', 'tournament', tournament.id);
@@ -2012,6 +1985,7 @@ export const handler = router({
     if (!match) return error('Match not found.', 404);
     await db.update(TABLES.matches, [{ id: match.id, record: { ...match, deletedAt: now(), status: 'cancelled' } }]);
     await audit(user, 'SOFT_DELETE', 'match', match.id);
+    await finishLeague(match.tournamentId, user);
     return json({ deleted: true });
   }],
 

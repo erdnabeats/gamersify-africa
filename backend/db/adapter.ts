@@ -15,8 +15,6 @@ const modelMap: Record<string, any> = {
   codm_audit_logs: prisma.auditLog,
   codm_backup_manifests: prisma.backupManifest,
   codm_transfer_news: prisma.transferNews,
-  codm_referees: prisma.referee,
-  codm_referee_assignments: prisma.refereeAssignment,
   codm_disputes: prisma.dispute,
   codm_sanctions: prisma.sanction,
   codm_sponsors: prisma.sponsor,

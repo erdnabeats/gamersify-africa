@@ -1,6 +1,6 @@
 // Tournament rulesets, shared by the server and the pages. A host writes plain text:
 // a line that starts with # is a section, and every other line is one rule. The numbers
-// are worked out here, so a referee can point at "rule 3.2".
+// are worked out here, so a host can point at "rule 3.2".
 
 export const RULES_MAX = 20000;
 

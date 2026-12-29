@@ -83,7 +83,6 @@ export const adminPath = (section: AdminSection, id = '') => `/admin${section ==
 const otherTitles: NavItem[] = [
   { path: '/admin', label: 'Admin control room' },
   { path: '/manager', label: 'Team Manager portal' },
-  { path: '/referee', label: 'Referee control room' },
 ];
 
 export const isCurrent = (path: string, item: string) => path === item || path.startsWith(`${item}/`);

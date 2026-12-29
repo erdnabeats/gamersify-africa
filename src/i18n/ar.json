@@ -6,7 +6,6 @@
  "This account is not authorized as a Team Manager.": "هذا الحساب غير مصرح له كمدير فريق.",
  "This account cannot open the admin area.": "لا يمكن لهذا الحساب فتح منطقة الإدارة.",
  "Sign-in failed.": "فشل تسجيل الدخول.",
- "Referee sign-in failed.": "فشل تسجيل دخول الحكم.",
  "If the account exists, a reset link has been sent.": "إذا كان الحساب موجودًا، فقد أُرسل رابط إعادة التعيين.",
  "Reset link generated for local development. {1}": "تم إنشاء رابط إعادة التعيين للتطوير المحلي. {1}",
  "Could not request a password reset.": "تعذر طلب إعادة تعيين كلمة المرور.",
@@ -559,7 +558,6 @@
  "About us": "من نحن",
  "Contact us": "اتصل بنا",
  "Admin control room": "غرفة تحكم الإدارة",
- "Referee control room": "غرفة تحكم الحكام",
  "Playing now": "تُلعب الآن",
  "Next match": "المباراة القادمة",
  "Last result": "آخر نتيجة",
@@ -1178,5 +1176,9 @@
  "One of these UIDs belongs to a banned player.": "أحد هذه المعرّفات يخص لاعبًا محظورًا.",
  "A UID has 5 to 30 letters and numbers. Copy it from the player’s CODM profile.": "يتكون المعرّف من 5 إلى 30 حرفًا ورقمًا. انسخه من ملف اللاعب في CODM.",
  "Central Africa": "وسط أفريقيا",
- "Southern Africa": "جنوب القارة الأفريقية"
+ "Southern Africa": "جنوب القارة الأفريقية",
+ "Schedule": "جدول المباريات",
+ "{1} schedule": "جدول مباريات {1}",
+ "The schedule appears here once it has been made.": "يظهر جدول المباريات هنا بعد إعداده.",
+ "Every team plays every other team once. Most wins finishes first. Level teams are split by the matches between them, then by maps won and lost.": "يلعب كل فريق ضد كل الفرق الأخرى مرة واحدة. يتصدر الفريق الأكثر فوزًا. وعند التعادل تحسم المواجهات المباشرة الترتيب، ثم الخرائط التي فاز بها الفريق وخسرها."
 }
