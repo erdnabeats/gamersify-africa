@@ -14,6 +14,7 @@ import { DEFAULT_SETTINGS, TABLES } from './schema';
 import { notifySubscribers } from './realtime-subscribers';
 import { featureRoutes } from './features/routes';
 import { afterDispute, publishGames, screenshotLinks } from './features/match-room-routes';
+import { publishReadings } from './features/reading-routes';
 import { emailBody, sendEmail } from './lib/email';
 import { canRun, isStaffRole, ORGANISER_ROLE, OWNER_ROLE, sectionsFor } from './lib/staff';
 import { newLink } from './features/staff-routes';
@@ -55,7 +56,7 @@ async function createBackupSnapshot() { const tables = Object.values(TABLES).fil
 export const dailyBackupHandler = async (_event: { type: 'cron'; name: string; invocationId: string; scheduledTime: string }) => { try { await createBackupSnapshot(); return { statusCode: 200 }; } catch { return { statusCode: 500 }; } };
 
 // For staff and the team's own manager: the roster includes UIDs.
-async function privateTeam(team: any) {
+async function privateTeam(team: any, everyone?: any[]) {
   const next = { ...team };
 
   if (team.logoPath) {
@@ -65,7 +66,7 @@ async function privateTeam(team: any) {
 
   // Roster members are stored in codm_players, not codm_teams.
   // Build the API-level roster here so the frontend can keep using team.roster.
-  const players = (await listAll<any>(TABLES.players))
+  const players = (everyone ?? await listAll<any>(TABLES.players))
     .filter((p: any) => p.teamId === team.id && !p.deletedAt);
 
   next.roster = await Promise.all(players.map(async (p: any) => {
@@ -81,11 +82,15 @@ async function privateTeam(team: any) {
 
   return next;
 }
-async function freshTeamMedia(team: any) {
-  const full = await privateTeam(team);
+async function freshTeamMedia(team: any, everyone?: any[]) {
+  const full = await privateTeam(team, everyone);
   return { ...full, roster: full.roster.map(withoutUid) };
 }
-async function freshTeams(teams: any[]) { return Promise.all(teams.map(freshTeamMedia)); }
+// The players are read once for the whole list, not once per team.
+async function freshTeams(teams: any[]) {
+  const everyone = await listAll<any>(TABLES.players);
+  return Promise.all(teams.map(team => freshTeamMedia(team, everyone)));
+}
 
 // High enough that totals, brackets and rankings never work from part of the records.
 async function listAll<T>(table: string, limit = 20000) {
@@ -561,6 +566,8 @@ async function saveResult(user: any, matchId: string, body: any) {
   delete updated.id;
   await db.update(TABLES.matches, [{ id: match.id, record: updated }]);
   if (status === 'completed') await publishGames(match.id, scoreA, scoreB);
+  // Player numbers can be typed in later, so a problem here must not stop the bracket.
+  await publishReadings(match.id).catch(e => console.error('[READ] Publish:', e));
   if (winnerId) {
     await advanceWinner(match, winnerId);
     await settleByes(match.tournamentId);

@@ -35,6 +35,7 @@ export const TABLES = {
   emailNotices: 'codm_email_notices',
   pickBans: 'codm_pick_bans',
   matchSubmissions: 'codm_match_submissions',
+  mapReadings: 'codm_map_readings',
   matchMessages: 'codm_match_messages',
   soloTournaments: 'codm_solo_tournaments',
   soloPlayers: 'codm_solo_players',

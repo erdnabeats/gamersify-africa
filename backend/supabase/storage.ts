@@ -31,6 +31,12 @@ export const storage = {
     }));
   },
 
+  // A picture, or null if it is not there.
+  async bytes(path: string): Promise<Buffer | null> {
+    const response = await fetch(`${base()}/authenticated/${bucket(path)}/${encode(path)}`, { headers: headers() });
+    return response.ok ? Buffer.from(await response.arrayBuffer()) : null;
+  },
+
   async url(paths: string[]) {
     return paths.map(path => ({ url: `${base()}/public/${bucket(path)}/${encode(path)}` }));
   },

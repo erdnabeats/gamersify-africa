@@ -19,6 +19,7 @@
    | Secret | `SUPABASE_ACCESS_TOKEN` | A token from supabase.com/dashboard/account/tokens |
    | Secret | `SUPABASE_DB_PASSWORD` | The database password on its own, from the project's Database settings |
    | Secret | `BREVO_API_KEY` | Turns on all emails. See Emails below |
+   | Secret | `GEMINI_API_KEY` | Lets managers' result screenshots fill in player stats. See Screenshots below |
    | Variable | `MAIL_FROM` | Optional. Who emails come from, as `Gamersify Africa <gamersifyaf@gmail.com>` (the default). It must be a verified sender in Brevo |
    | Variable | `SUPABASE_PROJECT_REF` | The project's id. Add this last, because it turns deploys on |
 
@@ -48,6 +49,15 @@ Nothing is emailed until `BREVO_API_KEY` is set.
 - Brevo's free plan sends 300 emails a day. Updates stop at 250 a day (`EMAIL_DAILY_LIMIT` in `backend/features/email-updates.ts`) to leave room for the rest, and carry on the next day for up to 3 days.
 - Without a domain, Brevo sends from its own address with the Gamersify name, which is more likely to land in spam. With a domain, verify it in Brevo and set `MAIL_FROM`.
 - Mailgun works too: set `MAILGUN_API_KEY`, `MAILGUN_DOMAIN` and, in Europe, `MAILGUN_REGION` to `eu`, and leave `BREVO_API_KEY` out.
+
+## Screenshots
+
+When a manager attaches the end screen of a map, the server asks Google's Gemini to read it, matches the names to the two rosters and shows the numbers to the manager to check. They are saved with the result and become player stats when it is final. A map whose stats an admin has already typed in is left alone.
+
+- It is off until `GEMINI_API_KEY` is set. Create the key in Google AI Studio, on the free plan, without adding billing.
+- The free plan has a daily limit. When it is used up, results can still be sent, only without player numbers.
+- On the free plan Google may use and look at the screenshots, and it may not be used for people in the UK, Switzerland or the European Economic Area, or on sites aimed at under 18s.
+- The models and the call are in `backend/lib/gemini.ts`. The question it is asked is in `backend/features/reading-routes.ts`.
 
 ## Search engines
 
