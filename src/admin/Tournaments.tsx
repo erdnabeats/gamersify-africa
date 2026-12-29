@@ -7,6 +7,7 @@ import { formatDateTime, toDateTimeInput } from '../lib/format';
 import { adminPath } from '../lib/navigation';
 import { Link, navigate } from '../lib/router';
 import type { Tournament } from '../lib/types';
+import { DiscordSettings } from './Discord';
 import { PickBanSettings } from './PickBan';
 import { Block, Button, columns, FormBlock, includes, plural, Row, Rows, Search, useAdmin, useForm } from './kit';
 
@@ -149,6 +150,7 @@ function Manage({ tournament: t }: { tournament: Tournament }) {
       {isOwner && t.organiserId && <RankingChoice tournament={t} />}
       <Entrants tournament={t} />
       {!['completed', 'cancelled'].includes(t.status) && <PickBanSettings key={String(Boolean(t.mapPools))} tournament={t} />}
+      {!['completed', 'cancelled'].includes(t.status) && <DiscordSettings tournament={t} />}
       {!hasStarted(t) ? <SetupForm key={t.status} tournament={t} /> : isOwner && <InfoForm tournament={t} />}
       {(isOwner || (isOrganiser && !hasStarted(t))) && <Block title='Delete this tournament' text='It disappears from the site, with its bracket.'><Button danger onClick={() => act(`Delete ${t.name}?`, () => api.delete(`/api/admin/tournaments/${t.id}`), `${t.name} deleted.`, list)}>Delete tournament</Button></Block>}
     </div>

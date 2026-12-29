@@ -59,6 +59,9 @@ const MODEL_MAP: Record<string, string> = {
   codm_royale_teams: 'royaleTeam',
   codm_royale_groups: 'royaleGroup',
   codm_royale_lobbies: 'royaleLobby',
+  codm_discord_links: 'discordLink',
+  codm_discord_teams: 'discordTeam',
+  codm_match_reports: 'matchReport',
 };
 
 function model(table: string): any {

@@ -509,6 +509,55 @@ async function finalizePoints(tournament: any, user: any) {
   await audit(user, 'FINALIZE_POINTS', 'tournament', tournament.id, tournament.ranked === false ? 'No ranking points' : '');
 }
 
+// Saves a match result, moves the teams on in the bracket and, after the final, gives the ranking points.
+async function saveResult(user: any, matchId: string, body: any) {
+  const match = await getById<any>(TABLES.matches, matchId);
+  if (!match) return error('Match not found.', 404);
+  const tournament = await getById<any>(TABLES.tournaments, match.tournamentId);
+  if (!tournament || tournament.deletedAt || !canRun(user, tournament)) return error('Tournament not found.', 404);
+  if (['completed', 'cancelled'].includes(tournament.status) && !(await roleAllowed(user, ['Super Admin']))) return error('Completed tournaments are read-only.', 409);
+  const b: any = body || {};
+  const scoreA = b.scoreA == null ? match.scoreA : Number(b.scoreA);
+  const scoreB = b.scoreB == null ? match.scoreB : Number(b.scoreB);
+  if (![scoreA, scoreB].every(score => Number.isInteger(score) && score >= 0)) return error('Scores must be whole numbers.', 400);
+  const status = normalizeMatchStatus(b.status);
+  if (['completed', 'forfeit', 'no-show', 'disqualified'].includes(status) && !match.teamAId && !match.teamBId) return error('A match needs at least one participating team.', 400);
+  if (['completed', 'pending-result'].includes(status) && (!Number.isFinite(scoreA) || !Number.isFinite(scoreB) || scoreA === scoreB)) return error('Completed results require non-tied numeric scores.', 400);
+  const isFinal = FINAL_MATCH_STATUSES.includes(status);
+  const winnerId = !isFinal ? null : b.winnerId || (scoreA === scoreB ? null : scoreA > scoreB ? match.teamAId : match.teamBId);
+  if (isFinal && !winnerId) return error('Enter a score that shows which team goes through.', 400);
+  if (winnerId && ![match.teamAId, match.teamBId].includes(winnerId)) return error('The winner must be one of the two teams.', 400);
+  if (match.status === 'locked') return error('This match is locked until the bracket makes it active.', 409);
+  if (['completed', 'forfeit', 'disqualified'].includes(status) && (!match.teamAId || !match.teamBId) && status !== 'no-show') return error('A finalized match requires two participating teams.', 409);
+  const allowedMapModes = ['Hardpoint', 'Search and Destroy', 'Control'];
+  const mapResults = Array.isArray(b.mapResults) ? b.mapResults.map((x: any) => ({ mode: String(x.mode), teamAWins: Math.max(0, Number(x.teamAWins || 0)), teamBWins: Math.max(0, Number(x.teamBWins || 0)) })).filter((x: any) => allowedMapModes.includes(x.mode) && (x.teamAWins + x.teamBWins) > 0) : (Array.isArray(match.mapResults) ? match.mapResults : []);
+  if (mapResults.some((x: any) => x.teamAWins + x.teamBWins > 5)) return error('A map mode cannot contain more than 5 maps.', 400);
+  const updated = { ...match, scoreA, scoreB, winnerId, status, mapResults, notes: b.notes || match.notes || '', evidenceUrl: b.evidenceUrl || match.evidenceUrl || '', completedAt: ['completed','forfeit','no-show','disqualified'].includes(status) ? now() : match.completedAt || null, updatedAt: now(), resultVersion: Number(match.resultVersion || 0) + 1 };
+  delete updated.id;
+  await db.update(TABLES.matches, [{ id: match.id, record: updated }]);
+  if (winnerId) {
+    await advanceWinner(match, winnerId);
+    await settleByes(match.tournamentId);
+  }
+  if (match.matchKey === 'GF-1' && winnerId && ['completed','forfeit','disqualified','no-show'].includes(status)) {
+    const reset = (await listAll<any>(TABLES.matches)).find(m => m.matchKey === 'GF-2' && m.tournamentId === match.tournamentId && !m.deletedAt);
+    if (reset) {
+      const resetNeeded = winnerId === match.teamBId;
+      const resetRecord = resetNeeded
+        ? { ...reset, teamAId: match.teamAId, teamBId: match.teamBId, status: 'scheduled' }
+        : { ...reset, teamAId: null, teamBId: null, status: 'cancelled' };
+      delete resetRecord.id;
+      await db.update(TABLES.matches, [{ id: reset.id, record: resetRecord }]);
+    }
+  }
+  await audit(user, 'UPDATE_RESULT', 'match', match.id, b.reason || '');
+  await notifySubscribers('tournament', match.tournamentId, { matchId: match.id, winnerId, status });
+  // Double elimination ends at the grand final unless the losers-bracket team forces a reset.
+  const decided = match.matchKey === 'GF-1' ? winnerId === match.teamAId : Boolean(match.matchKey) && !match.winnerTargetKey;
+  if (winnerId && decided) await finalizePoints(tournament, user);
+  return json({ match: await getById<any>(TABLES.matches, match.id) });
+}
+
 async function sumTeamPoints(teamIds: string[]) {
   const events = await listAll<any>(TABLES.pointEvents);
   for (const teamId of teamIds) {
@@ -553,7 +602,7 @@ async function awardPoints(tournament: any, user: any) {
 }
 
 export const handler = router({
-  ...featureRoutes({ adminOnly: staffOnly(), staffOnly, owners: ADMIN_EMAILS, audit, rateLimit, sendReset: sendManagerPasswordResetEmail }),
+  ...featureRoutes({ adminOnly: staffOnly(), staffOnly, owners: ADMIN_EMAILS, audit, rateLimit, sendReset: sendManagerPasswordResetEmail, saveResult }),
     'POST /api/auth/login': [async ({ req, body }) => {
     const email = String(body?.email || '').trim().toLowerCase();
     const password = String(body?.password || '');
@@ -1917,51 +1966,7 @@ export const handler = router({
 
   'PUT /api/admin/matches/:id': [...protectedAdmin, async ({ user, params, body }) => { if (!rateLimit(rateKey(user, 'match-write'), 120, 60000)) return error('Match update requests are temporarily rate limited.', 429);
     if (!(await roleAllowed(user, ['Super Admin', 'Tournament Admin', 'Match Admin', ORGANISER_ROLE]))) return error(NOT_ALLOWED, 403);
-    const match = await getById<any>(TABLES.matches, params.id);
-    if (!match) return error('Match not found.', 404);
-    const tournament = await getById<any>(TABLES.tournaments, match.tournamentId);
-    if (!tournament || tournament.deletedAt || !canRun(user, tournament)) return error('Tournament not found.', 404);
-    if (['completed', 'cancelled'].includes(tournament.status) && !(await roleAllowed(user, ['Super Admin']))) return error('Completed tournaments are read-only.', 409);
-    const b: any = body || {};
-    const scoreA = b.scoreA == null ? match.scoreA : Number(b.scoreA);
-    const scoreB = b.scoreB == null ? match.scoreB : Number(b.scoreB);
-    if (![scoreA, scoreB].every(score => Number.isInteger(score) && score >= 0)) return error('Scores must be whole numbers.', 400);
-    const status = normalizeMatchStatus(b.status);
-    if (['completed', 'forfeit', 'no-show', 'disqualified'].includes(status) && !match.teamAId && !match.teamBId) return error('A match needs at least one participating team.', 400);
-    if (['completed', 'pending-result'].includes(status) && (!Number.isFinite(scoreA) || !Number.isFinite(scoreB) || scoreA === scoreB)) return error('Completed results require non-tied numeric scores.', 400);
-    const isFinal = FINAL_MATCH_STATUSES.includes(status);
-    const winnerId = !isFinal ? null : b.winnerId || (scoreA === scoreB ? null : scoreA > scoreB ? match.teamAId : match.teamBId);
-    if (isFinal && !winnerId) return error('Enter a score that shows which team goes through.', 400);
-    if (winnerId && ![match.teamAId, match.teamBId].includes(winnerId)) return error('The winner must be one of the two teams.', 400);
-    if (match.status === 'locked') return error('This match is locked until the bracket makes it active.', 409);
-    if (['completed', 'forfeit', 'disqualified'].includes(status) && (!match.teamAId || !match.teamBId) && status !== 'no-show') return error('A finalized match requires two participating teams.', 409);
-    const allowedMapModes = ['Hardpoint', 'Search and Destroy', 'Control'];
-    const mapResults = Array.isArray(b.mapResults) ? b.mapResults.map((x: any) => ({ mode: String(x.mode), teamAWins: Math.max(0, Number(x.teamAWins || 0)), teamBWins: Math.max(0, Number(x.teamBWins || 0)) })).filter((x: any) => allowedMapModes.includes(x.mode) && (x.teamAWins + x.teamBWins) > 0) : (Array.isArray(match.mapResults) ? match.mapResults : []);
-    if (mapResults.some((x: any) => x.teamAWins + x.teamBWins > 5)) return error('A map mode cannot contain more than 5 maps.', 400);
-    const updated = { ...match, scoreA, scoreB, winnerId, status, mapResults, notes: b.notes || match.notes || '', evidenceUrl: b.evidenceUrl || match.evidenceUrl || '', completedAt: ['completed','forfeit','no-show','disqualified'].includes(status) ? now() : match.completedAt || null, updatedAt: now(), resultVersion: Number(match.resultVersion || 0) + 1 };
-    delete updated.id;
-    await db.update(TABLES.matches, [{ id: match.id, record: updated }]);
-    if (winnerId) {
-      await advanceWinner(match, winnerId);
-      await settleByes(match.tournamentId);
-    }
-    if (match.matchKey === 'GF-1' && winnerId && ['completed','forfeit','disqualified','no-show'].includes(status)) {
-      const reset = (await listAll<any>(TABLES.matches)).find(m => m.matchKey === 'GF-2' && m.tournamentId === match.tournamentId && !m.deletedAt);
-      if (reset) {
-        const resetNeeded = winnerId === match.teamBId;
-        const resetRecord = resetNeeded
-          ? { ...reset, teamAId: match.teamAId, teamBId: match.teamBId, status: 'scheduled' }
-          : { ...reset, teamAId: null, teamBId: null, status: 'cancelled' };
-        delete resetRecord.id;
-        await db.update(TABLES.matches, [{ id: reset.id, record: resetRecord }]);
-      }
-    }
-    await audit(user, 'UPDATE_RESULT', 'match', match.id, b.reason || '');
-    await notifySubscribers('tournament', match.tournamentId, { matchId: match.id, winnerId, status });
-    // Double elimination ends at the grand final unless the losers-bracket team forces a reset.
-    const decided = match.matchKey === 'GF-1' ? winnerId === match.teamAId : Boolean(match.matchKey) && !match.winnerTargetKey;
-    if (winnerId && decided) await finalizePoints(tournament, user);
-    return json({ match: await getById<any>(TABLES.matches, match.id) });
+    return saveResult(user, params.id, body);
   }],
 
   'DELETE /api/admin/matches/:id': [...protectedAdmin, async ({ user, params }) => {
