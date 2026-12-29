@@ -1,3 +1,4 @@
+import { TryReader } from './TryReader';
 import { confirm } from '../components/confirm';
 import { useState } from 'react';
 import { ChevronDownIcon } from '../components/icons';
@@ -131,7 +132,9 @@ function BracketMatches({ tournamentId }: { tournamentId: string }) {
   })}</>;
 }
 
-export function Matches({ id }: { id: string }) {
+export const Matches = ({ id }: { id: string }) => <div className='space-y-8'><Drawn id={id} /><TryReader /></div>;
+
+function Drawn({ id }: { id: string }) {
   const { tournaments, loading, sections } = useAdmin();
   if (loading) return <Waiting failed='' onRetry={() => {}} />;
   const drawn = tournaments.filter(t => ['ongoing', 'completed'].includes(t.status)).sort((a, b) => Number(b.status === 'ongoing') - Number(a.status === 'ongoing'));

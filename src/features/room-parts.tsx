@@ -17,7 +17,7 @@ export function Screenshots({ urls }: { urls: string[] }) {
 const LONGEST = 2400;
 
 // Phone screenshots can be several megabytes, so they are made smaller before they are sent.
-async function shrink(file: File) {
+export async function shrink(file: File) {
   const url = URL.createObjectURL(file);
   try {
     const image = new Image();
