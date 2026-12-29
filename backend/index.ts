@@ -22,6 +22,8 @@ import { newLink } from './features/staff-routes';
 import { banCheck, findSaved, readUid, uidProblem, withoutUid } from './features/player-uid';
 import { COUNTRIES, readChoice, readWeaponRoles, REGIONS } from './features/team-options';
 import { RULES_MAX } from './features/ruleset';
+import { royaleRankings } from './features/royale-routes';
+import { royalePoints } from './features/royale-ranking';
 import { isLeague, LEAGUE, LEAGUE_MAX, leagueFinished, leagueSchedule, leagueTable } from './features/league';
 import { drawGroups, firstRound, isFirstStage, knockoutOf, nextStep, readSetup, STAGED, teamsNeeded, type Stages } from './features/stages';
 
@@ -107,9 +109,9 @@ async function getById<T>(table: string, id: string) {
 
 async function settings() {
   const rows = await listAll<any>(TABLES.settings, 1);
-  if (rows[0]) return rows[0];
+  if (rows[0]) return { ...rows[0], royalePoints: royalePoints(rows[0].royalePoints) };
   const [id] = await db.add(TABLES.settings, [DEFAULT_SETTINGS]);
-  return { ...DEFAULT_SETTINGS, id };
+  return { ...DEFAULT_SETTINGS, royalePoints: royalePoints(null), id };
 }
 
 async function audit(user: any, action: string, entity: string, entityId: string, reason = '') {
@@ -1345,9 +1347,18 @@ export const handler = router({
     if (sections.includes('disputes')) attention.disputes = disputes.filter(d => !d.deletedAt && ['open', 'escalated'].includes(d.status)).length;
     if (sections.includes('matches')) attention.matches = matches.filter(m => ['pending-result', 'disputed'].includes(m.status)).length;
     if (sections.includes('tournaments')) attention.tournaments = upcoming.filter(t => t.status !== 'ongoing' && t.date && time(t.date) < Date.now()).length;
+    // Solo and Battle Royale have their own tables. An organiser sees only their own.
+    const own = user?.role === ORGANISER_ROLE;
+    const [solo, royale] = await Promise.all([
+      sections.includes('solo') ? prisma.soloTournament.findMany({ where: own ? { hostId: user!.userId } : {}, include: { _count: { select: { players: true } } } }) : [],
+      sections.includes('royale') ? prisma.royaleTournament.findMany({ where: { deletedAt: null, ...(own && { organiserId: user!.userId }) }, include: { _count: { select: { teams: true } } } }) : [],
+    ]);
+    const stillOpen = (rows: { id: string; name: string; date: Date | null; status: string; entered: number; places: number }[]) => rows
+      .filter(t => !['draft', 'completed', 'cancelled'].includes(t.status)).sort((a, b) => (time(a.date) || Infinity) - (time(b.date) || Infinity) || 0).slice(0, 5)
+      .map(({ id, name, date, status, entered, places }) => ({ id, name, date, status, entered, places }));
     // The activity list names people and what they did, so it stays with the owners.
     const recentActivity = user?.role !== OWNER_ROLE ? [] : logs;
-    return json({ counts: { teams: activeTeams.length, tournaments: tournaments.filter(t => !t.deletedAt).length, tiers: tiers.filter(t => t.active && !t.deletedAt).length, matches: matches.length, openMatches: openMatches.length }, attention, upcomingTournaments: upcoming.slice(0, 5).map(publicTournament), recentActivity });
+    return json({ counts: { teams: activeTeams.length, tournaments: tournaments.filter(t => !t.deletedAt).length, solo: solo.length, royale: royale.length, tiers: tiers.filter(t => t.active && !t.deletedAt).length, matches: matches.length, openMatches: openMatches.length }, attention, upcomingTournaments: upcoming.slice(0, 5).map(publicTournament), openSolo: stillOpen(solo.map(t => ({ ...t, entered: t._count.players, places: t.maxPlayers }))), openRoyale: stillOpen(royale.map(t => ({ ...t, entered: t._count.teams, places: t.teamCount }))), recentActivity });
   }],
 
   'GET /api/admin/tiers': [...protectedAdmin, async ({ user }) => {
@@ -2341,10 +2352,10 @@ export const handler = router({
     if (!(await roleAllowed(user, ['Super Admin']))) return error(NOT_ALLOWED, 403);
     const current: any = await settings();
     const b: any = body || {};
-    const next: any = { ...current, multipliers: { ...current.multipliers, ...b.multipliers }, points: { ...current.points, ...b.points } };
-    if (![...Object.values(next.multipliers), ...Object.values(next.points)].every(value => typeof value === 'number' && Number.isFinite(value) && value >= 0)) return error('Every multiplier and points value must be a number, 0 or higher.', 400);
+    const next: any = { ...current, multipliers: { ...current.multipliers, ...b.multipliers }, points: { ...current.points, ...b.points }, royalePoints: Object.fromEntries(Object.keys(current.royalePoints).map(finish => [finish, b.royalePoints?.[finish] ?? current.royalePoints[finish]])) };
+    if (![...Object.values(next.multipliers), ...Object.values(next.points), ...Object.values(next.royalePoints)].every(value => typeof value === 'number' && Number.isFinite(value) && value >= 0)) return error('Every multiplier and points value must be a number, 0 or higher.', 400);
     if (Number(next.multipliers.General) <= Number(next.multipliers['Tier 2 Only'])) return error('General multiplier must be greater than Tier 2 Only.', 400);
-    await db.update(TABLES.settings, [{ id: current.id, record: { multipliers: next.multipliers, points: next.points } }]);
+    await db.update(TABLES.settings, [{ id: current.id, record: { multipliers: next.multipliers, points: next.points, royalePoints: next.royalePoints } }]);
     await audit(user, 'UPDATE', 'settings', current.id);
     return json({ settings: next });
   }],
@@ -2384,6 +2395,15 @@ export const handler = router({
     return json({ filename: 'codm-matches.csv', csv: csv([
       ['Tournament', 'Round', 'Match', 'Team A', 'Score A', 'Team B', 'Score B', 'Winner', 'Status'],
       ...matches.filter(m => !m.deletedAt).map(m => [nameOf(tournaments, m.tournamentId), m.roundName, m.matchNumber, nameOf(teams, m.teamAId), m.scoreA, nameOf(teams, m.teamBId), m.scoreB, nameOf(teams, m.winnerId), m.status]),
+    ]) });
+  }],
+
+  'GET /api/admin/export/battle-royale-rankings': [...protectedAdmin, async ({ user }) => {
+    if (!(await roleAllowed(user, ['Super Admin', 'Tournament Admin']))) return error(NOT_ALLOWED, 403);
+    const { teams } = await royaleRankings();
+    return json({ filename: 'codm-battle-royale-rankings.csv', csv: csv([
+      ['Rank', 'Team', 'Tier', 'Region', 'Points', 'Tournaments', 'Titles', 'Lobbies', 'Lobbies won', 'Kills'],
+      ...teams.map((t, i) => [i + 1, t.name, t.tierName, t.region, t.points, t.tournaments, t.titles, t.lobbies, t.wins, t.kills]),
     ]) });
   }],
 

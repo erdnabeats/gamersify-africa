@@ -5,10 +5,11 @@ import { LogoA } from '../components/Logo';
 import { markPath } from '../components/logo-paths';
 import { Scene } from '../components/production-scenes';
 import { Podium, TournamentPoster, Versus } from '../components/match-night';
-import { Empty, Loading, MatchCard, SectionHead, TeamAvatar } from '../components/ui';
+import { Choices, Empty, Loading, MatchCard, SectionHead, TeamAvatar } from '../components/ui';
+import { useLoad } from '../features/ui';
 import { api } from '../lib/api';
-import { formatNewsDate, inPlayOrder, teamPlace, withTeamNames } from '../lib/format';
-import { findPage } from '../lib/navigation';
+import { formatNewsDate, inPlayOrder, teamPlace, withTeamNames, withTier } from '../lib/format';
+import { findPage, modes } from '../lib/navigation';
 import { pageLanguage } from '../i18n';
 import { Link } from '../lib/router';
 import type { Match, Team, Tournament, TransferNews } from '../lib/types';
@@ -23,6 +24,7 @@ const guide = [
   ['/about', 'Read about Gamersify'],
 ];
 
+const modeColors = ['#5636d6', '#b0186a', '#0a7f65'];
 const fanColors = ['#5636d6', '#b0186a', '#0a7f65', '#1170cc', '#8a1fc0', '#cf2630'];
 
 function Mark({ className }: { className: string }) {
@@ -53,7 +55,10 @@ export function Home({ tournaments, teams, news, matches, loading }: { tournamen
   const heading = live.length ? 'Playing now' : upcoming.length ? 'Next match' : 'Last result';
   const next = tournaments.filter(t => ['registration', 'check-in'].includes(t.status) && Date.parse(t.date) > Date.now()).sort((a, b) => Date.parse(a.date) - Date.parse(b.date))[0];
   const events = tournaments.filter(t => t.id !== next?.id && t.status !== 'cancelled').sort((a, b) => eventOrder.indexOf(a.status) - eventOrder.indexOf(b.status)).slice(0, 3);
-  const podium = teams.length > 2 ? 3 : 0;
+  const [rankedMode, setRankedMode] = useState('multiplayer');
+  const royale = useLoad<{ teams: Team[] }>(rankedMode === 'royale' ? '/api/public/rankings/battle-royale' : null);
+  const leaders = rankedMode === 'royale' ? (royale.data?.teams ?? []).map(withTier) : teams;
+  const podium = leaders.length > 2 ? 3 : 0;
   const [lead, ...stories] = news.slice(0, 4);
   const fanPages = ([
     ['/predictions', 'Call the winners', 'Predict matches and climb the leaderboard.'],
@@ -85,6 +90,19 @@ export function Home({ tournaments, teams, news, matches, loading }: { tournamen
       </section>
 
       <div className='container space-y-20 py-16 lg:space-y-32 lg:py-28'>
+        <section>
+          <SectionHead title='Choose your game' />
+          <ul className='grid gap-4 lg:grid-cols-3'>
+            {modes.map(({ id, label, about, items: [first, ...rest] }, i) => (
+              <li key={id} style={{ background: modeColors[i] }} className='flex flex-col gap-4 p-6 text-white sm:p-8'>
+                <span className='flex items-start justify-between gap-4'><h3 className='font-display text-2xl font-extrabold sm:text-3xl'>{label}</h3><PageIcon path={first.path} size={40} className='shrink-0 [--icon-accent:#fff]' /></span>
+                <p className='text-lg'>{about}</p>
+                <div className='mt-auto flex flex-wrap gap-x-6'>{[first, ...rest].map(item => <Link key={item.path} to={item.path} className='inline-flex min-h-11 items-center font-bold underline underline-offset-4'>{item.label}</Link>)}</div>
+              </li>
+            ))}
+          </ul>
+        </section>
+
         {next && <section aria-label='Next tournament'><TournamentPoster tournament={next} feature /></section>}
 
         {others.length > 0 && (
@@ -108,13 +126,14 @@ export function Home({ tournaments, teams, news, matches, loading }: { tournamen
         )}
 
         <section>
-          <SectionHead title='Who runs Africa' to='/rankings' action='Full rankings' />
-          {teams.length ? (
+          <SectionHead title='Who runs Africa' to={rankedMode === 'royale' ? '/rankings/battle-royale' : '/rankings'} action='Full rankings' />
+          <div className='mb-10'><Choices label='Game mode' value={rankedMode} onChange={setRankedMode} options={[['multiplayer', 'Multiplayer'], ['royale', 'Battle Royale']]} /></div>
+          {leaders.length ? (
             <div className={podium ? 'grid items-end gap-6 lg:grid-cols-[1.5fr_1fr] lg:gap-10' : ''}>
-              {podium > 0 && <Podium teams={teams} />}
-              {teams.length > podium && (
+              {podium > 0 && <Podium teams={leaders} />}
+              {leaders.length > podium && (
                 <ol start={podium + 1} className='bg-panel p-2'>
-                  {teams.slice(podium, podium + 5).map((t, i) => (
+                  {leaders.slice(podium, podium + 5).map((t, i) => (
                     <li key={t.id}>
                       <Link to={`/teams/${t.id}`} className='row-link grid-cols-[1.75rem_auto_minmax(0,1fr)_auto]'>
                         <span className='font-display text-lg font-bold tabular-nums text-muted'>{podium + i + 1}</span>
@@ -127,11 +146,11 @@ export function Home({ tournaments, teams, news, matches, loading }: { tournamen
                 </ol>
               )}
             </div>
-          ) : loading ? <Loading text='Loading rankings' /> : <Empty text='No teams are ranked yet.' />}
+          ) : (rankedMode === 'royale' ? !royale.data && !royale.failed : loading) ? <Loading text='Loading rankings' /> : <Empty text='No teams are ranked yet.' />}
         </section>
 
         <section>
-          <SectionHead title='Tournaments' to='/tournaments' action='All tournaments' />
+          <SectionHead title='Multiplayer tournaments' to='/tournaments' action='All tournaments' />
           {events.length ? <ul className='grid gap-4 md:grid-cols-2 xl:grid-cols-3'>{events.map(t => <li key={t.id} className='grid'><TournamentPoster tournament={t} /></li>)}</ul>
             : loading ? <Loading text='Loading tournaments' /> : !next && <Empty text='New tournaments are listed here when they are announced.' />}
         </section>

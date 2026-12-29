@@ -40,7 +40,7 @@ test('an accepted organiser runs only their own tournament, and an owner decides
   await expect(visitor.locator('main')).toContainText('Organiser');
   await openSection(visitor, 'Tournaments');
   const links = visitor.getByRole('navigation', { name: 'Admin', exact: true, includeHidden: true }).getByRole('link', { includeHidden: true });
-  await expect(links).toHaveText(['Overview', 'Tournaments', 'Solo 1v1', 'Battle royale', 'Matches', 'Disputes']);
+  await expect(links).toHaveText(['Overview', 'Tournaments', 'Matches', 'Disputes', 'Solo tournaments', 'Battle Royale tournaments']);
   await expect(visitor.getByText('No tournaments yet.')).toBeVisible();
 
   await visitor.getByRole('link', { name: 'New tournament' }).click();

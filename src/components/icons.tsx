@@ -77,6 +77,7 @@ const pages: Record<string, Icon> = {
   '/predictions': TargetIcon, '/awards': MedalIcon, '/account': PlayerIcon, '/matches': MatchIcon, '/calendar': CalendarIcon, '/stats': StatsIcon,
   '/compare': CompareIcon, '/how-rankings-work': InfoIcon, '/pick-and-ban': BanIcon, '/widgets': WidgetIcon, '/run-a-tournament': ClipboardIcon, '/become-an-admin': ShieldIcon,
   '/brackets': TrophyIcon, '/guess-the-player': PlayerIcon, '/fantasy': StarIcon, '/find-a-team': TeamsIcon, '/watch': PlayIcon, '/player-stats': RankingsIcon, '/guide': LayersIcon,
+  '/solo': PlayerIcon, '/battle-royale': TargetIcon, '/rankings/players': MedalIcon, '/rankings/battle-royale': RankingsIcon, '/rankings/battle-royale/players': MedalIcon,
   '/ratings': RankingsIcon, '/records': MedalIcon, '/rivalries': CompareIcon, '/report': ClipboardIcon, '/year-in-review': StarIcon,
 };
 

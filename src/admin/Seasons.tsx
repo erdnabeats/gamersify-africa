@@ -22,7 +22,7 @@ function SeasonForm({ season, onDone }: { season: Season | null; onDone: () => v
       <div className={columns}>
         <Input label='Season name' required maxLength={80} {...field('name')} />
         <Select label='Status' options={statuses} {...field('status')} />
-        <Input label='Start date' type='date' {...field('startDate')} />
+        <Input label='Start date' type='date' hint='Battle Royale tournaments join a season by its dates' {...field('startDate')} />
         <Input label='End date' type='date' {...field('endDate')} />
       </div>
     </FormBlock>

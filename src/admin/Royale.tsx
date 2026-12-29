@@ -101,7 +101,7 @@ function SetupForm({ tournament: t, onSaved }: { tournament: RoyaleTournament | 
     else navigate(adminPath('royale', saved.data.tournament.id), { replace: true });
   };
   return (
-    <FormBlock back={t ? undefined : { to: list, label: 'All battle royale tournaments' }} title={t ? 'Setup' : 'New battle royale tournament'} text={t ? 'You can change this until you draw the groups.' : undefined} submit={t ? 'Save setup' : 'Create tournament'} onSubmit={save}>
+    <FormBlock back={t ? undefined : { to: list, label: 'All Battle Royale tournaments' }} title={t ? 'Setup' : 'New Battle Royale tournament'} text={t ? 'You can change this until you draw the groups.' : undefined} submit={t ? 'Save setup' : 'Create tournament'} onSubmit={save}>
       <div className={columns}>
         {page.basics}
         <Input label='Number of teams' type='number' required min='2' max={MAX_TEAMS} {...field('teamCount')} />
@@ -138,14 +138,14 @@ function Entrants({ tournament: t, act }: { tournament: RoyaleTournament; act: A
     <Block title={`Teams, ${t.teams.length} of ${t.teamCount}`}>
       {t.teams.length < t.teamCount && <div className='mb-6 space-y-4'>
         <form onSubmit={e => { e.preventDefault(); add(names.split('\n').filter(line => line.trim())); }} className='space-y-3'>
-          <TextArea label='Add teams, one name per line' rows={5} required hint='You can paste a whole list. Teams that are on Gamersify are linked to their page.' value={names} onChange={setNames} />
+          <TextArea label='Add teams, one name per line' rows={5} required hint='You can paste a whole list. Teams that are on Gamersify are linked to their page. Only they can be ranked.' value={names} onChange={setNames} />
           <button disabled={busy || !names.trim()} className={plainButton}>Add teams</button>
         </form>
         {free.length > 0 && <Select label='Or pick a Gamersify team' value='' onChange={name => { if (name) add([name]); }} options={[['', 'Choose a team'], ...free.map(team => [team.name, team.name] as [string, string])]} />}
       </div>}
       {t.teams.length ? <ol className='grid gap-2 sm:grid-cols-2'>{t.teams.map((team, i) => (
         <li key={team.id} className='flex items-center gap-3 bg-raised/50 py-1 pr-1 pl-3'>
-          <span className='w-7 text-sm tabular-nums text-muted'>{i + 1}</span><span className='min-w-0 flex-1 truncate font-semibold text-fg'>{team.name}</span>
+          <span className='w-7 text-sm tabular-nums text-muted'>{i + 1}</span><span className='min-w-0 flex-1 truncate font-semibold text-fg'>{team.name}{!team.teamId && <span className='block text-sm font-normal text-muted'>Not on Gamersify yet</span>}</span>
           <Button aria-label={`Remove ${team.name}`} onClick={() => act('delete', `/teams/${team.id}`, undefined, `${team.name} removed.`, `Remove ${team.name}?`)}>Remove</Button>
         </li>
       ))}</ol> : <Nothing>No teams yet.</Nothing>}
@@ -214,12 +214,24 @@ function Lobbies({ tournament: t, act }: { tournament: RoyaleTournament; act: Ac
   );
 }
 
+// Only an owner decides what counts in the rankings.
+function RankingChoice({ tournament: t, act }: { tournament: RoyaleTournament; act: Act }) {
+  const done = t.status === 'completed';
+  const question = t.ranked ? `Stop ${t.name} giving ranking points?${done ? ' The points it gave are taken away.' : ''}`
+    : `Let ${t.name} give ranking points?${done ? ' Its teams get their points now.' : ' Its teams get them after the final.'}`;
+  return (
+    <Block title={t.ranked ? 'Gives ranking points' : 'Gives no ranking points'} text={`${t.organiserName ? `Run by ${t.organiserName}. ` : ''}${t.ranked ? 'Each team’s final place earns Battle Royale ranking points once the tournament is finished.' : 'Its results do not change the Battle Royale rankings.'}`}>
+      <Button onClick={() => act('put', '/ranked', { ranked: !t.ranked }, t.ranked ? 'This tournament gives no ranking points.' : 'This tournament gives ranking points.', question)}>{t.ranked ? 'Stop giving ranking points' : 'Give ranking points'}</Button>
+    </Block>
+  );
+}
+
 function Manage({ id }: { id: string }) {
   const { isOrganiser, isOwner, run, busy } = useAdmin();
   const { data, failed, reload } = useLoad<{ tournament: RoyaleTournament }>(`${endpoint}/${id}`);
   const [changed, setChanged] = useState<RoyaleTournament | null>(null);
   const t = changed ?? data?.tournament;
-  if (!t) return <><BackLink to={list}>All battle royale tournaments</BackLink><Waiting failed={failed} onRetry={reload} /></>;
+  if (!t) return <><BackLink to={list}>All Battle Royale tournaments</BackLink><Waiting failed={failed} onRetry={reload} /></>;
   const act: Act = async (method, path, body, done, question) => {
     if (question && !await confirm(question)) return false;
     const result = await run(() => (method === 'delete' ? api.delete(`${endpoint}/${id}${path}`) : api[method](`${endpoint}/${id}${path}`, body)), done);
@@ -231,7 +243,7 @@ function Manage({ id }: { id: string }) {
   const lobbies = t.lobbies.filter(l => l.round === t.currentRound);
   const left = lobbies.filter(l => !l.results.length).length;
   const misfit = started ? '' : structureProblem(t.teams.length, t.rounds);
-  const next = t.status === 'completed' ? { title: 'This tournament is finished', text: 'The final table is on the public page.', button: '' }
+  const next = t.status === 'completed' ? { title: 'This tournament is finished', text: t.ranked ? 'Its teams have their Battle Royale ranking points. The final table is on the public page.' : 'The final table is on the public page.', button: '' }
     : started ? { title: left ? `${plural(left, 'lobby', 'lobbies')} left in ${t.currentRound === total ? 'the final' : `round ${t.currentRound}`}` : 'Every lobby has a result', text: left ? 'Enter the results below. Then you can move on.' : t.currentRound === total ? 'Finish the tournament to name the winner.' : `Check the results, then draw ${t.currentRound + 1 === total ? 'the final' : `round ${t.currentRound + 1}`}.`, button: t.currentRound === total ? 'Finish the tournament' : `Draw ${t.currentRound + 1 === total ? 'the final' : `round ${t.currentRound + 1}`}` }
     : !t.teams.length ? { title: 'Add the teams', text: 'You can draw the groups after that.', button: 'Draw the groups' }
     : misfit ? { title: 'The teams do not fit the rounds yet', text: `With ${plural(t.teams.length, 'team')}: ${misfit}`, button: 'Draw the groups' }
@@ -242,9 +254,9 @@ function Manage({ id }: { id: string }) {
   return (
     <div className='space-y-6'>
       <div>
-        <BackLink to={list}>All battle royale tournaments</BackLink>
+        <BackLink to={list}>All Battle Royale tournaments</BackLink>
         <div className='flex flex-wrap items-center gap-3'><h2 className='text-2xl font-bold text-fg wrap-anywhere'>{t.name}</h2><Status status={t.status} /></div>
-        <p className='mt-1 text-muted'>{formatDateTime(t.date)}, {plural(total, 'round')}{t.organiserName && !isOrganiser && `, run by ${t.organiserName}`}. It gives no ranking points.</p>
+        <p className='mt-1 text-muted'>{formatDateTime(t.date)}, {plural(total, 'round')}{t.organiserName && !isOrganiser && `, run by ${t.organiserName}`}. {t.ranked ? 'It counts in the Battle Royale rankings.' : 'It gives no ranking points.'}</p>
       </div>
       <Block title={next.title} text={next.text}>
         <div className='flex flex-wrap gap-2'>
@@ -254,6 +266,7 @@ function Manage({ id }: { id: string }) {
         </div>
       </Block>
       {t.status === 'ongoing' && <Lobbies key={t.currentRound} tournament={t} act={act} />}
+      {isOwner && <RankingChoice tournament={t} act={act} />}
       {!started && <Entrants tournament={t} act={act} />}
       {started ? <PageForm tournament={t} onSaved={setChanged} /> : <SetupForm key={`${t.id}-${t.currentRound}`} tournament={t} onSaved={setChanged} />}
       {(isOwner || !isOrganiser || !started) && <Block title='Delete this tournament' text='It disappears from the site, with its results.'><Button danger onClick={remove}>Delete tournament</Button></Block>}
@@ -264,10 +277,10 @@ function Manage({ id }: { id: string }) {
 function All() {
   const { data, failed, reload } = useLoad<{ tournaments: RoyaleSummary[] }>(endpoint);
   return (
-    <Block title='Battle royale tournaments' action={<Link to={adminPath('royale', 'new')} className='button'>New tournament</Link>}>
+    <Block title='All Battle Royale tournaments' action={<Link to={adminPath('royale', 'new')} className='button'>New tournament</Link>}>
       {!data ? <Waiting failed={failed} onRetry={reload} /> : data.tournaments.length ? <Rows>{data.tournaments.map(t => (
-        <Row key={t.id} title={<Link to={adminPath('royale', t.id)} className='text-link'>{t.name}</Link>} detail={`${formatDateTime(t.date)}, ${t.entered} of ${t.teamCount} teams, ${plural(t.rounds.length, 'round')}${t.organiserName ? `, run by ${t.organiserName}` : ''}`}><Status status={t.status} /></Row>
-      ))}</Rows> : <Nothing>No battle royale tournaments yet.</Nothing>}
+        <Row key={t.id} title={<Link to={adminPath('royale', t.id)} className='text-link'>{t.name}</Link>} detail={`${formatDateTime(t.date)}, ${t.entered} of ${t.teamCount} teams, ${plural(t.rounds.length, 'round')}${t.organiserName ? `, run by ${t.organiserName}` : ''}${t.ranked ? '' : ', no ranking points'}`}><Status status={t.status} /></Row>
+      ))}</Rows> : <Nothing>No Battle Royale tournaments yet.</Nothing>}
     </Block>
   );
 }

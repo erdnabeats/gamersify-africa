@@ -294,12 +294,14 @@ html.light .on-brand { --crest-rim: #fff; }
   .row-link { display: grid; align-items: center; gap: .875rem; width: 100%; padding: .75rem; text-align: start; }
 
   .nav-link { position: relative; display: inline-flex; align-items: center; min-height: 2.75rem; padding-inline: .5rem; font-size: 1.125rem; white-space: nowrap; }
-  @media (min-width: 1280px) { .nav-link { padding-inline: .875rem; } }
+  @media (min-width: 1280px) { .nav-link { padding-inline: .625rem; } }
   /* The longer French and Arabic words need the room on small laptops. */
   @media (max-width: 1179px) { .nav-link { padding-inline: .25rem; font-size: 1rem; } }
   /* The red stroke is the I from the logo, laid flat. */
   .nav-link::after { content: ''; position: absolute; inset-inline: .5rem; bottom: .125rem; height: .25rem; background: var(--color-brand); transform: skewX(-18deg) scaleX(0); transform-origin: 0 50%; transition: transform .2s cubic-bezier(.2, .7, .2, 1); }
   .nav-link:is(:hover, [aria-current], [aria-expanded='true'])::after { transform: skewX(-18deg); }
+  /* The pages of one game mode, under the choice of mode. */
+  .mode-pages { display: flex; gap: .5rem; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--color-line); padding-block: .25rem; }
   .menu-link { display: flex; align-items: center; gap: .75rem; min-height: 2.75rem; padding: .375rem .75rem; line-height: 1.25; font-weight: 600; }
   .menu-link[aria-current] { background: var(--color-violet); color: #fff; --icon-accent: #fff; }
   .footer-link { display: flex; align-items: center; min-height: 2.75rem; font-weight: 600; text-align: start; }

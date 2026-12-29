@@ -3,7 +3,7 @@ import { dirname, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { build, defineConfig, type Plugin, type ResolvedConfig } from 'vite';
 import react from '@vitejs/plugin-react';
-import { adminNav, adminPath, moreNav, primaryNav } from './src/lib/navigation';
+import { adminNav, adminPath, publicPaths } from './src/lib/navigation';
 import { headTags, isSearchable, publicUrl } from './src/lib/seo';
 
 // The site's public address. GitHub passes in its own, so a new domain needs no change here.
@@ -18,7 +18,7 @@ const jsx = () => react({ jsxImportSource: '#i18n' });
 // GitHub Pages only serves files that exist. Give each page its own file, with its
 // text and search tags in it, and let 404.html open the rest, such as a single team.
 function githubPages(): Plugin {
-  const pages = ['/', ...[...primaryNav, ...moreNav.flatMap(group => group.items)].map(item => item.path)];
+  const pages = publicPaths;
   const staffPages = [...adminNav.flatMap(group => group.items).map(item => adminPath(item.id)), '/manager', '/embed/matches'];
   let config: ResolvedConfig;
   return {

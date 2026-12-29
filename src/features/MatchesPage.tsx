@@ -1,5 +1,6 @@
 import { Check, Select, type Option } from '../components/controls';
 import { useState } from 'react';
+import { ModeNav } from '../components/page-parts';
 import { useFollowedTeams } from './follow';
 import { formatDay, Heading, isFinished, isLive, MatchRow, Nothing, panel, plainButton, useLoad, Waiting } from './ui';
 import type { PageProps, PublicMatch } from './types';
@@ -31,7 +32,7 @@ export function MatchesPage({ onNavigate }: PageProps) {
   const [onlyFollowed, setOnlyFollowed] = useState(false);
   const [limit, setLimit] = useState(PAGE);
 
-  if (!data) return <><Heading title='Matches' /><Waiting failed={failed} onRetry={reload} /></>;
+  if (!data) return <><ModeNav mode='multiplayer' path='/matches' /><Heading title='Matches' /><Waiting failed={failed} onRetry={reload} /></>;
 
   const all = data.matches;
   const count = (v: View) => all.filter(m => belongsTo(v, m)).length;
@@ -47,6 +48,7 @@ export function MatchesPage({ onNavigate }: PageProps) {
 
   return (
     <div>
+      <ModeNav mode='multiplayer' path='/matches' />
       <Heading title='Matches'>Fixtures, live games and results. Times are shown in your own time zone.</Heading>
       <div className='mb-5 flex flex-wrap items-center gap-3'>
         <div role='group' aria-label='Show' className='choices w-full'>

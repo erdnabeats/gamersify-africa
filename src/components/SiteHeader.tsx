@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ChevronDownIcon, CloseIcon, HomeIcon, LiveIcon, MenuIcon, MoonIcon, RankingsIcon, SettingsIcon, SunIcon, PlayerIcon, TeamsIcon, TrophyIcon, PageIcon } from './icons';
 import { Link } from '../lib/router';
-import { DISCORD_URL, isCurrent, moreNav, primaryNav } from '../lib/navigation';
+import { DISCORD_URL, isCurrent, isMenuCurrent, modes, moreNav, primaryNav } from '../lib/navigation';
 import { LanguageSelect } from '../i18n/LanguageSelect';
 import { Logo } from './Logo';
 
@@ -18,6 +18,9 @@ const tabs = [
 const about = { path: '/about', label: 'About us' };
 
 const current = (path: string, item: string) => (isCurrent(path, item) ? 'page' as const : undefined);
+const menuCurrent = (path: string, item: string) => (isMenuCurrent(path, item) ? 'page' as const : undefined);
+// The Tournaments tab leads to all three game modes.
+const tabCurrent = (path: string, item: string) => (item === '/' ? (path === '/' ? 'page' as const : undefined) : item === '/tournaments' ? modes.map(mode => current(path, mode.items[0].path)).find(Boolean) : current(path, item));
 
 export function SiteHeader({ path, dark, onToggleTheme, account, search }: {
   path: string; dark: boolean; onToggleTheme: () => void; account: Account; search?: ReactNode;
@@ -57,14 +60,16 @@ export function SiteHeader({ path, dark, onToggleTheme, account, search }: {
                 More<ChevronDownIcon size={16} aria-hidden='true' className={`transition-transform ${moreOpen ? 'rotate-180' : ''}`} />
               </button>
               {moreOpen && (
-                <div id='more-menu' className='absolute end-0 top-full mt-2 grid grid-cols-[repeat(3,12rem)] gap-x-6 border border-line bg-panel p-4'>
-                  <LanguageSelect className='col-span-3 mb-3 xl:hidden' />
+                <div id='more-menu' className='absolute end-0 top-full mt-2 max-h-[calc(100svh-6rem)] overflow-y-auto border border-line bg-panel p-4'>
+                  <LanguageSelect className='mb-3 xl:hidden' />
+                  <div className='w-[39rem] columns-3 gap-6'>
                   {moreNav.map(group => (
-                    <div key={group.title} className='w-48'>
+                    <div key={group.title} className='mb-3 break-inside-avoid'>
                       <p className='px-3 pb-1 text-sm text-muted'>{group.title}</p>
-                      {group.items.filter(item => item.path !== about.path).map(item => <Link key={item.path} to={item.path} onClick={() => setMoreOpen(false)} aria-current={current(path, item.path)} className='menu-link'><PageIcon path={item.path} size={20} className='shrink-0' />{item.label}</Link>)}
+                      {group.items.filter(item => item.path !== about.path).map(item => <Link key={item.path} to={item.path} onClick={() => setMoreOpen(false)} aria-current={menuCurrent(path, item.path)} className='menu-link'><PageIcon path={item.path} size={20} className='shrink-0' />{item.label}</Link>)}
                     </div>
                   ))}
+                  </div>
                 </div>
               )}
             </div>
@@ -83,7 +88,7 @@ export function SiteHeader({ path, dark, onToggleTheme, account, search }: {
 
       <nav aria-label='Quick links' className='chrome tab-bar fixed inset-x-0 bottom-0 z-50 grid grid-cols-5 border-t border-line bg-ink lg:hidden'>
         {tabs.map(({ path: to, label, icon: Icon }) => (
-          <Link key={to} to={to} aria-current={to === '/' ? (path === '/' ? 'page' : undefined) : current(path, to)} className='tab-link'><Icon size={24} />{label}</Link>
+          <Link key={to} to={to} aria-current={tabCurrent(path, to)} className='tab-link'><Icon size={24} />{label}</Link>
         ))}
         <button type='button' aria-haspopup='dialog' onClick={() => menu.current?.showModal()} className='tab-link'><MenuIcon size={24} />Menu</button>
       </nav>
@@ -95,10 +100,10 @@ export function SiteHeader({ path, dark, onToggleTheme, account, search }: {
           <button type='button' aria-label='Close menu' onClick={() => menu.current?.close()} className='icon-button'><CloseIcon size={22} /></button>
         </div>
         <div className='grid grid-cols-2 gap-x-4 gap-y-6 px-3 py-5'>
-          {[{ title: 'Compete', items: primaryNav }, ...moreNav].map(group => (
+          {moreNav.map(group => (
             <div key={group.title}>
               <p className='px-3 pb-1 text-sm text-muted'>{group.title}</p>
-              {group.items.map(item => <Link key={item.path} to={item.path} onClick={() => menu.current?.close()} aria-current={current(path, item.path)} className='menu-link'><PageIcon path={item.path} size={20} className='shrink-0' />{item.label}</Link>)}
+              {group.items.map(item => <Link key={item.path} to={item.path} onClick={() => menu.current?.close()} aria-current={menuCurrent(path, item.path)} className='menu-link'><PageIcon path={item.path} size={20} className='shrink-0' />{item.label}</Link>)}
             </div>
           ))}
         </div>
@@ -119,7 +124,7 @@ export function SiteFooter({ onAdmin, adminLabel }: { onAdmin: () => void; admin
           <a href={DISCORD_URL} target='_blank' rel='noreferrer' className='button mt-5'>Join our Discord</a>
         </div>
         <nav aria-label='Footer' className='grid grid-cols-2 gap-x-6 gap-y-8 sm:grid-cols-3'>
-          {[{ title: 'Compete', items: primaryNav }, ...moreNav].map(group => (
+          {moreNav.map(group => (
             <div key={group.title}>
               <p className='text-sm text-muted'>{group.title}</p>
               {group.items.map(item => <Link key={item.path} to={item.path} className='footer-link'>{item.label}</Link>)}

@@ -8,8 +8,15 @@ test('a host sets up a battle royale, plays two rounds and names a winner', asyn
   const cup = `Royale ${id}`;
   const names = Array.from({ length: 12 }, (_, i) => `Squad ${i + 1} ${id}`);
   await sayYes(page);
+  // Only teams with a page on the site are ranked: here the winner and the runner-up.
+  const tiers = (await (await page.request.get('/api/admin/tiers')).json()).tiers;
+  for (const name of [names[0], names[6]]) {
+    const roster = ['Captain', ...Array(4).fill('Player')].map((role, i) => ({ inGameName: `${name} p${i}`, role }));
+    expect((await page.request.post('/api/admin/teams', { data: { name, tierId: tiers[0].id, roster } })).ok()).toBe(true);
+  }
+  const ranked = async () => (await (await page.request.get('/api/public/rankings/battle-royale')).json()).teams.filter((t: any) => names.includes(t.name)).map((t: any) => [t.name, t.points]);
 
-  await openSection(page, 'Battle royale');
+  await openSection(page, 'Battle Royale tournaments');
   await page.getByRole('link', { name: 'New tournament' }).click();
   await page.getByLabel('Name', { exact: true }).fill(cup);
   const round = page.getByRole('group', { name: 'Round 1' });
@@ -82,9 +89,15 @@ test('a host sets up a battle royale, plays two rounds and names a winner', asyn
   await page.getByRole('button', { name: 'Save lobby' }).click();
   await page.getByRole('button', { name: 'Finish the tournament' }).click();
   await expect(page.getByRole('heading', { name: 'This tournament is finished' })).toBeVisible();
+  expect(await ranked()).toEqual([[names[6], 10], [names[0], 8]]);
+  await page.getByRole('button', { name: 'Stop giving ranking points' }).click();
+  await expect(page.getByRole('heading', { name: 'Gives no ranking points' })).toBeVisible();
+  expect(await ranked()).toEqual([]);
+  await page.getByRole('button', { name: 'Give ranking points', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Gives ranking points' })).toBeVisible();
 
   await page.goto('/tournaments');
-  await page.getByRole('navigation', { name: 'Kind of tournament' }).getByRole('link', { name: 'Battle royale' }).click();
+  await page.getByRole('navigation', { name: 'Game mode' }).getByRole('link', { name: 'Battle Royale' }).click();
   await page.getByRole('link', { name: new RegExp(cup) }).click();
   await expect(page.locator('main')).toContainText(`Winner${names[6]}`);
   await expect(page.getByRole('row').nth(1)).toContainText(names[6]);
@@ -92,4 +105,21 @@ test('a host sets up a battle royale, plays two rounds and names a winner', asyn
   await expect(page.getByText('The top 3 go through.')).toHaveCount(2);
   await expect(page.getByRole('row').nth(1)).toContainText(new RegExp(`${names[0]}.*21`));
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+
+  // The three modes lead to each other, and each ranking has its own page.
+  await page.goto('/battle-royale');
+  await page.getByRole('navigation', { name: 'Battle Royale' }).getByRole('link', { name: 'Team rankings' }).click();
+  await expect(page).toHaveURL(/\/rankings\/battle-royale$/);
+  await expect(page.getByRole('row', { name: new RegExp(names[6]) })).toContainText('10');
+  await page.getByRole('navigation', { name: 'Battle Royale' }).getByRole('link', { name: 'Points history' }).click();
+  await expect(page.locator('main')).toContainText(`Winner, ${cup}`);
+  await page.getByRole('navigation', { name: 'Game mode' }).getByRole('link', { name: 'Multiplayer' }).click();
+  await expect(page).toHaveURL(/\/rankings$/);
+  await expect(page.getByRole('navigation', { name: 'Multiplayer' }).getByRole('link', { name: 'Team rankings' })).toHaveAttribute('aria-current', 'page');
+
+  await page.goto('/admin');
+  await expect(page.getByRole('heading', { level: 1, name: 'Overview' })).toBeVisible();
+  await openSection(page, 'Rankings');
+  await page.getByRole('button', { name: 'Battle Royale' }).click();
+  await expect(page.getByRole('row', { name: new RegExp(names[0]) })).toContainText('8');
 });

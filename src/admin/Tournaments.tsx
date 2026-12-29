@@ -208,7 +208,7 @@ export function Tournaments({ id }: { id: string }) {
   if (chosen) return <Manage key={id} tournament={chosen} />;
   const shown = tournaments.filter(t => includes(t.name, search));
   return (
-    <Block title={isOrganiser ? 'Your tournaments' : 'All tournaments'} action={<Link to={adminPath('tournaments', 'new')} className='button'>New tournament</Link>}>
+    <Block title={isOrganiser ? 'Your tournaments' : 'All Multiplayer tournaments'} action={<Link to={adminPath('tournaments', 'new')} className='button'>New tournament</Link>}>
       {id && <p role='alert' className='mb-4 text-fg'>That tournament could not be found.</p>}
       {tournaments.length > 5 && <Search label='Search tournaments' value={search} onChange={setSearch} />}
       {shown.length ? <Rows>{shown.map(t => (

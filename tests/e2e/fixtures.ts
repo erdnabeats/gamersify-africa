@@ -108,7 +108,7 @@ async function loginThroughUI(
 export async function openSection(page: Page, name: string) {
   const menu = page.getByRole('button', { name: /^Admin menu/ });
   if (await menu.isVisible()) await menu.click();
-  await page.getByRole('navigation', { name: 'Admin', exact: true }).getByRole('link', { name }).click();
+  await page.getByRole('navigation', { name: 'Admin', exact: true }).getByRole('link', { name: new RegExp(`^${name}`) }).click();
   await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
 }
 
