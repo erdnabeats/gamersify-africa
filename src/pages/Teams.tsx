@@ -2,6 +2,7 @@ import { Fragment, useEffect, useState } from 'react';
 import { BackLink, Choices, Empty, Loading, PageHead, Status, TeamAvatar } from '../components/ui';
 import { Facts, SearchField } from '../components/page-parts';
 import { Roster } from '../components/roster';
+import { TeamStats } from '../features';
 import { FollowButton, isFinished, MatchRow, useLoad } from '../features/ui';
 import type { PublicMatch } from '../features/types';
 import { api } from '../lib/api';
@@ -119,6 +120,8 @@ export function TeamDetail({ id }: { id: string }) {
           ) : <Empty text='Map results appear after the first completed match.' />}
         </section>
       </div>
+
+      <TeamStats id={id} />
 
       <div className='grid gap-12 lg:grid-cols-2'>
         <section>

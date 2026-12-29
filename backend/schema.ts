@@ -25,6 +25,8 @@ export const TABLES = {
   awardVotes: 'codm_award_votes',
   organiserApplications: 'codm_organiser_applications',
   playerMatchStats: 'codm_player_match_stats',
+  matchMaps: 'codm_match_maps',
+  rivalryVotes: 'codm_rivalry_votes',
   fantasySquads: 'codm_fantasy_squads',
   boardPosts: 'codm_board_posts',
   adminApplications: 'codm_admin_applications',

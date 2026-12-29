@@ -16,9 +16,23 @@ export function usePath() {
   return useSyncExternalStore(subscribe, currentPath, currentPath);
 }
 
+// One choice kept in the address, such as ?month=2026-12, so the page can be shared as it is.
+export function useSearch(name: string): [string, (value: string) => void] {
+  const read = () => new URLSearchParams(window.location.search).get(name) ?? '';
+  const value = useSyncExternalStore(subscribe, read, () => '');
+  const set = (next: string) => {
+    const url = new URL(window.location.href);
+    if (next) url.searchParams.set(name, next);
+    else url.searchParams.delete(name);
+    window.history.replaceState({}, '', url);
+    window.dispatchEvent(new Event(changed));
+  };
+  return [value, set];
+}
+
 export function navigate(to: string, { replace = false } = {}) {
   const go = () => {
-    if (to !== currentPath()) window.history[replace ? 'replaceState' : 'pushState']({}, '', withBase(to));
+    if (to !== currentPath() + window.location.search) window.history[replace ? 'replaceState' : 'pushState']({}, '', withBase(to));
     window.dispatchEvent(new Event(changed));
     window.scrollTo({ top: 0, behavior: 'instant' });
   };

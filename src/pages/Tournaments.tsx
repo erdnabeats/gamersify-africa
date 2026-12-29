@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { TournamentNumbers } from '../features';
 import { BackLink, Bracket, Choices, Empty, Loading, PageHead, SectionHead, Status, TeamAvatar } from '../components/ui';
 import { Countdown, TournamentPoster, Versus } from '../components/match-night';
 import { Facts, TournamentKinds } from '../components/page-parts';
@@ -112,6 +113,8 @@ export function TournamentDetail({ id }: { id: string }) {
         {league && <p className='mb-4 max-w-[70ch] text-muted'>Every team plays every other team once. Most wins finishes first. Level teams are split by the matches between them, then by maps won and lost.</p>}
         <Bracket matches={matches} empty={league ? 'The schedule appears here once it has been made.' : undefined} />
       </section>
+
+      <TournamentNumbers id={id} />
 
       <div className='grid gap-14 lg:grid-cols-2 lg:gap-12'>
         <section>

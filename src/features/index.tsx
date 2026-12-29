@@ -7,6 +7,7 @@ import { ComparePage } from './ComparePage';
 import { FantasyPage } from './FantasyPage';
 import { GuidePage } from './GuidePage';
 import { HostPage } from './HostPage';
+import { DuelPage } from './DuelPage';
 import { EmailUpdatesPage } from './EmailUpdatesPage';
 import { MatchesPage } from './MatchesPage';
 import { MatchPage } from './MatchPage';
@@ -16,18 +17,24 @@ import { PredictionsPage } from './PredictionsPage';
 import { RankingsGuidePage } from './RankingsGuidePage';
 import { RoyaleDetail, RoyalePage } from './RoyalePage';
 import { SoloDetail, SoloPage } from './SoloPage';
+import { RatingsPage } from './RatingsPage';
+import { RecordsPage } from './RecordsPage';
+import { ReportPage } from './ReportPage';
+import { RivalriesPage } from './RivalriesPage';
 import { StatsPage } from './StatsPage';
 import { WatchPage } from './WatchPage';
 import { EmbedMatches, WidgetsPage } from './WidgetsPage';
+import { YearPage } from './YearPage';
 import type { PageProps } from './types';
 
 export { PickBanNotice } from './PickBanPage';
 
+export { PlayerStats, TeamStats, TournamentNumbers } from './ProfileStats';
 export { SiteSearch } from './SiteSearch';
 export { EmailUpdatesLink } from './EmailUpdatesPage';
 export { StaffManager } from './StaffManager';
 
-const PATHS = ['/matches', '/calendar', '/stats', '/compare', '/pick-and-ban', '/how-rankings-work', '/predictions', '/awards', '/widgets', '/account', '/run-a-tournament', '/become-an-admin', '/fantasy', '/find-a-team', '/watch', '/player-stats', '/guide', '/email-updates', '/battle-royale', '/solo'];
+const PATHS = ['/matches', '/calendar', '/stats', '/compare', '/pick-and-ban', '/how-rankings-work', '/predictions', '/awards', '/widgets', '/account', '/run-a-tournament', '/become-an-admin', '/fantasy', '/find-a-team', '/watch', '/player-stats', '/guide', '/email-updates', '/battle-royale', '/solo', '/ratings', '/records', '/rivalries', '/report', '/year-in-review', '/head-to-head'];
 
 // Shown on its own inside other sites, without the header and footer.
 export const EMBED_PATH = '/embed/matches';
@@ -49,7 +56,13 @@ export function FeaturePage({ path, isAdmin, sections, manager, onSignIn, onNavi
     case '/matches': return <MatchesPage onNavigate={onNavigate} />;
     case '/battle-royale': return <RoyalePage />;
     case '/calendar': return <CalendarPage onNavigate={onNavigate} />;
-    case '/stats': return <StatsPage onNavigate={onNavigate} />;
+    case '/stats': return <StatsPage />;
+    case '/head-to-head': return <DuelPage />;
+    case '/ratings': return <RatingsPage />;
+    case '/records': return <RecordsPage onNavigate={onNavigate} />;
+    case '/rivalries': return <RivalriesPage />;
+    case '/report': return <ReportPage />;
+    case '/year-in-review': return <YearPage />;
     case '/compare': return <ComparePage onNavigate={onNavigate} />;
     case '/pick-and-ban': return <PickBanPage manager={manager} onSignIn={onSignIn} />;
     case '/how-rankings-work': return <RankingsGuidePage onNavigate={onNavigate} />;
