@@ -18,6 +18,8 @@ export const primaryNav: NavItem[] = [
 export const moreNav: { title: string; items: NavItem[] }[] = [
   { title: 'Join in', items: [
     { path: '/predictions', label: 'Predictions' },
+    { path: '/brackets', label: 'Whole brackets' },
+    { path: '/guess-the-player', label: 'Guess the player' },
     { path: '/fantasy', label: 'Fantasy' },
     { path: '/awards', label: 'Awards' },
     { path: '/find-a-team', label: 'Find a team' },

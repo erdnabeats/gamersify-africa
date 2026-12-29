@@ -17,6 +17,8 @@ const seo: Record<string, { title: string; description: string }> = {
   '/awards': { title: 'African CODM awards', description: 'Vote for the best players and teams in African Call of Duty: Mobile. One vote for each award.' },
   '/find-a-team': { title: 'Find a CODM team in Africa', description: 'Look for a Call of Duty: Mobile team, recruit a player, or set up a practice match against another African team.' },
   '/guide': { title: 'Guides to playing CODM tournaments', description: 'Step-by-step help with Gamersify: joining tournaments, managing a team, following matches and more.' },
+  '/brackets': { title: 'CODM bracket predictions', description: 'Call every match of an African Call of Duty: Mobile tournament before it starts, and see how your bracket ranks against other fans.' },
+  '/guess-the-player': { title: 'Guess the CODM player', description: 'A daily puzzle: find the African Call of Duty: Mobile player in six guesses, using their team, region, country, tier and role.' },
   '/account': { title: 'Fan account', description: 'Sign in to your Gamersify fan account.' },
   '/email-updates': { title: 'CODM tournament news by email', description: 'Get new African Call of Duty: Mobile tournaments, player transfers and rankings in your inbox.' },
   '/matches': { title: 'CODM fixtures and results in Africa', description: 'Fixtures, live games and results from African Call of Duty: Mobile tournaments, in your own time zone.' },
