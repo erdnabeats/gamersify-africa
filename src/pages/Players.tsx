@@ -5,6 +5,7 @@ import { api } from '../lib/api';
 import { withTeamNames } from '../lib/format';
 import { versusColors } from '../lib/team-colors';
 import { Link } from '../lib/router';
+import { PlayerStats } from '../features';
 import type { Match, Player, Team } from '../lib/types';
 
 export function Players() {
@@ -80,6 +81,7 @@ export function PlayerDetail({ id, teams }: { id: string; teams: Team[] }) {
         </div>
       </div>
       <Facts items={[['Matches', stats?.matchesPlayed ?? 0], ['Won and lost', `${stats?.wins ?? 0}–${stats?.losses ?? 0}`], ['Win rate', `${stats?.winRate ?? 0}%`], ['Tournaments', stats?.tournamentsPlayed ?? 0]]} />
+      <PlayerStats id={id} />
       <section>
         <h2 className='mb-4 font-display text-2xl font-bold'>Recent matches</h2>
         {history.length ? (

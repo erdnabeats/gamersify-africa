@@ -4,15 +4,16 @@ import { Countdown } from '../components/match-night';
 import { api } from '../lib/api';
 import { versusColors } from '../lib/team-colors';
 import { dayKey, FollowButton, formatDay, formatTime, isFinished, Logo, MatchRow, panel, plainButton, primaryButton, statusLabel, useLoad, Waiting } from './ui';
-import { MatchPlayerStats, PlayerStatsForm, type MatchStat } from './MatchPlayerStats';
+import { MapByMap, MatchPlayerStats, PlayerStatsForm, type MatchMap, type MatchStat } from './MatchPlayerStats';
 import { SetMaps } from './PickBanPage';
 import { share } from './share';
 import { siteUrl } from '../lib/site';
-import type { PickBan } from '../../backend/features/pick-ban-rules';
+import { Link } from '../lib/router';
+import { stateOf, type PickBan } from '../../backend/features/pick-ban-rules';
 import type { PageProps, PublicMatch, TeamRecord } from './types';
 
 type Side = { record: TeamRecord; players: { id: string; inGameName: string; role: string; country: string }[] } | null;
-type MatchData = { match: PublicMatch; teamA: Side; teamB: Side; headToHead: { meetings: PublicMatch[]; winsA: number; winsB: number } | null; playerStats: MatchStat[]; pickBan: PickBan | null };
+type MatchData = { match: PublicMatch; teamA: Side; teamB: Side; headToHead: { meetings: PublicMatch[]; winsA: number; winsB: number } | null; playerStats: MatchStat[]; maps: MatchMap[]; pickBan: PickBan | null };
 
 export function Form({ results }: { results: ('W' | 'L')[] }) {
   if (!results.length) return <span className='text-muted'>No matches yet</span>;
@@ -43,12 +44,30 @@ function ScheduleForm({ match, onSaved }: { match: PublicMatch; onSaved: () => v
   );
 }
 
+type Forecast = { a: { rating: number; rd: number }; b: { rating: number; rd: number }; chanceA: number; played: boolean };
+
+// What the ratings said before the match, or say now when it has not been played.
+function ChanceBar({ match: m }: { match: PublicMatch }) {
+  const { data } = useLoad<{ forecast: Forecast | null }>(`/api/public/matches/${encodeURIComponent(m.id)}/forecast`);
+  const f = data?.forecast;
+  if (!f) return null;
+  const side = (name: string, chance: number, rating: number, end = false) => <div className={`min-w-0 ${end ? 'text-end' : ''}`}><b className='font-display text-3xl font-black tabular-nums text-fg'>{chance}%</b><span className='block truncate font-semibold text-fg'>{name}</span><span className='text-sm text-muted'>Rating {rating}</span></div>;
+  return (
+    <section className={`${panel} mb-6 p-5`}>
+      <h2 className='mb-3 font-display text-lg font-bold text-fg'>{f.played ? 'Chance of winning before the match' : 'Chance of winning'}</h2>
+      <div className='flex justify-between gap-6'>{side(m.teamAName, f.chanceA, f.a.rating)}{side(m.teamBName, 100 - f.chanceA, f.b.rating, true)}</div>
+      <div aria-hidden='true' style={versusColors(m.teamAName, m.teamBName)} className='mt-3 flex h-3 gap-0.5'><span style={{ width: `${f.chanceA}%`, background: 'var(--team-a)' }} /><span style={{ background: 'var(--team-b)' }} className='flex-1' /></div>
+      <p className='mt-3 text-sm text-muted'>Worked out from both teams’ <Link to='/ratings' className='text-link'>ratings</Link>.</p>
+    </section>
+  );
+}
+
 export function MatchPage({ matchId, isAdmin, onNavigate }: PageProps & { matchId: string; isAdmin: boolean }) {
   const { data, failed, reload } = useLoad<MatchData>(`/api/public/matches/${encodeURIComponent(matchId)}`, 15000);
   const [shared, setShared] = useState('');
   const back = <button type='button' onClick={() => onNavigate('/matches')} className={`${plainButton} mb-5`}>All matches</button>;
   if (!data) return <>{back}<Waiting failed={failed} onRetry={reload} /></>;
-  const { match: m, teamA, teamB, headToHead, playerStats, pickBan } = data;
+  const { match: m, teamA, teamB, headToHead, playerStats, maps: recorded, pickBan } = data;
   const maps = m.mapResults.filter(r => r.teamAWins || r.teamBWins);
   const started = isFinished(m) || ['live', 'pending-result'].includes(m.status);
 
@@ -95,10 +114,12 @@ export function MatchPage({ matchId, isAdmin, onNavigate }: PageProps & { matchI
         {shared && <p role='status' className='mt-3 text-center text-sm'>{shared}</p>}
       </section>
       {isAdmin && <ScheduleForm match={m} onSaved={reload} />}
-      {isAdmin && (teamA || teamB) && <PlayerStatsForm match={m} rosters={[...(teamA?.players ?? []), ...(teamB?.players ?? [])]} stats={playerStats} onSaved={reload} />}
+      {isAdmin && (teamA || teamB) && <PlayerStatsForm match={m} maps={recorded} games={pickBan?.done ? stateOf(pickBan).games : []} rosters={[...(teamA?.players ?? []), ...(teamB?.players ?? [])]} stats={playerStats} onSaved={reload} />}
       {pickBan && <section className='mb-6'><h2 className='mb-2 text-lg font-display font-bold text-fg'>Maps for this match</h2><div className={`${panel} px-4`}><SetMaps pickBan={pickBan} /></div></section>}
-      <MatchPlayerStats match={m} stats={playerStats} />
-      {maps.length > 0 && <section className='mb-6'><h2 className='mb-2 text-lg font-display font-bold text-fg'>Maps won by mode</h2><ul style={versusColors(m.teamAName, m.teamBName)} className='mode-scores'>{maps.map(r => <li key={r.mode} className='mode-score'><strong className={r.teamAWins > r.teamBWins ? '' : 'text-muted'}>{r.teamAWins}</strong><span className='mode'>{r.mode}</span><strong className={r.teamBWins > r.teamAWins ? '' : 'text-muted'}>{r.teamBWins}</strong></li>)}</ul></section>}
+      <ChanceBar match={m} />
+      {recorded.length > 0 && <MapByMap match={m} maps={recorded} />}
+      <MatchPlayerStats match={m} stats={playerStats} maps={recorded} />
+      {!recorded.length && maps.length > 0 && <section className='mb-6'><h2 className='mb-2 text-lg font-display font-bold text-fg'>Maps won by mode</h2><ul style={versusColors(m.teamAName, m.teamBName)} className='mode-scores'>{maps.map(r => <li key={r.mode} className='mode-score'><strong className={r.teamAWins > r.teamBWins ? '' : 'text-muted'}>{r.teamAWins}</strong><span className='mode'>{r.mode}</span><strong className={r.teamBWins > r.teamAWins ? '' : 'text-muted'}>{r.teamBWins}</strong></li>)}</ul></section>}
       <div className='mb-6 flex flex-col gap-4 md:flex-row'><div className='min-w-0 flex-1'>{details(m.teamAName, teamA)}</div><div className='min-w-0 flex-1'>{details(m.teamBName, teamB)}</div></div>
       {headToHead && <section><h2 className='mb-2 text-lg font-display font-bold text-fg'>Past meetings</h2>
         {headToHead.meetings.length ? <><p className='mb-3 text-muted'>{m.teamAName} {headToHead.winsA}, {m.teamBName} {headToHead.winsB}</p><div className={`${panel} overflow-hidden`}>{headToHead.meetings.slice(0, 10).map(x => <MatchRow key={x.id} match={x} onNavigate={onNavigate} />)}</div></> : <p className='text-muted'>These teams have not met before.</p>}

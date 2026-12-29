@@ -13,7 +13,8 @@ import { staffRoutes } from './staff-routes';
 import { pickBanRoutes, publicPickBan } from './pick-ban-routes';
 import { playerRoutes } from './player-routes';
 import { royaleRoutes } from './royale-routes';
-import { buildStats, headToHead, teamRecord, toPublicMatches } from './match-stats';
+import { sceneRoutes } from './scene-routes';
+import { headToHead, teamRecord, toPublicMatches } from './match-stats';
 
 type Options = {
   adminOnly: any[];
@@ -51,6 +52,7 @@ export function featureRoutes({ adminOnly, staffOnly, owners, audit, rateLimit, 
     ...playerRoutes({ staffOnly, audit, loadMatches }),
     ...pickBanRoutes({ staffOnly, audit, rateLimit }),
     ...royaleRoutes({ staffOnly, audit }),
+    ...sceneRoutes({ staffOnly, audit, loadMatches }),
 
     'GET /api/public/matches': [async () => {
       const { matches } = await loadMatches();
@@ -69,19 +71,9 @@ export function featureRoutes({ adminOnly, staffOnly, owners, audit, rateLimit, 
       };
       const [teamA, teamB] = await Promise.all([side(match.teamAId), side(match.teamBId)]);
       const playerStats = await prisma.playerMatchStat.findMany({ where: { matchId: match.id }, include: { player: { select: { inGameName: true } } }, orderBy: { kills: 'desc' } });
+      const maps = await prisma.matchMap.findMany({ where: { matchId: match.id }, orderBy: { number: 'asc' }, select: { number: true, mode: true, map: true, scoreA: true, scoreB: true } });
       const past = match.teamAId && match.teamBId ? headToHead(matches.filter(m => m.id !== match.id), match.teamAId, match.teamBId) : null;
-      return json({ match, teamA, teamB, headToHead: past, pickBan: await publicPickBan(match.id), playerStats: playerStats.map(({ player, ...s }) => ({ ...s, name: player.inGameName })) });
-    }],
-
-    'GET /api/public/stats': [async () => {
-      const [{ matches, teams, tournaments }, pointEvents, players] = await Promise.all([
-        loadMatches(),
-        prisma.pointEvent.findMany(),
-        prisma.player.count({ where: { deletedAt: null } }),
-      ]);
-      const stats = buildStats(teams, matches, pointEvents);
-      const finished = tournaments.filter(t => t.status === 'completed').length;
-      return json({ ...stats, totals: { ...stats.totals, players, tournamentsFinished: finished } });
+      return json({ match, maps, teamA, teamB, headToHead: past, pickBan: await publicPickBan(match.id), playerStats: playerStats.map(({ player, ...s }) => ({ ...s, name: player.inGameName })) });
     }],
 
     'GET /api/public/compare': [async ({ query }: RouteContext) => {

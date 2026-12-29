@@ -77,6 +77,7 @@ const pages: Record<string, Icon> = {
   '/predictions': TargetIcon, '/awards': MedalIcon, '/account': PlayerIcon, '/matches': MatchIcon, '/calendar': CalendarIcon, '/stats': StatsIcon,
   '/compare': CompareIcon, '/how-rankings-work': InfoIcon, '/pick-and-ban': BanIcon, '/widgets': WidgetIcon, '/run-a-tournament': ClipboardIcon, '/become-an-admin': ShieldIcon,
   '/fantasy': StarIcon, '/find-a-team': TeamsIcon, '/watch': PlayIcon, '/player-stats': RankingsIcon, '/guide': LayersIcon,
+  '/ratings': RankingsIcon, '/records': MedalIcon, '/rivalries': CompareIcon, '/report': ClipboardIcon, '/year-in-review': StarIcon,
 };
 
 export function PageIcon({ path, ...props }: IconProps & { path: string }) {
