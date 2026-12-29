@@ -47,7 +47,7 @@ export function Tournaments({ tournaments, teams, loading }: { tournaments: Tour
       {featured && matches.length > 0 && (
         <section className='mt-16'>
           <SectionHead title={isLeague(featured.format, matches) ? `${featured.name} schedule` : `${featured.name} bracket`} to={`/tournaments/${featured.id}`} action='Tournament page' />
-          <Bracket matches={withTeamNames(matches, teams)} />
+          <Bracket linked matches={withTeamNames(matches, teams)} />
         </section>
       )}
     </div>
@@ -112,7 +112,7 @@ export function TournamentDetail({ id }: { id: string }) {
       <section>
         <SectionHead title={league ? 'Schedule' : 'Bracket'} />
         {league && <p className='mb-4 max-w-[70ch] text-muted'>Every team plays every other team once. Most wins finishes first. Level teams are split by the matches between them, then by maps won and lost.</p>}
-        <Bracket matches={matches} empty={league ? 'The schedule appears here once it has been made.' : undefined} />
+        <Bracket linked matches={matches} empty={league ? 'The schedule appears here once it has been made.' : undefined} />
       </section>
 
       <TournamentNumbers id={id} />

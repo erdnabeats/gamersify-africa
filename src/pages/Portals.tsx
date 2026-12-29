@@ -5,7 +5,8 @@ import { api } from '../lib/api';
 import { formatDateTime, withTeamNames } from '../lib/format';
 import type { Person, Team } from '../lib/types';
 import { CheckIcon, CloseIcon, SignOutIcon, TeamsIcon } from '../components/icons';
-import { Empty, Input, Select, Status, TeamAvatar } from '../components/ui';
+import { Empty, Input, roomPath, Select, Status, TeamAvatar } from '../components/ui';
+import { Link } from '../lib/router';
 
 // The room for team managers.
 function Gate({ icon, title, text, children }: { icon: ReactNode; title: string; text: string; children: ReactNode }) {
@@ -31,7 +32,6 @@ export function TeamManagerPortal({ teams, signedIn, onSignIn, onSignOut, onSign
   const load = async () => { setLoading(true); try { const r = await api.get('/api/manager/me'); setTeam(r.data.team); const [tr,ma]=await Promise.all([api.get('/api/manager/tournaments'),api.get('/api/manager/matches')]); setTournaments(tr.data.tournaments||[]); setMatches(ma.data.matches||[]); } catch (e: any) { setMessage(e?.message || 'Could not load your team.'); } finally { setLoading(false); } };
   const register = async (id:string) => { setSaving(true); try { await api.post(`/api/manager/tournaments/${id}/register`); setMessage('Team registered for tournament.'); await load(); } catch(e:any){setMessage(e?.message||'Could not register team.');} finally{setSaving(false);} };
   const setReady = async (m:any) => { setReadyBusy(x=>({...x,[m.id]:true})); try { await api.put('/api/manager/matches/'+m.id+'/ready',{ready:!(m.teamAId===team?.id?m.teamAReady:m.teamBReady)}); setMessage('Match readiness updated.'); await load(); } catch(e:any){setMessage(e?.message||'Could not update readiness.');} finally{setReadyBusy(x=>({...x,[m.id]:false}));} };
-  const saveScore = async (m:any, scoreA:string, scoreB:string, mapResults:any[]) => { if(!scoreA.trim()||!scoreB.trim())return setMessage('Enter both scores before submitting the result.'); if(Number(scoreA)===Number(scoreB))return setMessage('A completed match needs a winner, so the scores cannot be level.'); setSaving(true); try { await api.put(`/api/manager/matches/${m.id}`,{scoreA:Number(scoreA),scoreB:Number(scoreB),winnerId:Number(scoreA)>Number(scoreB)?m.teamAId:m.teamBId,status:'completed',mapResults}); setMessage('Match score saved.'); await load(); } catch(e:any){setMessage(e?.message||'Could not save score.');} finally{setSaving(false);} };
   useEffect(() => { if (signedIn) load(); }, [signedIn]);
   const act = async (work: () => Promise<unknown>, done: string, failed: string) => {
     setSaving(true);
@@ -61,7 +61,7 @@ export function TeamManagerPortal({ teams, signedIn, onSignIn, onSignOut, onSign
           </li>
         );
       })}</ul> : <Empty text='No open tournaments.' />)}
-      {section === 'matches' && (matches.length ? <div className='space-y-5'>{withTeamNames(matches, teams).map(m => <ManagerMatchCard key={m.id} match={m} tournamentName={tournaments.find(t => t.id === m.tournamentId)?.name || ''} teamId={team?.id || ''} saving={saving} readyBusy={Boolean(readyBusy[m.id])} onReady={setReady} onSave={saveScore} />)}</div> : <Empty text='No matches assigned to your team yet.' />)}
+      {section === 'matches' && (matches.length ? <ul className='space-y-5'>{withTeamNames(matches, teams).map(m => <ManagerMatchCard key={m.id} match={m} tournamentName={tournaments.find(t => t.id === m.tournamentId)?.name || ''} teamId={team?.id || ''} readyBusy={Boolean(readyBusy[m.id])} onReady={setReady} />)}</ul> : <Empty text='No matches assigned to your team yet.' />)}
     </div>
   );
 }
@@ -82,30 +82,17 @@ function TeamManagerRoster({ team, saving, onSave }: { team: Team|null; saving:b
   );
 }
 
-const MODES = ['Hardpoint', 'Search and Destroy', 'Control'];
-
-function ManagerMatchCard({ match, tournamentName, teamId, saving, readyBusy, onReady, onSave }: { match:any; tournamentName:string; teamId:string; saving:boolean; readyBusy:boolean; onReady:(m:any)=>Promise<void>; onSave:(m:any,a:string,b:string,maps:any[])=>Promise<void> }) {
-  const [a, setA] = useState(String(match.scoreA ?? ''));
-  const [b, setB] = useState(String(match.scoreB ?? ''));
-  const [maps, setMaps] = useState<Record<string, [string, string]>>({});
-  const setMap = (mode: string, side: 0 | 1, v: string) => setMaps(x => ({ ...x, [mode]: [...(x[mode] || ['', ''])].map((n, i) => (i === side ? v : n)) as [string, string] }));
-  const nameA = match.teamAName || match.teamAId;
-  const nameB = match.teamBName || match.teamBId;
+function ManagerMatchCard({ match, tournamentName, teamId, readyBusy, onReady }: { match: any; tournamentName: string; teamId: string; readyBusy: boolean; onReady: (m: any) => Promise<void> }) {
   const ready = (match.teamAId === teamId && match.teamAReady) || (match.teamBId === teamId && match.teamBReady);
-  const results = () => MODES.map(mode => ({ mode, teamAWins: Number(maps[mode]?.[0] || 0), teamBWins: Number(maps[mode]?.[1] || 0) })).filter(x => x.teamAWins + x.teamBWins > 0);
+  const waiting = ['scheduled', 'check-in', 'ready'].includes(match.status);
   return (
-    <form onSubmit={e => { e.preventDefault(); onSave(match, a, b, results()); }} className='bg-panel'>
-      <div className='flex flex-wrap items-center gap-x-4 gap-y-2 bg-raised px-5 py-3'><b className='min-w-0 flex-1 text-lg wrap-anywhere'>{nameA} vs {nameB}</b><Status status={match.status} /><span className='w-full text-sm text-muted'>{match.roundName || 'Match'}{tournamentName && `, ${tournamentName}`}</span></div>
-      <div className='space-y-6 p-5'>
-        <div className='grid grid-cols-2 gap-4'><Input label={nameA} value={a} onChange={setA} type='number' min='0' inputMode='numeric' /><Input label={nameB} value={b} onChange={setB} type='number' min='0' inputMode='numeric' /></div>
-        <div className='grid gap-5 md:grid-cols-3'>{MODES.map(mode => (
-          <fieldset key={mode} className='min-w-0'><legend className='mb-1.5 font-semibold'>{mode}</legend><div className='grid grid-cols-2 gap-2'>{[nameA, nameB].map((name, side) => (
-            <input key={side} type='number' min='0' max='5' inputMode='numeric' aria-label={`${mode}, ${name}`} value={maps[mode]?.[side] || ''} onChange={e => setMap(mode, side as 0 | 1, e.target.value)} className='control text-center' />
-          ))}</div></fieldset>
-        ))}</div>
-        <div className='flex flex-wrap gap-3'><button disabled={saving} aria-busy={saving} className='button'>{saving ? 'Saving...' : 'Submit result'}</button><button type='button' aria-pressed={ready} disabled={readyBusy} onClick={() => onReady(match)} className='button-quiet'>{ready && <CheckIcon size={18} className='text-ok' />}{readyBusy ? 'Updating...' : ready ? 'Ready confirmed' : 'Mark ready'}</button></div>
+    <li className='bg-panel'>
+      <div className='flex flex-wrap items-center gap-x-4 gap-y-2 bg-raised px-5 py-3'><b className='min-w-0 flex-1 text-lg wrap-anywhere'>{match.teamAName} vs {match.teamBName}</b><Status status={match.status} /><span className='w-full text-sm text-muted'>{match.roundName || 'Match'}{tournamentName && `, ${tournamentName}`}</span></div>
+      <div className='flex flex-wrap gap-3 p-5'>
+        {match.status !== 'bye' && <Link to={roomPath(match.id)} className='button'>Open match room</Link>}
+        {waiting && <button type='button' aria-pressed={ready} disabled={readyBusy} onClick={() => onReady(match)} className='button-quiet'>{ready && <CheckIcon size={18} className='text-ok' />}{readyBusy ? 'Updating...' : ready ? 'Ready confirmed' : 'Mark ready'}</button>}
       </div>
-    </form>
+    </li>
   );
 }
 

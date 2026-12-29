@@ -246,6 +246,8 @@ model Match {
   playerStats      PlayerMatchStat[]
   maps             MatchMap[]
   pickBan          PickBan?
+  submission       MatchSubmission?
+  messages         MatchMessage[]
   teamA            Team?             @relation("TeamAMatches", fields: [teamAId], references: [id])
   teamB            Team?             @relation("TeamBMatches", fields: [teamBId], references: [id])
   tournament       Tournament        @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
@@ -277,6 +279,38 @@ model PickBan {
   match        Match     @relation(fields: [matchId], references: [id], onDelete: Cascade)
 
   @@map("codm_pick_bans")
+}
+
+// The map scores one team manager sent in. They count once the other manager confirms them, or an admin saves the result.
+model MatchSubmission {
+  id          String   @id @default(cuid())
+  matchId     String   @unique
+  // Who sent it, and who they played. The match can get other teams if an earlier result is corrected.
+  teamId      String
+  rivalId     String
+  // [{ game, mode, map, scoreA, scoreB, screenshots }], where A is the match's team A.
+  games       Json
+  sentBy      String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  match       Match    @relation(fields: [matchId], references: [id], onDelete: Cascade)
+
+  @@map("codm_match_submissions")
+}
+
+// The chat between the two team managers of a match.
+model MatchMessage {
+  id        String   @id @default(cuid())
+  matchId   String
+  teamId    String
+  rivalId   String
+  senderId  String
+  body      String
+  createdAt DateTime @default(now())
+  match     Match    @relation(fields: [matchId], references: [id], onDelete: Cascade)
+
+  @@index([matchId, createdAt])
+  @@map("codm_match_messages")
 }
 
 model PointEvent {
@@ -454,6 +488,12 @@ model Dispute {
   raisedBy     String
   reason       String
   evidenceUrl  String?
+  // Which map it is about, or 0 for the whole match.
+  game         Int        @default(0)
+  // One of DISPUTE_KINDS in backend/features/match-room-rules.ts.
+  kind         String     @default("other")
+  // Storage paths of the pictures the manager attached.
+  screenshots  String[]   @default([])
   status       String     @default("open")
   resolution   String?
   resolvedBy   String?

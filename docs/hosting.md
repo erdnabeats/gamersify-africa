@@ -41,6 +41,7 @@ Nothing is emailed until `BREVO_API_KEY` is set.
 | Answer to a tournament application, with a sign-in link if accepted | The applicant | At once |
 | New tournament, transfer story | Subscribers who chose it | 10 to 20 minutes after it is published, so mistakes can be fixed first |
 | Rankings | Subscribers who chose it | Once a day after 18:00 Lagos, only if points changed |
+| Pick and ban started, score to confirm, dispute raised | The other team's manager | At once |
 | Password reset, confirm address | The person who asked | At once |
 
 - People subscribe at `/email-updates` and must confirm from their inbox. Every update has a link to change or stop emails.

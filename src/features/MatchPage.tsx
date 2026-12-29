@@ -1,5 +1,6 @@
 import { Input } from '../components/controls';
-import { useState, type FormEvent } from 'react';
+import { useContext, useState, type FormEvent } from 'react';
+import { MyTeamContext, roomPath } from '../components/ui';
 import { Countdown } from '../components/match-night';
 import { api } from '../lib/api';
 import { versusColors } from '../lib/team-colors';
@@ -65,10 +66,12 @@ function ChanceBar({ match: m }: { match: PublicMatch }) {
 export function MatchPage({ matchId, isAdmin, onNavigate }: PageProps & { matchId: string; isAdmin: boolean }) {
   const { data, failed, reload } = useLoad<MatchData>(`/api/public/matches/${encodeURIComponent(matchId)}`, 15000);
   const [shared, setShared] = useState('');
+  const myTeam = useContext(MyTeamContext);
   const back = <button type='button' onClick={() => onNavigate('/matches')} className={`${plainButton} mb-5`}>All matches</button>;
   if (!data) return <>{back}<Waiting failed={failed} onRetry={reload} /></>;
   const { match: m, teamA, teamB, headToHead, playerStats, maps: recorded, pickBan } = data;
   const maps = m.mapResults.filter(r => r.teamAWins || r.teamBWins);
+  const isMine = Boolean(myTeam) && [m.teamAId, m.teamBId].includes(myTeam);
   const started = isFinished(m) || ['live', 'pending-result'].includes(m.status);
 
   const team = (name: string, logo: string, id: string | null) => (
@@ -109,6 +112,7 @@ export function MatchPage({ matchId, isAdmin, onNavigate }: PageProps & { matchI
         <div className='mt-5 flex flex-wrap justify-center gap-3'>
           {m.streamUrl && <a href={m.streamUrl} target='_blank' rel='noopener noreferrer' className='button button-light'>{isFinished(m) ? 'Watch the replay' : 'Watch live'}</a>}
           {m.status === 'scheduled' && m.teamAId && m.teamBId && <button type='button' onClick={() => onNavigate('/predictions')} className={plainButton}>Predict the score</button>}
+          {m.teamAId && m.teamBId && (isMine || isAdmin || !isFinished(m)) && <Link to={roomPath(m.id)} className={isMine ? 'button button-light' : plainButton}>{isMine ? 'Open match room' : 'Team managers'}</Link>}
           <button type='button' onClick={() => share(`${m.teamAName} ${started ? `${m.scoreA}-${m.scoreB}` : 'vs'} ${m.teamBName}`, siteUrl(`/matches/${m.id}`)).then(setShared)} className={plainButton}>Share</button>
         </div>
         {shared && <p role='status' className='mt-3 text-center text-sm'>{shared}</p>}

@@ -83,6 +83,9 @@ function ScheduleForm({ match: m, onSaved }: { match: Match; onSaved: () => void
 function MatchItem({ match: m, pickBans, onPickBan, onSaved }: { match: Match; pickBans: PickBans | null; onPickBan: () => void; onSaved: () => void }) {
   const { isOwner, run } = useAdmin();
   const [open, setOpen] = useState(false);
+  // Until the saved match is loaded again, the forms would hold the old score, and saving would bring it back.
+  const [savedOver, setSavedOver] = useState<string | null>(null);
+  const saved = () => { setSavedOver(m.updatedAt ?? null); onSaved(); };
   const ready = Boolean(m.teamAId && m.teamBId);
   const editable = ready && !automatic.includes(m.status);
   const played = isFinished(m as any) || ['live', 'pending-result', 'disputed'].includes(m.status);
@@ -101,10 +104,10 @@ function MatchItem({ match: m, pickBans, onPickBan, onSaved }: { match: Match; p
   return (
     <li>
       <button type='button' aria-expanded={open} onClick={() => setOpen(v => !v)} className='row-link grid-cols-[minmax(0,1fr)_auto]'><span className='flex flex-wrap items-center gap-3'>{summary}</span><ChevronDownIcon size={16} className={`shrink-0 transition-transform ${open ? 'rotate-180' : ''}`} /></button>
-      {open && (
+      {open && (savedOver !== null && savedOver === m.updatedAt ? <p role='status' className='p-5 text-muted'>Loading…</p> :
         <div className='space-y-8 p-3 pt-2 sm:p-5'>
-          <ResultForm key={`result${m.updatedAt}`} match={m} onSaved={() => { setOpen(false); onSaved(); }} />
-          <ScheduleForm key={`time${m.updatedAt}`} match={m} onSaved={onSaved} />
+          <ResultForm key={`result${m.updatedAt}`} match={m} onSaved={() => { setOpen(false); saved(); }} />
+          <ScheduleForm key={`time${m.updatedAt}`} match={m} onSaved={saved} />
           {pickBans && <MatchPickBan match={m} state={pickBans} onChange={onPickBan} />}
           <div className='flex flex-wrap gap-2'><Link to={`/matches/${m.id}`} className={plainButton}>Public page</Link>{isOwner && <Button danger onClick={remove}>Delete match</Button>}</div>
         </div>
