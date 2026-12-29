@@ -74,7 +74,7 @@ export function Board({ rows }: { rows: BoardRow[] }) {
 export function Figures({ items }: { items: { label: string; value: string | number; change?: ReactNode }[] }) {
   return (
     <dl className={`${panel} grid grid-cols-2 gap-x-6 gap-y-6 p-5 sm:grid-cols-3 lg:flex lg:flex-wrap lg:justify-between`}>
-      {items.map(i => <div key={i.label} className='flex min-w-0 flex-col-reverse justify-end'><dt className='text-sm text-muted'>{i.label}{i.change && <span className='block'>{i.change}</span>}</dt><dd className='font-display text-3xl font-black text-fg tabular-nums wrap-anywhere sm:text-4xl'>{i.value}</dd></div>)}
+      {items.map(i => <div key={i.label} className='flex min-w-0 flex-col-reverse justify-end'><dt className='text-sm text-muted'>{i.label}{i.change && <span className='block'>{i.change}</span>}</dt><dd className={`font-display font-black text-fg tabular-nums ${/[a-z]{4}/i.test(String(i.value)) ? 'text-lg sm:text-2xl' : 'text-3xl wrap-anywhere sm:text-4xl'}`}>{i.value}</dd></div>)}
     </dl>
   );
 }
@@ -85,7 +85,7 @@ const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds
 
 export const RECORDS: Record<string, { title: string; note?: string; show: (n: number) => string }> = {
   mapKills: { title: 'Most kills on one map', show: plain },
-  mapKd: { title: 'Best K/D on one map', note: 'With at least 10 kills', show: plain },
+  mapKd: { title: 'Best K/D on one map', note: 'With at least 10 kills', show: two },
   mapAssists: { title: 'Most assists on one map', show: plain },
   mapDamage: { title: 'Most damage on one map', show: plain },
   mapScore: { title: 'Highest score on one map', show: plain },

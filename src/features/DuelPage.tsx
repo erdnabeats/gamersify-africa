@@ -47,7 +47,7 @@ export function DuelPage() {
       {!data ? <Waiting failed={failed} onRetry={reload} /> : !data.players.length ? <Nothing>No player stats yet. They appear here as admins record them after each match.</Nothing> : <>
         <div className='mb-8 grid gap-4 sm:grid-cols-2'><Select label='First player' value={a} onChange={id => { setMessage(''); setA(id); }} options={options(b)} /><Select label='Second player' value={b} onChange={id => { setMessage(''); setB(id); }} options={options(a)} /></div>
         {!duel ? <Nothing>Choose two players to compare them.</Nothing> : <div className='space-y-6'>
-          <div style={versusColors(duel.a.teamName || duel.a.name, duel.b.teamName || duel.b.name)} className='versus on-brand flex items-center gap-4 px-4 py-10 sm:px-8'>{side(duel.a)}<span className='font-label text-2xl font-bold'>VS</span>{side(duel.b)}</div>
+          <div style={versusColors(duel.a.teamName || duel.a.name, duel.b.teamName || duel.b.name)} className='versus on-brand flex items-center gap-4 text-fg px-4 py-10 sm:px-8'>{side(duel.a)}<span className='font-label text-2xl font-bold'>VS</span>{side(duel.b)}</div>
           <table className='standings'>
             <caption className='sr-only'>Head to head</caption>
             <thead><tr><th scope='col' className='w-1/3'>{duel.a.name}</th><th scope='col'><span className='sr-only'>Stat</span></th><th scope='col' className='w-1/3'>{duel.b.name}</th></tr></thead>

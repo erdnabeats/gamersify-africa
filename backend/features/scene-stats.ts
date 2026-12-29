@@ -367,12 +367,13 @@ export function tournamentStats(scene: Scene, id: string) {
   const players = playerTallies(scene, matches);
   // Someone who came on for one map cannot lead an average.
   const most = Math.max(0, ...players.map(p => p.maps));
-  const needed = Math.max(1, Math.ceil(most / 3));
+  const least = (played: number) => Math.max(Math.min(2, played), Math.ceil(played / 3));
+  const needed = least(most);
   const regular = players.filter(p => p.maps >= needed);
   const board = (label: string, rows: PlayerTally[], value: (p: PlayerTally) => number) => ({ label, rows: topOf(rows, value, 5).map(p => ({ id: p.playerId, name: p.name, teamName: p.teamName, maps: p.maps, value: p.value, rank: p.rank })) });
   const byPerformance = (list: PlayerTally[]) => list.filter(p => p.performance !== null).sort((a, b) => b.performance! - a.performance! || b.kills - a.kills || a.name.localeCompare(b.name));
 
-  const named = (label: string, p: PlayerTally): Award => ({ label, id: p.playerId, name: p.name, teamName: p.teamName, performance: p.performance!, note: `${p.kills} kills in ${p.maps} maps`, to: `/players/${p.playerId}` });
+  const named = (label: string, p: PlayerTally): Award => ({ label, id: p.playerId, name: p.name, teamName: p.teamName, performance: p.performance!, note: `${p.kills} kills in ${p.maps} ${p.maps === 1 ? 'map' : 'maps'}`, to: `/players/${p.playerId}` });
   const awards: Award[] = [];
   const matchesNeeded = Math.min(MIN_MATCHES_FOR_AWARD, Math.max(0, ...players.map(p => p.matches)));
   const [star] = byPerformance(regular.filter(p => p.matches >= matchesNeeded));
@@ -397,8 +398,8 @@ export function tournamentStats(scene: Scene, id: string) {
   };
   for (const mode of ['Hardpoint', 'Search and Destroy', 'Control']) {
     const inMode = playerTallies(scene, matches.map(m => ({ ...m, lines: m.lines.filter(l => l.mode === mode) })));
-    const least = Math.ceil(Math.max(0, ...inMode.map(p => p.maps)) / 3);
-    add(mode, inMode.filter(p => p.maps >= least));
+    const enough = least(Math.max(0, ...inMode.map(p => p.maps)));
+    add(mode, inMode.filter(p => p.maps >= enough));
   }
   if (lineup.length) { add('Any mode', regular); add('Any mode', regular); }
 

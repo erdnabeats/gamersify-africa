@@ -1,6 +1,8 @@
 // Rules for player stats and fantasy squads, shared by the server and the pages.
 
 export const MODES = ['Hardpoint', 'Search and Destroy', 'Control'];
+// The highest score one team can have on one map.
+export const MAP_SCORE_LIMITS: Record<string, number> = { Hardpoint: 250, 'Search and Destroy': 20, Control: 3 };
 
 export type StatLine = { maps: number; kills: number; deaths: number; assists: number };
 export type PlayerTotals = StatLine & { playerId: string; name: string; teamId: string | null; teamName: string; matches: number; kd: number; killsPerMap: number; impact: number; mvps: number; performance: number | null };

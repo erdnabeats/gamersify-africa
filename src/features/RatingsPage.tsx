@@ -46,11 +46,11 @@ export function RatingsPage() {
             <thead><tr><th scope='col' className='stay'>{kind === 'teams' ? 'Team' : 'Player'}</th><th scope='col'>Grade</th><th scope='col'>Score</th><th scope='col'>Rating</th><th scope='col'>This week</th><th scope='col'>Matches</th><th scope='col'>Maps</th></tr></thead>
             <tbody>{seen.map(r => (
               <tr key={r.id}>
-                <th scope='row' className='stay font-normal'><Link to={`/${kind}/${r.id}`} className='flex min-h-11 items-center gap-3'>
-                  <span className='w-7 shrink-0 text-center font-display text-lg font-bold sm:w-8'>{place(r)}</span>{kind === 'teams' && <TeamAvatar team={{ id: r.id, name: r.name, logoUrl: r.logoUrl } as Team} size='h-9 w-9' />}
-                  <span className='w-32 min-w-0 sm:w-auto'><b className='line-clamp-2 leading-tight wrap-anywhere'>{r.name}</b><span className='block truncate text-sm text-muted'>{kind === 'teams' ? r.region || 'Africa' : r.teamName || 'Free agent'}</span>{r.provisional && <span className='block text-sm text-warn'>Provisional</span>}</span>
+                <th scope='row' className='stay font-normal'><Link to={`/${kind}/${r.id}`} className='flex min-h-11 items-center gap-2 sm:gap-3'>
+                  <span className='w-5 shrink-0 text-center font-display text-base font-bold sm:w-8 sm:text-lg'>{place(r)}</span>{kind === 'teams' && <TeamAvatar team={{ id: r.id, name: r.name, logoUrl: r.logoUrl } as Team} size='h-9 w-9' />}
+                  <span className='w-24 min-w-0 sm:w-auto'><b className='line-clamp-2 leading-tight wrap-anywhere'>{r.name}</b><span className='block truncate text-sm text-muted'>{kind === 'teams' ? r.region || 'Africa' : r.teamName || 'Free agent'}</span>{r.provisional && <span className='block text-sm text-warn'>Provisional</span>}</span>
                 </Link></th>
-                <td><b className='grade' data-grade={gradeOf(r.score)}>{gradeOf(r.score)}</b></td><td className='font-display text-lg font-bold'>{r.score}</td><td className='whitespace-nowrap'>{r.rating} <span className='text-sm text-muted'>± {r.rd}</span></td><td><Movement change={r.change} /></td><td>{r.played}</td><td>{r.maps}</td>
+                <td><b translate='no' className='grade' data-grade={gradeOf(r.score)}>{gradeOf(r.score)}</b></td><td className='font-display text-lg font-bold'>{r.score}</td><td className='whitespace-nowrap'>{r.rating} <span className='text-sm text-muted'>± {r.rd}</span></td><td><Movement change={r.change} /></td><td>{r.played}</td><td>{r.maps}</td>
               </tr>
             ))}</tbody>
           </table>
@@ -64,7 +64,7 @@ export function RatingsPage() {
         </div></details>
         <details className='fold'><summary>What counts for a team</summary><p className='max-w-[65ch] px-5 pt-1 pb-6 text-muted'>Of each result, 60% is the share of maps won and 40% is how clearly each map was won. The winner always gets more than half. Forfeits and tournaments without ranking points do not count.</p></details>
         <details className='fold'><summary>What counts for a player</summary><p className='max-w-[65ch] px-5 pt-1 pb-6 text-muted'>Half is the team’s result, and half is the player’s own kills against deaths. Both are set against the average rating of the players they faced, so stats are needed for both teams.</p></details>
-        <details className='fold'><summary>Grades</summary><ul className='max-w-[65ch] space-y-2 px-5 pt-1 pb-6 text-muted'>{GRADES.map(([grade, from], i) => <li key={grade} className='flex items-center gap-3'><b className='grade' data-grade={grade}>{grade}</b>{i < GRADES.length - 1 ? `Score of ${from} or more` : `Score under ${GRADES[i - 1][1]}`}</li>)}</ul></details>
+        <details className='fold'><summary>Grades</summary><ul className='max-w-[65ch] space-y-2 px-5 pt-1 pb-6 text-muted'>{GRADES.map(([grade, from], i) => <li key={grade} className='flex items-center gap-3'><b translate='no' className='grade' data-grade={grade}>{grade}</b>{i < GRADES.length - 1 ? `Score of ${from} or more` : `Score under ${GRADES[i - 1][1]}`}</li>)}</ul></details>
         <details className='fold'><summary>Provisional and missing names</summary><p className='max-w-[65ch] px-5 pt-1 pb-6 text-muted'>A team is provisional while its doubt is 150 or more, and a player until they have played 8 maps. Anyone who has not played for 120 days leaves the list until their next match.</p></details>
       </div>
     </div>

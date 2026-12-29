@@ -47,7 +47,7 @@ export function applyDirection() {
 }
 
 // These only take numbers. "Team {1}" is for "Team 2", not for a team called "Team Lagos".
-const NUMBERED = /^((Team|Player|Match|Round|Round of|Upcoming|Live|Results|Lobby|Place|Map|Won|Lost) \{1\}|\{1\} (of \{2\}|points|players|teams|maps?|titles?|wins?|kills?|votes?|matches|meetings|K\/D)|of \{1\}|Up \{1\} since last week)$/;
+const NUMBERED = /^((Team|Player|Match|Round|Round of|Upcoming|Live|Results|Lobby|Place|Map|Won|Lost|Rating|Score under) \{1\}|\{1\} (of \{2\}|points|players|teams|maps?|titles?|wins?|kills?|votes?|matches|meetings|tournaments|performance|K\/D)|of \{1\}|\{1\} kills in (1 map|\{2\} maps)|Up \{1\} since last week)$/;
 
 function toPattern([key, to]: [string, string]): Pattern {
   const order: string[] = [];

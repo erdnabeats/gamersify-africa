@@ -4,7 +4,7 @@ import { canRun, ORGANISER_ROLE } from '../lib/staff';
 import { currentFan } from './fan-auth';
 import { buildStats, type PublicMatch } from './match-stats';
 import { whole } from './player-routes';
-import { MODES } from './player-rules';
+import { MAP_SCORE_LIMITS, MODES } from './player-rules';
 import { ratingTable } from './ratings';
 import { buildScene, inYear, narrowed, type Scene } from './scene';
 import { matchForecast, monthlyReport, pairKey, PERIODS, playerDuel, playerProfile, rivalries, sceneRecords, teamProfile, tournamentStats } from './scene-stats';
@@ -140,8 +140,9 @@ export function sceneRoutes({ staffOnly, audit, loadMatches }: Options): Record<
       const mode = modeOf(body.mode);
       if (!mode) return error('Choose a map mode.', 400);
       const map = String(body.map ?? '').trim().slice(0, 40);
-      const [scoreA, scoreB] = [whole(body.scoreA, 999), whole(body.scoreB, 999)];
-      if (scoreA === null || scoreB === null) return error('Map scores must be whole numbers up to 999.', 400);
+      const limit = MAP_SCORE_LIMITS[mode];
+      const [scoreA, scoreB] = [whole(body.scoreA, limit), whole(body.scoreB, limit)];
+      if (scoreA === null || scoreB === null) return error(`${mode} scores must be whole numbers up to ${limit}.`, 400);
       const teamIds = [match.teamAId, match.teamBId].filter((id): id is string => Boolean(id));
       const [players, saved] = await Promise.all([
         prisma.player.findMany({ where: { teamId: { in: teamIds } } }),

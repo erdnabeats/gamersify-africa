@@ -5,7 +5,7 @@ import { versusColors } from '../lib/team-colors';
 import { Link } from '../lib/router';
 import { performances } from '../../backend/features/player-rules';
 import { groupBy, PerformanceNote } from './stats-parts';
-import { MODES, playerTotals, type StatLine } from '../../backend/features/player-rules';
+import { MAP_SCORE_LIMITS, MODES, playerTotals, type StatLine } from '../../backend/features/player-rules';
 import { DEFAULT_POOLS, MODE_ORDER, type Mode } from '../../backend/features/pick-ban-rules';
 import { Choices } from '../components/ui';
 import { panel, primaryButton } from './ui';
@@ -34,12 +34,12 @@ export function MatchPlayerStats({ match: m, stats, maps }: { match: PublicMatch
   const has = (key: 'score' | 'damage' | 'objective') => lines.some(l => l[key] !== null);
   const judged = [...performance.values()].some(v => v !== null);
   const columns: { head: string; title: string; cell: (own: MatchStat[], t: { kills: number; deaths: number; assists: number; kd: number }) => string | number; strong?: boolean }[] = [
+    ...(judged ? [{ head: 'PERF', title: 'Performance, where 1.00 is average', cell: average, strong: true }] : []),
     { head: 'K', title: 'Kills', cell: (_, t) => t.kills }, { head: 'D', title: 'Deaths', cell: (_, t) => t.deaths }, { head: 'A', title: 'Assists', cell: (_, t) => t.assists },
     { head: 'K/D', title: 'Kills for each death', cell: (_, t) => t.kd.toFixed(2) },
     ...(has('damage') ? [{ head: 'DMG', title: 'Damage', cell: (own: MatchStat[]) => total(own, 'damage') || '–' }] : []),
     ...(has('objective') ? [{ head: 'OBJ', title: 'Time on the objective', cell: (own: MatchStat[]) => (total(own, 'objective') ? clock(total(own, 'objective')) : '–') }] : []),
     ...(has('score') ? [{ head: 'PTS', title: 'Score in the game', cell: (own: MatchStat[]) => total(own, 'score') || '–' }] : []),
-    ...(judged ? [{ head: 'PERF', title: 'Performance, where 1.00 is average', cell: average, strong: true }] : []),
   ];
   const table = (teamId: string | null, teamName: string) => {
     const own = lines.filter(s => s.teamId === teamId);
@@ -121,8 +121,8 @@ function MapForm({ match, number, maps, games, rosters, stats, onSaved }: FormPr
         <Select label='Mode' value={mode} onChange={v => { setMode(v as Mode); setChoice(''); }} options={MODES.map(m => [m, m])} />
         <Select label='Map' value={choice} onChange={setChoice} options={[['', 'Not recorded'], ...pool.map(m => [m, m] as [string, string]), [ANOTHER, 'Another map']]} />
         {choice === ANOTHER && <Input label='Name of the map' maxLength={40} required value={other} onChange={setOther} className='sm:col-span-2' />}
-        <Input label={`${match.teamAName}, score on this map`} name='scoreA' type='number' min={0} max={999} defaultValue={saved?.scoreA ?? ''} />
-        <Input label={`${match.teamBName}, score on this map`} name='scoreB' type='number' min={0} max={999} defaultValue={saved?.scoreB ?? ''} />
+        <Input label={`${match.teamAName}, score on this map`} name='scoreA' type='number' min={0} max={MAP_SCORE_LIMITS[mode]} defaultValue={saved?.scoreA ?? ''} />
+        <Input label={`${match.teamBName}, score on this map`} name='scoreB' type='number' min={0} max={MAP_SCORE_LIMITS[mode]} defaultValue={saved?.scoreB ?? ''} />
       </div>
       <p className='text-sm text-muted'>Copy the end screen. Leave a player empty if they did not play this map, and leave out any number you do not have. Objective time is in seconds.</p>
       <PlayerInputs players={players} fields={fields} valueOf={(id, key) => lines.find(l => l.playerId === id)?.[key as (typeof MAP_FIELDS)[number][0]]} extra={{ label: 'MVP', cell: (id, name) => <input type='radio' name='mvp' value={id} aria-label={`${name} was the MVP`} defaultChecked={lines.some(l => l.playerId === id && l.mvp)} className='h-6 w-6' /> }} />
