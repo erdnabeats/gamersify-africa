@@ -82,6 +82,7 @@ export const db = {
 
     const ORDER_FIELD_MAP: Record<string, string> = {
   codm_audit_logs: 'timestamp',
+  codm_match_maps: 'id',
   codm_player_match_stats: 'id',
 };
 
