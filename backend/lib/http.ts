@@ -127,6 +127,10 @@ export function router(
   app.use(
     express.json({
       limit: '10mb',
+      // Discord signs the exact bytes it sends, so its requests keep them.
+      verify: (req, _res, raw) => {
+        if (req.headers['x-signature-ed25519']) (req as any).rawBody = raw;
+      },
     })
   );
 

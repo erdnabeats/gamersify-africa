@@ -5,6 +5,7 @@ import path from 'node:path';
 import express from 'express';
 
 import { addApiRoutes, createApp } from './app';
+import { runDiscord } from './features/discord/assistant';
 import { runEmailUpdates } from './features/email-updates';
 import { attachRealtime } from './realtime-subscribers';
 
@@ -52,10 +53,14 @@ const server = http.createServer(app);
 
 attachRealtime(server);
 
-// On Supabase, supabase/storage-and-backup.sql schedules this instead.
+// On Supabase, supabase/storage-and-backup.sql schedules these instead.
 setInterval(() => {
   runEmailUpdates().catch(e => console.error('[EMAIL]', e));
 }, 10 * 60 * 1000);
+
+setInterval(() => {
+  runDiscord().catch(e => console.error('[DISCORD]', e));
+}, 5 * 60 * 1000);
 
 server.listen(PORT, '0.0.0.0', () => {
   console.log('');

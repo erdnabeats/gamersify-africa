@@ -19,6 +19,7 @@
    | Secret | `SUPABASE_ACCESS_TOKEN` | A token from supabase.com/dashboard/account/tokens |
    | Secret | `SUPABASE_DB_PASSWORD` | The database password on its own, from the project's Database settings |
    | Secret | `BREVO_API_KEY` | Turns on all emails. See Emails below |
+   | Secret | `DISCORD_BOT_TOKEN` | Turns on the Discord assistant. See Discord below |
    | Variable | `MAIL_FROM` | Optional. Who emails come from, as `Gamersify Africa <gamersifyaf@gmail.com>` (the default). It must be a verified sender in Brevo |
    | Variable | `SUPABASE_PROJECT_REF` | The project's id. Add this last, because it turns deploys on |
 
@@ -47,6 +48,27 @@ Nothing is emailed until `BREVO_API_KEY` is set.
 - Brevo's free plan sends 300 emails a day. Updates stop at 250 a day (`EMAIL_DAILY_LIMIT` in `backend/features/email-updates.ts`) to leave room for the rest, and carry on the next day for up to 3 days.
 - Without a domain, Brevo sends from its own address with the Gamersify name, which is more likely to land in spam. With a domain, verify it in Brevo and set `MAIL_FROM`.
 - Mailgun works too: set `MAILGUN_API_KEY`, `MAILGUN_DOMAIN` and, in Europe, `MAILGUN_REGION` to `eu`, and leave `BREVO_API_KEY` out.
+
+## Discord
+
+The assistant reminds teams, passes on room codes, keeps a live board for staff and collects scores for staff to approve. It is off until `DISCORD_BOT_TOKEN` is set.
+
+1. At discord.com/developers/applications, make a new application. Its name and picture are what teams see.
+2. Open **Bot**, choose **Reset Token**, and save the token as the `DISCORD_BOT_TOKEN` secret. No other setting is needed there, and none of the privileged intents.
+3. Run the **Deploy** workflow. The assistant gives Discord its commands and address by itself.
+4. In the admin area, open a tournament and follow the steps under **Discord assistant**.
+
+| Command | Who | What it does |
+| --- | --- | --- |
+| `/connect` | Someone who manages the server, with a code from the tournament page | Chooses the staff channel and staff role |
+| `/team` | Staff | Chooses a team's private channel and its captain |
+| `/room` | The team's captain, in the team's channel | Sends the room code to the opponent's channel |
+| `/result` | The team's captain, in the team's channel | Sends the score and screenshots to staff, who approve or reject it |
+
+- An approved score is saved like one entered under Matches. **Undo** takes it back, unless the next match has started or the tournament has finished.
+- Reminders and the board run every 5 minutes, from `supabase/storage-and-backup.sql`.
+- It only sees commands and buttons, not ordinary messages. Reading those needs a server that is always on.
+- Only team tournaments with a bracket are covered, not solo 1v1 or battle royale.
 
 ## Search engines
 

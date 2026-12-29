@@ -14,3 +14,8 @@ select cron.schedule('daily-backup', '15 1 * * *', format(
 select cron.schedule('email-updates', '*/10 * * * *', format(
   $$select net.http_post(url := %L, headers := jsonb_build_object('x-cron-secret', %L), timeout_milliseconds := 60000)$$,
   :'api_url' || '/api/cron/email-updates', :'cron_secret'));
+
+-- Every 5 minutes: match reminders and the live boards on Discord.
+select cron.schedule('discord', '*/5 * * * *', format(
+  $$select net.http_post(url := %L, headers := jsonb_build_object('x-cron-secret', %L), timeout_milliseconds := 60000)$$,
+  :'api_url' || '/api/cron/discord', :'cron_secret'));

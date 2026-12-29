@@ -60,6 +60,7 @@ jobs:
           ORIGIN: ${{ steps.pages.outputs.origin }}
           SITE_URL: ${{ steps.pages.outputs.base_url }}
           BREVO_API_KEY: ${{ secrets.BREVO_API_KEY }}
+          DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
           MAIL_FROM: ${{ vars.MAIL_FROM }}
           MAILGUN_API_KEY: ${{ secrets.MAILGUN_API_KEY }}
           MAILGUN_DOMAIN: ${{ vars.MAILGUN_DOMAIN }}
@@ -73,6 +74,7 @@ jobs:
           APP_BASE_URL=$SITE_URL
           CRON_SECRET=$CRON_SECRET
           BREVO_API_KEY=$BREVO_API_KEY
+          DISCORD_BOT_TOKEN=$DISCORD_BOT_TOKEN
           MAIL_FROM=$MAIL_FROM
           MAILGUN_API_KEY=$MAILGUN_API_KEY
           MAILGUN_DOMAIN=$MAILGUN_DOMAIN

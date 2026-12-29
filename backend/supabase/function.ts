@@ -4,6 +4,7 @@ import crypto from 'node:crypto';
 import type { RequestHandler } from 'express';
 
 import { addApiRoutes, createApp } from '../app';
+import { runDiscord } from '../features/discord/assistant';
 import { runEmailUpdates } from '../features/email-updates';
 import { dailyBackupHandler } from '../index';
 
@@ -34,6 +35,10 @@ app.post('/api/cron/daily-backup', fromSchedule, async (_req, res) => {
 
 app.post('/api/cron/email-updates', fromSchedule, async (_req, res) => {
   res.json(await runEmailUpdates());
+});
+
+app.post('/api/cron/discord', fromSchedule, async (_req, res) => {
+  res.json(await runDiscord());
 });
 
 addApiRoutes(app);

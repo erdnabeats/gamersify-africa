@@ -40,6 +40,9 @@ export const TABLES = {
   royaleTeams: 'codm_royale_teams',
   royaleGroups: 'codm_royale_groups',
   royaleLobbies: 'codm_royale_lobbies',
+  discordLinks: 'codm_discord_links',
+  discordTeams: 'codm_discord_teams',
+  matchReports: 'codm_match_reports',
 } as const;
 
 export const DEFAULT_SETTINGS = {

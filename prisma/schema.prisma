@@ -66,6 +66,7 @@ model Team {
   sanctions          Sanction[]
   tier               Tier                     @relation(fields: [tierId], references: [id])
   registrations      TournamentRegistration[]
+  discord            DiscordTeam[]
 
   @@index([tierId])
   @@index([region])
@@ -148,6 +149,7 @@ model Tournament {
   ranked               Boolean                  @default(true)
   // The maps teams pick and ban from, by mode. Empty when the tournament does not use pick and ban.
   mapPools             Json?
+  discord              DiscordLink?
   createdAt            DateTime                 @default(now())
   updatedAt            DateTime                 @updatedAt
   deletedAt            DateTime?
@@ -239,6 +241,8 @@ model Match {
   predictions      Prediction[]
   playerStats      PlayerMatchStat[]
   pickBan          PickBan?
+  reports          MatchReport[]
+  notices          DiscordNotice[]
   teamA            Team?             @relation("TeamAMatches", fields: [teamAId], references: [id])
   teamB            Team?             @relation("TeamBMatches", fields: [teamBId], references: [id])
   tournament       Tournament        @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
@@ -903,4 +907,87 @@ model RoyaleLobby {
   @@unique([tournamentId, round, number])
   @@index([groupId])
   @@map("codm_royale_lobbies")
+}
+
+// The Discord server where one tournament is run. Empty `guildId` means a code was made but not used yet.
+model DiscordLink {
+  id             String     @id @default(cuid())
+  tournamentId   String     @unique
+  guildId        String?
+  guildName      String?
+  staffChannelId String?
+  staffRoleId    String?
+  boardMessageId String?
+  // What the live board says now, so it is only edited when something changed.
+  boardText      String?
+  // Minutes before a match to remind teams, and after its start to ask for a missing result. 0 is off.
+  remindBefore   Int        @default(30)
+  remindResult   Int        @default(90)
+  codeHash       String?    @unique
+  codeExpiresAt  DateTime?
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+  tournament     Tournament @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+
+  @@index([guildId])
+  @@map("codm_discord_links")
+}
+
+// A team's own channel in a server, and who to mention there: a role or one person.
+model DiscordTeam {
+  id            String   @id @default(cuid())
+  guildId       String
+  teamId        String
+  channelId     String
+  mentionId     String
+  mentionIsRole Boolean
+  createdAt     DateTime @default(now())
+  team          Team     @relation(fields: [teamId], references: [id], onDelete: Cascade)
+
+  @@unique([guildId, teamId])
+  @@unique([guildId, channelId])
+  @@map("codm_discord_teams")
+}
+
+// A score a team sent from Discord. Nothing is published until staff approve it.
+model MatchReport {
+  id             String    @id @default(cuid())
+  matchId        String
+  teamId         String
+  scoreA         Int
+  scoreB         Int
+  sentBy         String
+  // pending, approved, rejected, or replaced by a newer report or a result entered on the site.
+  status         String    @default("pending")
+  staffChannelId String
+  staffMessageId String?
+  decidedBy      String?
+  decidedAt      DateTime?
+  createdAt      DateTime  @default(now())
+  match          Match     @relation(fields: [matchId], references: [id], onDelete: Cascade)
+
+  @@index([matchId])
+  @@index([status])
+  @@map("codm_match_reports")
+}
+
+// One message already sent to one team about one match, so it is never sent twice.
+model DiscordNotice {
+  id        String   @id @default(cuid())
+  matchId   String
+  key       String
+  createdAt DateTime @default(now())
+  match     Match    @relation(fields: [matchId], references: [id], onDelete: Cascade)
+
+  @@unique([matchId, key])
+  @@map("codm_discord_notices")
+}
+
+// One row: which commands and address Discord was last given.
+model DiscordSetup {
+  id        String   @id
+  version   String
+  createdAt DateTime @default(now())
+
+  @@map("codm_discord_setup")
 }
