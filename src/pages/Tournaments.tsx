@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { BackLink, Bracket, Choices, Empty, Loading, PageHead, SectionHead, Status, TeamAvatar } from '../components/ui';
 import { Countdown, TournamentPoster, Versus } from '../components/match-night';
 import { Facts, TournamentKinds } from '../components/page-parts';
+import { RulesetLink, RulesetSection } from '../components/ruleset';
 import { EmailUpdatesLink } from '../features/EmailUpdatesPage';
 import { api } from '../lib/api';
 import { formatDateTime, inPlayOrder, teamPlace, withTeamNames, withTier } from '../lib/format';
@@ -87,7 +88,10 @@ export function TournamentDetail({ id }: { id: string }) {
             <Status status={tournament.status} />
             <h1 className='mt-3 font-display text-4xl font-bold wrap-anywhere sm:text-5xl lg:text-6xl'>{tournament.name}</h1>
           </div>
-          {tournament.status === 'registration' && <Link to='/manager' className='button'>Enter your team</Link>}
+          <div className='flex flex-wrap gap-3'>
+            <RulesetLink text={tournament.rules} />
+            {tournament.status === 'registration' && <Link to='/manager' className='button'>Enter your team</Link>}
+          </div>
         </div>
         {['registration', 'check-in'].includes(tournament.status) && <div className='mt-8 max-w-lg'><Countdown to={tournament.date} /></div>}
         <div className='mt-8'><Facts items={facts} /></div>
@@ -143,12 +147,8 @@ export function TournamentDetail({ id }: { id: string }) {
         </section>
       </div>
 
-      {(tournament.rules || tournament.mapsModes) && (
-        <section className='max-w-[70ch] space-y-8'>
-          {tournament.rules && <div><SectionHead title='Rules' /><p className='whitespace-pre-line text-muted'>{tournament.rules}</p></div>}
-          {tournament.mapsModes && <div><SectionHead title='Maps and modes' /><p className='whitespace-pre-line text-muted'>{tournament.mapsModes}</p></div>}
-        </section>
-      )}
+      {tournament.mapsModes && <section className='max-w-[70ch]'><SectionHead title='Maps and modes' /><p className='whitespace-pre-line text-muted'>{tournament.mapsModes}</p></section>}
+      <RulesetSection text={tournament.rules} />
     </div>
   );
 }

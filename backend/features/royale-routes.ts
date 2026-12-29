@@ -3,6 +3,7 @@ import type { Prisma } from '@prisma/client';
 import { error, json, type AuthUser, type RouteContext } from '../lib/http';
 import { prisma } from '../lib/prisma-db';
 import { canRun, ORGANISER_ROLE } from '../lib/staff';
+import { RULES_MAX } from './ruleset';
 import { fillGroups, groupStandings, LOBBY_MAX, resultProblem, roundName, spreadGroups, structureProblem, type LobbyResult, type RoyaleRound } from './royale-rules';
 
 type Options = {
@@ -39,7 +40,7 @@ async function summaries(where: Prisma.RoyaleTournamentWhereInput) {
 }
 
 // What visitors read. These can change at any time.
-const pageFields = (body: any) => ({ name: text(body.name, 100), date: date(body.date), prizePool: text(body.prizePool, 120), rules: text(body.rules, 10000), mapsModes: text(body.mapsModes, 2000) });
+const pageFields = (body: any) => ({ name: text(body.name, 100), date: date(body.date), prizePool: text(body.prizePool, 120), rules: text(body.rules, RULES_MAX), mapsModes: text(body.mapsModes, 2000) });
 const pageProblem = (fields: ReturnType<typeof pageFields>) => (!fields.name ? 'Give the tournament a name.' : badDate(fields.date) ? 'Enter a valid date and time.' : '');
 
 // How it is played. This is fixed once the first groups are drawn.
