@@ -1,5 +1,6 @@
 import { confirm } from '../components/confirm';
 import { useState } from 'react';
+import { RulesetField } from '../components/ruleset';
 import { BackLink, Input, Select, Status, TeamAvatar, TextArea } from '../components/ui';
 import { Nothing, plainButton, primaryButton, useLoad, Waiting } from '../features/ui';
 import { api } from '../lib/api';
@@ -21,7 +22,7 @@ function useInfo(t: Tournament | null) {
   const fields = <>
     <Input label='Prize' maxLength={120} placeholder='₦500,000' {...field('prizePool')} />
     <TextArea label='Maps and modes' rows={3} {...field('mapsModes')} />
-    <TextArea label='Rules' rows={6} {...field('rules')} />
+    <RulesetField kind='team' {...field('rules')} />
   </>;
   return { values, fields };
 }

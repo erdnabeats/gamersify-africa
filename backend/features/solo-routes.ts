@@ -4,6 +4,7 @@ import { error, json, type AuthUser, type RouteContext } from '../lib/http';
 import { prisma } from '../lib/prisma-db';
 import { canRun, ORGANISER_ROLE, OWNER_ROLE } from '../lib/staff';
 import { currentFan, type RateLimit } from './fan-auth';
+import { RULES_MAX } from './ruleset';
 import { buildBracket, mapsForRound, MAX_PLAYERS, readMaps, readResult, roundName, roundsFor, type SoloMaps } from './solo-rules';
 
 type Options = {
@@ -44,7 +45,7 @@ function readTournament(body: any, saved?: SoloTournament) {
   return {
     name, maxPlayers, date, maps, status,
     prizePool: body.prizePool === undefined && saved ? saved.prizePool : text(body.prizePool, 120),
-    rules: body.rules === undefined && saved ? saved.rules : text(body.rules, 5000),
+    rules: body.rules === undefined && saved ? saved.rules : text(body.rules, RULES_MAX),
   };
 }
 
