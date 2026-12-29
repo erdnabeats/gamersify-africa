@@ -109,7 +109,7 @@ test.describe('Admin area', () => {
     const region = page.getByRole('combobox', { name: 'Region' });
     const pick = async (box: typeof region, country: string) => { await box.click(); await page.getByRole('listbox').locator(`[data-value="${country}"]`).click(); };
     await pick(teamCountry, 'Cameroon');
-    await expect(region).toHaveAttribute('data-value', '');
+    await expect(region).toHaveAttribute('data-value', 'Central Africa');
     await pick(teamCountry, 'Ghana');
     await expect(region).toHaveAttribute('data-value', 'West Africa');
     await pick(captainCountry, 'United Kingdom');

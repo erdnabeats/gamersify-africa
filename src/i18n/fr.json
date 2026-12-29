@@ -1147,5 +1147,7 @@
  "Two people on this team have the same UID.": "Deux personnes de cette équipe ont le même UID.",
  "One of these UIDs belongs to a player on another team.": "Un de ces UID appartient à un joueur d’une autre équipe.",
  "One of these UIDs belongs to a banned player.": "Un de ces UID appartient à un joueur banni.",
- "A UID has 5 to 30 letters and numbers. Copy it from the player’s CODM profile.": "Un UID contient de 5 à 30 lettres et chiffres. Copiez-le depuis le profil CODM du joueur."
+ "A UID has 5 to 30 letters and numbers. Copy it from the player’s CODM profile.": "Un UID contient de 5 à 30 lettres et chiffres. Copiez-le depuis le profil CODM du joueur.",
+ "Central Africa": "Afrique centrale",
+ "Southern Africa": "Afrique australe"
 }

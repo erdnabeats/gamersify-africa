@@ -1176,5 +1176,7 @@
  "Two people on this team have the same UID.": "شخصان في هذا الفريق لديهما المعرّف نفسه.",
  "One of these UIDs belongs to a player on another team.": "أحد هذه المعرّفات يخص لاعبًا في فريق آخر.",
  "One of these UIDs belongs to a banned player.": "أحد هذه المعرّفات يخص لاعبًا محظورًا.",
- "A UID has 5 to 30 letters and numbers. Copy it from the player’s CODM profile.": "يتكون المعرّف من 5 إلى 30 حرفًا ورقمًا. انسخه من ملف اللاعب في CODM."
+ "A UID has 5 to 30 letters and numbers. Copy it from the player’s CODM profile.": "يتكون المعرّف من 5 إلى 30 حرفًا ورقمًا. انسخه من ملف اللاعب في CODM.",
+ "Central Africa": "وسط أفريقيا",
+ "Southern Africa": "جنوب القارة الأفريقية"
 }

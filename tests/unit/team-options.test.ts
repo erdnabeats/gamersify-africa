@@ -8,11 +8,11 @@ test('lists all 54 African countries once, before the rest of the world', () => 
   assert.deepEqual(COUNTRIES.slice(0, 54), AFRICAN_COUNTRIES);
 });
 
-test('finds the region of a country, or none when no region fits', () => {
+test('finds the region of a country, and every African country has one', () => {
   assert.equal(regionOf('Nigeria'), 'Nigeria');
   assert.equal(regionOf('Ghana'), 'West Africa');
-  assert.equal(regionOf('Cameroon'), '');
-  assert.ok(AFRICAN_COUNTRIES.every(c => ['', ...REGIONS].includes(regionOf(c))));
+  assert.equal(regionOf('Zimbabwe'), 'Southern Africa');
+  assert.ok(AFRICAN_COUNTRIES.every(c => REGIONS.includes(regionOf(c))));
 });
 
 test('only accepts choices on the list', () => {

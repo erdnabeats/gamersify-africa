@@ -1,6 +1,6 @@
 // The choices for teams and players, shared by the server and the pages.
 
-export const REGIONS = ['South Africa', 'Nigeria', 'West Africa', 'North Africa', 'East Africa'];
+export const REGIONS = ['South Africa', 'Nigeria', 'West Africa', 'North Africa', 'East Africa', 'Central Africa', 'Southern Africa'];
 export const WEAPON_ROLES = ['Sniper', 'AR', 'SMG', 'Marksman', 'LMG', 'Shotgun'];
 
 // Managers and coaches do not play, so they have no weapon roles.
@@ -12,8 +12,8 @@ const COUNTRIES_IN: Record<string, string[]> = {
   'West Africa': ['Benin', 'Burkina Faso', 'Cape Verde', 'Gambia', 'Ghana', 'Guinea', 'Guinea-Bissau', 'Ivory Coast', 'Liberia', 'Mali', 'Mauritania', 'Niger', 'Senegal', 'Sierra Leone', 'Togo'],
   'North Africa': ['Algeria', 'Egypt', 'Libya', 'Morocco', 'Sudan', 'Tunisia'],
   'East Africa': ['Burundi', 'Comoros', 'Djibouti', 'Eritrea', 'Ethiopia', 'Kenya', 'Madagascar', 'Mauritius', 'Rwanda', 'Seychelles', 'Somalia', 'South Sudan', 'Tanzania', 'Uganda'],
-  // None of the regions covers these, so the admin decides.
-  '': ['Angola', 'Botswana', 'Cameroon', 'Central African Republic', 'Chad', 'DR Congo', 'Equatorial Guinea', 'Eswatini', 'Gabon', 'Lesotho', 'Malawi', 'Mozambique', 'Namibia', 'Republic of the Congo', 'São Tomé and Príncipe', 'Zambia', 'Zimbabwe'],
+  'Central Africa': ['Angola', 'Cameroon', 'Central African Republic', 'Chad', 'DR Congo', 'Equatorial Guinea', 'Gabon', 'Republic of the Congo', 'São Tomé and Príncipe'],
+  'Southern Africa': ['Botswana', 'Eswatini', 'Lesotho', 'Malawi', 'Mozambique', 'Namibia', 'Zambia', 'Zimbabwe'],
 };
 
 export const regionOf = (country: string) => Object.keys(COUNTRIES_IN).find(region => COUNTRIES_IN[region].includes(country)) ?? '';

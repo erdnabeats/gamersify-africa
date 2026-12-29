@@ -77,7 +77,7 @@ function TeamForm({ team, tiers }: { team: Team | null; tiers: Tier[] }) {
           <Input label='Team name' required maxLength={60} {...field('name')} />
           <Select label='Tier' required options={tiers.map(t => [t.id, `${t.name} (${teams.filter(x => x.tierId === t.id).length} of ${t.maxTeams} teams)`])} {...field('tierId')} />
           <CountrySelect label='Team country' required value={values.country} onChange={country => setValues(now => ({ ...now, country, region: regionOf(country) }))} />
-          <Select label='Region' hint='Filled in from the country where one fits. You can change it.' options={[['', 'No region'], ...REGIONS.map(x => [x, x] as [string, string])]} {...field('region')} />
+          <Select label='Region' hint='Filled in from the country. You can change it.' options={[['', 'No region'], ...REGIONS.map(x => [x, x] as [string, string])]} {...field('region')} />
           <Select label='Status' options={[['active', 'Active'], ['inactive', 'Not active'], ['banned', 'Banned']]} {...field('status')} />
         </div>
         <div>
