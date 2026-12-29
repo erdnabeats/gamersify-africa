@@ -67,6 +67,7 @@ export const moreNav: { title: string; items: NavItem[] }[] = [
     { path: '/find-a-team', label: 'Find a team' },
     { path: '/guide', label: 'Guides' },
     { path: '/account', label: 'Fan account' },
+    { path: '/notifications', label: 'Notifications' },
     { path: '/email-updates', label: 'Email updates' },
   ] },
   { title: 'Gamersify', items: [

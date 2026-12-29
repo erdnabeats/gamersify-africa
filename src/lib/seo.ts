@@ -23,6 +23,7 @@ const seo: Record<string, { title: string; description: string }> = {
   '/brackets': { title: 'CODM bracket predictions', description: 'Call every match of an African Call of Duty: Mobile tournament before it starts, and see how your bracket ranks against other fans.' },
   '/guess-the-player': { title: 'Guess the CODM player', description: 'A daily puzzle: find the African Call of Duty: Mobile player in six guesses, using their team, region, country, tier and role.' },
   '/account': { title: 'Fan account', description: 'Sign in to your Gamersify fan account.' },
+  '/notifications': { title: 'CODM live score notifications', description: 'Get African Call of Duty: Mobile live results, daily scores, transfer news, rankings and bans as notifications on your phone or computer.' },
   '/email-updates': { title: 'CODM tournament news by email', description: 'Get new African Call of Duty: Mobile tournaments, player transfers and rankings in your inbox.' },
   '/matches': { title: 'CODM fixtures and results in Africa', description: 'Fixtures, live games and results from African Call of Duty: Mobile tournaments, in your own time zone.' },
   '/solo': { title: 'CODM 1v1 tournaments', description: 'Enter Solo 1v1 Call of Duty: Mobile knockouts on Gamersify and follow the brackets. No team needed.' },

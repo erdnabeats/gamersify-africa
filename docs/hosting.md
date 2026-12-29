@@ -50,6 +50,22 @@ Nothing is emailed until `BREVO_API_KEY` is set.
 - Without a domain, Brevo sends from its own address with the Gamersify name, which is more likely to land in spam. With a domain, verify it in Brevo and set `MAIL_FROM`.
 - Mailgun works too: set `MAILGUN_API_KEY`, `MAILGUN_DOMAIN` and, in Europe, `MAILGUN_REGION` to `eu`, and leave `BREVO_API_KEY` out.
 
+## Notifications
+
+Visitors are asked once whether they want notifications, and can choose or stop them at `/notifications`. There is nothing to set up: the server makes its own signing key the first time and keeps it in `codm_push_keys`. Never delete that row, because it stops every subscription.
+
+| Notification | When |
+| --- | --- |
+| Live results | Within about a minute of a match starting, a new score or a final score. 4 or more at once become one |
+| Finished games of the day | 22:00 Lagos, if any games finished in the 24 hours before |
+| Transfer news | 10 to 20 minutes after it is published, so mistakes can be fixed first |
+| Updated rankings | Once a day after 18:00 Lagos, only if points changed |
+| Banned players | 10 minutes after the ban is saved under Integrity. It gives the player's in-game name, team and end date, never the reason or UID. Lifting the ban within 10 minutes stops it |
+
+- `backend/features/push-updates.ts` runs every minute and finds what is new. The wording, in all four languages, is in `push-content.ts`.
+- On an iPhone or iPad they only work after the site is added to the Home Screen. Browsers inside other apps, such as Instagram, cannot show them.
+- Subscriptions belong to the site's address. After moving to another domain, everyone has to turn notifications on again.
+
 ## Screenshots
 
 When a manager attaches the end screen of a map, the server asks Google's Gemini to read it, matches the names to the two rosters and shows the numbers to the manager to check. They are saved with the result and become player stats when it is final. A map whose stats an admin has already typed in is left alone.

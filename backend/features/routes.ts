@@ -5,6 +5,7 @@ import { storage } from '../lib/storage';
 import { emailRoutes } from './email-routes';
 import { fanAuthRoutes, type RateLimit, type SendReset } from './fan-auth';
 import { bracketPickRoutes } from './bracket-pick-routes';
+import { pushRoutes } from './push-routes';
 import { puzzleRoutes } from './puzzle-routes';
 import { readingRoutes } from './reading-routes';
 import { fanRoutes } from './fan-routes';
@@ -48,6 +49,7 @@ export function featureRoutes({ adminOnly, staffOnly, owners, audit, rateLimit, 
   return {
     ...fanAuthRoutes(rateLimit, sendReset),
     ...emailRoutes(rateLimit),
+    ...pushRoutes(rateLimit),
     ...staffRoutes({ adminOnly, audit, rateLimit, owners }),
     ...soloRoutes({ staffOnly, audit, rateLimit }),
     ...fanRoutes({ adminOnly: staffOnly('Tournament Admin', 'News Editor'), audit, publicMatches: async () => (await loadMatches()).matches }),

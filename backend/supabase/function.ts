@@ -5,6 +5,7 @@ import type { RequestHandler } from 'express';
 
 import { addApiRoutes, createApp } from '../app';
 import { runEmailUpdates } from '../features/email-updates';
+import { runPushUpdates } from '../features/push-updates';
 import { dailyBackupHandler } from '../index';
 
 // Supabase serves this at /functions/v1/api and passes on the path from /api.
@@ -34,6 +35,10 @@ app.post('/api/cron/daily-backup', fromSchedule, async (_req, res) => {
 
 app.post('/api/cron/email-updates', fromSchedule, async (_req, res) => {
   res.json(await runEmailUpdates());
+});
+
+app.post('/api/cron/push-updates', fromSchedule, async (_req, res) => {
+  res.json(await runPushUpdates());
 });
 
 addApiRoutes(app);

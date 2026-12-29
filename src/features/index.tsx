@@ -13,6 +13,7 @@ import { EmailUpdatesPage } from './EmailUpdatesPage';
 import { MatchesPage } from './MatchesPage';
 import { MatchPage } from './MatchPage';
 import { MatchRoomPage } from './MatchRoomPage';
+import { NotificationsPage } from './NotificationsPage';
 import { PickBanPage } from './PickBanPage';
 import { PlayerStatsPage } from './PlayerStatsPage';
 import { PredictionsPage } from './PredictionsPage';
@@ -31,6 +32,7 @@ import { YearPage } from './YearPage';
 import type { PageProps } from './types';
 
 export { PickBanNotice } from './PickBanPage';
+export { PushInvite } from './NotificationsPage';
 
 export { BracketInvite } from './BracketPicksPage';
 export { PlayerStats, TeamStats, TournamentNumbers } from './ProfileStats';
@@ -38,7 +40,7 @@ export { SiteSearch } from './SiteSearch';
 export { EmailUpdatesLink } from './EmailUpdatesPage';
 export { StaffManager } from './StaffManager';
 
-const PATHS = ['/matches', '/calendar', '/stats', '/compare', '/pick-and-ban', '/how-rankings-work', '/predictions', '/awards', '/widgets', '/account', '/run-a-tournament', '/become-an-admin', '/fantasy', '/find-a-team', '/watch', '/player-stats', '/guide', '/email-updates', '/battle-royale', '/solo', '/ratings', '/records', '/rivalries', '/report', '/year-in-review', '/head-to-head', '/brackets', '/guess-the-player'];
+const PATHS = ['/matches', '/calendar', '/stats', '/compare', '/pick-and-ban', '/how-rankings-work', '/predictions', '/awards', '/widgets', '/account', '/run-a-tournament', '/become-an-admin', '/fantasy', '/find-a-team', '/watch', '/player-stats', '/guide', '/email-updates', '/notifications', '/battle-royale', '/solo', '/ratings', '/records', '/rivalries', '/report', '/year-in-review', '/head-to-head', '/brackets', '/guess-the-player'];
 
 // Shown on its own inside other sites, without the header and footer.
 export const EMBED_PATH = '/embed/matches';
@@ -90,6 +92,7 @@ export function FeaturePage({ path, isAdmin, sections, manager, onSignIn, onNavi
     case '/player-stats': return <PlayerStatsPage onNavigate={onNavigate} />;
     case '/guide': return <GuidePage />;
     case '/email-updates': return <EmailUpdatesPage />;
+    case '/notifications': return <NotificationsPage />;
     default: return null;
   }
 }
